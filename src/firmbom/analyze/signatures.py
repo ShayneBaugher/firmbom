@@ -481,6 +481,19 @@ class Database:
                 self._unanchored_la = passes
             except re.error:
                 self._unanchored_la = None
+        # Entries whose only version reading is a marker_pattern (no anchor, no pattern: the ESP8266 NONOS SDK's
+        # bare "3.0.5(b29dcd3)"): such a reading counts only in a file that holds the entry's markers, so its
+        # strings are looked for only after the markers are counted, by one pass per pattern over the joined
+        # strings. An anchor as common as "(" made every such string a candidate in every file.
+        self._marker_gated: dict[str, list[re.Pattern]] = {}
+        for sig in self.signatures.values():
+            if sig.anchors or sig.patterns or not sig.marker_patterns or not sig.markers:
+                continue
+            try:
+                self._marker_gated[sig.id] = [re.compile(re.sub(r"\(\?P<\w+>", "(?:", p.pattern).removeprefix("^")
+                                                         .removesuffix("$")) for p in sig.marker_patterns]
+            except re.error:
+                self.problems.append({"id": sig.id, "error": "marker_patterns cannot be searched over joined strings"})
         self._package_ids: dict[str, list[str]] = {}
         for sig in self.signatures.values():
             for p in sig.package_strings:
@@ -729,6 +742,12 @@ class Database:
                     cand_at.setdefault(i, set()).update(unanchored)
                     m = rx.search(joined, m.start() + 1)
             unanchored = ()
+        for sid, passes in self._marker_gated.items():
+            if len(seen_markers.get(sid, ())) < signatures[sid].markers_min:
+                continue  # its reading would not count in this file: look for none
+            for rx in passes:
+                for m in rx.finditer(joined):
+                    cand_at.setdefault(bisect_right(starts, m.start()) - 1, set()).add(sid)
         indices: Iterable[int] = range(len(items)) if unanchored else sorted(cand_at)
         for i in indices:
             offset, text = items[i]

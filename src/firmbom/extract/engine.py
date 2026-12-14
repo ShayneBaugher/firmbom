@@ -210,9 +210,13 @@ class Extractor:
                                 if h not in cands[start]:
                                     cands[start].append(h)
                         i = buf.find(magic, i + 1)
-                    if len(cands) > 200_000:
-                        self._carve_cut = "carve candidates over 200000 (magic candidates per file)"
+                        if len(cands) > 200_000:  # checked per hit: a dense short magic fills a window by itself
+                            self._carve_cut = "carve candidates over 200000 (magic candidates per file)"
+                            break
+                    if self._carve_cut:
                         break
+                if self._carve_cut:
+                    break
                 pos += window
             matches: list[Match] = []
             for start in sorted(cands):

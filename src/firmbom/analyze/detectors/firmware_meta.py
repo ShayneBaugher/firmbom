@@ -17,6 +17,7 @@ import re
 import struct
 import zlib
 
+from ... import esp_image
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
 
 ESP_MAGIC = b"\x32\x54\xcd\xab"
@@ -59,7 +60,18 @@ ESP8266_FLASH_WINDOW = (0x40200000, 0x40300000)
 
 
 def _esp8266_descriptor(data: bytes, off: int) -> bool:
-    """The descriptor at ``off`` sits at the start of an ESP image segment loaded in the ESP8266's flash window."""
+    """The descriptor at ``off`` sits at the start of an ESP image segment loaded in the ESP8266's flash window.
+
+    The file is an image whose segments are known: an ESP8266 V1/V2 image (``esp_image.parse_image``: its irom0 segment
+    is the flash-mapped one) or one with the 24-byte header (``esp_image.ext_segments``): the segment must start at
+    ``off``. A file that is neither (an image inside a larger file) is judged by the segment header just before ``off``."""
+    img = esp_image.parse_image(data) if data[:1] in (b"\xe9", b"\xea") else None
+    if img is not None:
+        return any(s.offset == off and s.kind == "irom0" and s.size >= 256 for s in img.segments)
+    chain = esp_image.ext_segments(data)
+    if chain is not None:
+        return any(s.offset == off and ESP8266_FLASH_WINDOW[0] <= s.load < ESP8266_FLASH_WINDOW[1] and s.size >= 256
+                   for s in chain)
     if off < 8:
         return False
     load, size = struct.unpack_from("<II", data, off - 8)

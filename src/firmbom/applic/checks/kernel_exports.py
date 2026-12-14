@@ -20,7 +20,10 @@ is reported as "unknown" with that reasoning and the evidence kind "hint": it ma
 never rules it out. A vendor patch that makes one witness optional would otherwise rule out code that is there.
 
 A finding is ruled out when every compiled source file its fix touches is absent. An export that only this
-file defines, found in the kernel or a module, is positive evidence the code is there.
+file defines, found in the kernel or a module, is positive evidence the code is there. A header the fix touches
+counts too: one in the directory of an absent source file is that code's own, but a shared one (under include/,
+or anywhere else) can carry the flaw in a macro or static inline function that built files compile in, so the
+finding is then "unknown" with the evidence kind "hint", never ruled out.
 
 Preconditions, else "unknown" for every finding:
   * an export table of this very kernel (same major.minor.patch) with at least 1,000 names;
@@ -32,6 +35,7 @@ Preconditions, else "unknown" for every finding:
 
 from __future__ import annotations
 
+import posixpath
 import re
 import sqlite3
 
@@ -269,6 +273,12 @@ class Kernel:
         return None
 
 
+def _shared_headers(files: list[str], srcs: list[str]) -> list[str]:
+    """Headers among ``files`` outside every directory of ``srcs``: code other files may include."""
+    dirs = {posixpath.dirname(s) for s in srcs}
+    return sorted(h for h in files if h.endswith(".h") and posixpath.dirname(h) not in dirs)
+
+
 def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> tuple[Kernel | None, str, str]:
     """(evaluator, location, why not) for a finding's kernel version."""
     want = kver3(version)
@@ -341,6 +351,13 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
             continue
         reasons = [ev.absent(p) for p in srcs]
         if all(reasons):
+            shared = _shared_headers(files, srcs)
+            if shared:
+                out[i] = Step("built", NAME, "unknown",
+                              "the source files the fix touches are not built (" + "; ".join(reasons) + "), but it "
+                              "also changes shared headers (" + ", ".join(shared) + ") that built code may compile in",
+                              evidence=evid + (("hint", "shared-header"),))
+                continue
             out[i] = Step("built", NAME, "does_not_apply", "; ".join(reasons), "code_not_present", evid)
             continue
         hints = [ev.absent(p) or ev.hint(p) for p in srcs]

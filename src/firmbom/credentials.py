@@ -22,6 +22,9 @@ SCHEMES = [("$1$", "md5-crypt"), ("$apr1$", "apr1-crypt"), ("$2a$", "bcrypt"), (
 WEAK = {"des-crypt", "md5-crypt", "sun-md5"}
 KEY_LINE = re.compile(r"(?:^|\s)((?:ssh|ecdsa|sk)-[\w@.-]+)\s+([A-Za-z0-9+/=]{40,})")
 MAX_READ = 1 << 20
+# sha-crypt rounds above this are not checked against the default passwords: the hash names its own cost (glibc
+# accepts up to 999999999), so a crafted shadow line could otherwise make the check run for hours
+MAX_VERIFY_ROUNDS = 1_000_000
 
 
 def scheme(field: str) -> str:
@@ -165,6 +168,8 @@ def _hash_matches_default(field: str, scheme_name: str) -> bool:
             if salt.startswith("rounds="):
                 rounds, explicit = int(salt[7:]), True
                 salt = parts[3]
+                if rounds > MAX_VERIFY_ROUNDS:  # the image chooses the work: too dear to try every default against
+                    return False
             if sha_crypt(pw, salt.encode("latin-1"), rounds, scheme_name == "sha512-crypt", explicit) == field:
                 return True
     except (ValueError, IndexError):

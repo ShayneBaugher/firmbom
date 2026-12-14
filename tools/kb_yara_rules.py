@@ -97,6 +97,101 @@ def _deb_elf_files(deb: bytes):
         return
 
 
+def _ipk_elf_files(ipk: bytes):
+    """(member, bytes) of every ELF file in an OpenWrt .ipk: a gzip tar (or an ar archive) holding data.tar.gz."""
+    import io
+    import tarfile
+
+    import build_fingerprints as bf
+    if ipk[:8] == b"!<arch>\n":
+        outer = list(bf.ar_members(ipk))
+    else:
+        outer = []
+        with tarfile.open(fileobj=io.BytesIO(ipk), mode="r:*") as tf:
+            for m in tf:
+                f = tf.extractfile(m) if m.isreg() else None
+                if f is not None:
+                    outer.append((m.name.lstrip("./"), f.read()))
+    for name, body in outer:
+        if not name.startswith("data.tar"):
+            continue
+        with tarfile.open(fileobj=io.BytesIO(body), mode="r:*") as tf:
+            for m in tf:
+                if m.isreg() and 64 <= m.size <= MAX_PROGRAM:
+                    f = tf.extractfile(m)
+                    if f is not None:
+                        data = f.read()
+                        if data[:4] == bf.ELF_MAGIC:
+                            yield m.name, data
+        return
+
+
+def _stripped_strings(data: bytes) -> set[str]:
+    """Strings of an ELF file without section headers (OpenWrt's sstrip): every printable run of the file except
+    the dynamic string table, whose import and library names every program that links the library also carries."""
+    import struct
+
+    import build_fingerprints as bf
+    if data[:4] != bf.ELF_MAGIC or len(data) < 52:
+        return set()
+    is64, end = data[4] == 2, "<" if data[5] == 1 else ">"
+    try:
+        if is64:
+            phoff, = struct.unpack_from(end + "Q", data, 0x20)
+            phentsize, phnum = struct.unpack_from(end + "HH", data, 0x36)
+        else:
+            phoff, = struct.unpack_from(end + "I", data, 0x1C)
+            phentsize, phnum = struct.unpack_from(end + "HH", data, 0x2A)
+        loads, dyn = [], None
+        for i in range(phnum):
+            o = phoff + i * phentsize
+            if is64:
+                typ, _fl, off, vaddr, _pa, filesz = struct.unpack_from(end + "IIQQQQ", data, o)
+            else:
+                typ, off, vaddr, _pa, filesz = struct.unpack_from(end + "IIIII", data, o)
+            if typ == 1:
+                loads.append((vaddr, off, filesz))
+            elif typ == 2:
+                dyn = (off, filesz)
+        skip = (0, 0)
+        if dyn:
+            fmt, size = (end + "qQ", 16) if is64 else (end + "iI", 8)
+            tags: dict[int, int] = {}
+            for k in range(dyn[1] // size):
+                tag, val = struct.unpack_from(fmt, data, dyn[0] + k * size)
+                if tag == 0:
+                    break
+                tags.setdefault(tag, val)
+            addr, strsz = tags.get(5), tags.get(10, 0)  # DT_STRTAB, DT_STRSZ
+            for vaddr, off, filesz in loads:
+                if addr is not None and vaddr <= addr < vaddr + filesz:
+                    start = off + addr - vaddr
+                    skip = (start, start + strsz)
+    except struct.error:
+        return set()
+    out: set[str] = set()
+    for m in bf._PRINTABLE.finditer(data):
+        if not (skip[0] <= m.start() < skip[1]):
+            out.add(m.group(0).decode("latin-1"))
+    return out
+
+
+def _object_strings(obj: bytes) -> set[str]:
+    import build_fingerprints as bf
+    strs, _syms = bf.elf_features(obj)
+    if not strs:
+        import struct
+        is64 = obj[4:5] == b"\x02"
+        end = "<" if obj[5:6] == b"\x01" else ">"
+        try:
+            shnum, = struct.unpack_from(end + "H", obj, 0x3C if is64 else 0x30)
+        except struct.error:
+            shnum = 1
+        if shnum == 0:
+            strs = _stripped_strings(obj)
+    return strs
+
+
 def _release_strings(cache: Path, rel: dict) -> list[str]:
     import build_fingerprints as bf
     out: set[str] = set()
@@ -109,7 +204,13 @@ def _release_strings(cache: Path, rel: dict) -> list[str]:
                 print(f"  {d['name']}: {e}", flush=True)
         if not path.exists():
             continue
-        members = _deb_elf_files(path.read_bytes()) if d["role"] == "bin" else bf._deb_data_tar(path.read_bytes())
+        body = path.read_bytes()
+        if d["role"] == "ipk":
+            members = _ipk_elf_files(body)
+        elif d["role"] == "bin":
+            members = _deb_elf_files(body)
+        else:
+            members = bf._deb_data_tar(body)
         for member, data in members:
             if d["role"] == "so" and member.endswith(".a"):
                 continue
@@ -117,8 +218,7 @@ def _release_strings(cache: Path, rel: dict) -> list[str]:
                 continue
             objs = [b for _n, b in bf.ar_members(data) if b[:4] == bf.ELF_MAGIC] if data[:8] == b"!<arch>\n" else [data]
             for obj in objs:
-                strs, _syms = bf.elf_features(obj)
-                out |= {s for s in strs if len(s) <= MAX_LEN}
+                out |= {s for s in _object_strings(obj) if len(s) <= MAX_LEN}
     return sorted(out)
 
 
@@ -141,6 +241,7 @@ def _extract_one(args) -> str:
 def extract(sources: Path, cache: Path, work: Path, workers: int) -> int:
     projects = json.loads(sources.read_text(encoding="utf-8"))["projects"]
     (work / "raw").mkdir(parents=True, exist_ok=True)
+    cache.mkdir(parents=True, exist_ok=True)
     jobs = [(n, projects[n], cache, work) for n in sorted(projects)]
     with cf.ProcessPoolExecutor(max_workers=workers) as ex:
         for i, msg in enumerate(ex.map(_extract_one, jobs), 1):

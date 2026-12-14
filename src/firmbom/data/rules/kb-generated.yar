@@ -10196,6 +10196,46 @@ rule kb_findutils {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_firewall3 {
+  meta:
+    name = "firewall3"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:firewall3"
+  strings:
+    $s0 = "Warning: ubus rule (%s) is set to target MARK but specifies neither 'set_mark' nor 'set_xmark' option" ascii
+    $s1 = "does not specify a family, include will getloaded with both iptables-restore and ip6tables-restore!" ascii
+    $s2 = "Warning: ubus rule (%s) is set to target HELPER but specifies no 'set_helper' option" ascii
+    $s3 = "Warning: ubus rule (%s) must not have inverted 'set_mark', 'set_xmark' or 'set_dscp'" ascii
+    $s4 = "Warning: ubus ipset (%s) has an invalid combination of storage method and matches" ascii
+    $s5 = "Warning: ubus rule (%s) is set to target DSCP but specifies no 'set_dscp' option" ascii
+    $s6 = "Warning: ubus nat (%s) has invalid target specified, defaulting to MASQUERADE" ascii
+    $s7 = "Warning: ubus redirect (%s) has invalid target specified, defaulting to DNAT" ascii
+    $s8 = "Warning: ubus rule (%s) has invalid target specified, defaulting to REJECT" ascii
+    $s9 = "Warning: ubus forward (%s) must not have inverted 'src' or 'dest' options" ascii
+    $s10 = "Warning: ubus redirect (%s) does not specify a destination, assuming '%s'" ascii
+    $s11 = "Warning: ubus redirect (%s) does not specify a protocol, assuming TCP+UDP" ascii
+    $s12 = "Warning: ubus redirect (%s) must not have destination '*' for SNAT target" ascii
+    $s13 = "Warning: ubus redirect (%s) must not use 'src_mac' option for SNAT target" ascii
+    $s14 = "Warning: ubus nat (%s) has no target specified, defaulting to MASQUERADE" ascii
+    $s15 = "Warning: ubus redirect (%s) must not use 'helper' option for SNAT target" ascii
+    $s16 = "Warning: ubus redirect (%s) has no target specified, defaulting to DNAT" ascii
+    $s17 = "Warning: ubus rule (%s) is set to target %s but has no source assigned" ascii
+    $s18 = "Warning: ubus rule (%s) must not have inverted 'src' or 'dest' options" ascii
+    $s19 = "Warning: ubus ipset (%s) must not have more than 3 datatypes assigned" ascii
+    $s20 = "Warning: ubus nat (%s) needs either 'snat_ip' or 'snat_port' for SNAT" ascii
+    $s21 = "Warning: ubus rule (%s) does not specify a protocol, assuming TCP+UDP" ascii
+    $s22 = "Warning: ubus rule (%s) has no target specified, defaulting to REJECT" ascii
+    $s23 = "Warning: ubus redirect (%s) must not have source '*' for DNAT target" ascii
+    $n0 = "The %s firewall appears to be started already. If it is indeed empty, remove the %s file and retry." ascii
+    $n1 = "The firewall appears to be stopped. Use the 'flush' command to forcefully purge all rules." ascii
+    $n2 = "config() { echo \"You cannot use UCI in firewall includes!\" >&2; exit 1; }; . %s" ascii
+    $n3 = "Failed to load /etc/config/firewall" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_fish {
   meta:
     name = "fish"
@@ -11060,6 +11100,39 @@ rule kb_frr {
     $v0 = "s is FRRouting (version " ascii
   condition:
     12 of ($s*) and #v0 >= 0
+}
+
+rule kb_fstools {
+  meta:
+    extends = "openwrt_fstools"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "\"%s\" has major:minor %d:%d, but this does not correspond to any existing UBI device or volume" ascii
+    $s1 = "This will erase all settings and remove any installed packages. Are you sure? [N/y]" ascii
+    $s2 = "This will remove all snapshot data stored on the system. Are you sure? [N/y]" ascii
+    $s3 = "extroot: unsupported filesystem %s, try ext4, f2fs, btrfs, ntfs or ubifs" ascii
+    $s4 = "this library was made for UBI version %d, but UBI version %d is detected" ascii
+    $s5 = "no usable overlay filesystem found, using tmpfs overlay" ascii
+    $s6 = "UBI character device minor number is %d, but must be 0" ascii
+    $s7 = "overlay filesystem has not been fully initialized yet" ascii
+    $s8 = "ignoring mount section %s due to invalid target '%s'" ascii
+    $s9 = "switching to pivotroot failed - continue normal boot" ascii
+    $s10 = "extroot: device not present, retrying in %u seconds" ascii
+    $s11 = "jffs2 not ready yet, using temporary tmpfs overlay" ascii
+    $s12 = "switching to extroot failed - continue normal boot" ascii
+    $s13 = "failed to launch kmodloader from internal overlay" ascii
+    $s14 = "switching to %s failed - fallback to ramoverlay" ascii
+    $s15 = "extroot: filesystem %s not supported by kernel" ascii
+    $s16 = "moving pivotroot failed - continue normal boot" ascii
+    $s17 = "value %lld read from file \"%s\" is out of range" ascii
+    $s18 = "file \"%s\" contains too much data (> %d bytes)" ascii
+    $s19 = "moving extroot failed - continue normal boot" ascii
+    $s20 = "failed - cp -a /tmp/root/* /rom/overlay: %m" ascii
+    $s21 = "Usage: swapon [-s] [-a] [[-p pri] DEVICE]" ascii
+    $s22 = "extroot: unable to determine root device" ascii
+    $s23 = "extroot: unable to lookup root device %s" ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_fuse {
@@ -16132,9 +16205,9 @@ rule kb_iptables {
     $n0 = "iptables who? (do you need to insmod?)" ascii
     $n1 = "<iptables-rules version=\"1.0\">" ascii
     $n2 = "</iptables-rules>" ascii
-    $n3 = "iptables-restore" ascii
-    $n4 = "iptables-save" ascii
-    $n5 = "iptables-xml" ascii
+    $n3 = "iptables-save" ascii
+    $n4 = "iptables-xml" ascii
+    $n5 = "Perhaps iptables or your kernel needs to be upgraded." ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -16430,6 +16503,45 @@ rule kb_iw {
     $s23 = "flags error" ascii
   condition:
     12 of ($s*)
+}
+
+rule kb_iwinfo {
+  meta:
+    extends = "openwrt_iwinfo"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "No country code information available" ascii
+    $s1 = "No frequency information available" ascii
+    $s2 = "No TX power information available" ascii
+    $s3 = "No HT mode information available" ascii
+    $s4 = "          Frequency offset: %s" ascii
+    $s5 = "          TX power offset: %s" ascii
+    $s6 = "FTFrench Southern Territories" ascii
+    $s7 = "HSSt. Helena and Dependencies" ascii
+    $s8 = "MUU.S. Minor Outlying Islands" ascii
+    $s9 = "CVSt. Vincent and Grenadines" ascii
+    $s10 = "FMSaint Martin (French part)" ascii
+    $s11 = "MHHeard and McDonald Islands" ascii
+    $s12 = "No such wireless backend: %s" ascii
+    $s13 = "MPSaint Pierre and Miquelon" ascii
+    $s14 = "No such wireless device: %s" ascii
+    $s15 = "          Access Point: %s" ascii
+    $s16 = "CTTurks and Caicos Islands" ascii
+    $s17 = "FCCentral African Republic" ascii
+    $s18 = "PMNorthern Mariana Islands" ascii
+    $s19 = "CCCocos (Keeling) Islands" ascii
+    $s20 = "GVVirgin Islands, British" ascii
+    $s21 = "ABBosnia and Herzegovina" ascii
+    $s22 = "JSSvalbard and Jan Mayen" ascii
+    $s23 = "YLLibyan Arab Jamahiriya" ascii
+    $n0 = "iwinfo <backend> phyname <section>" ascii
+    $n1 = "iwinfo <device> countrylist" ascii
+    $n2 = "iwinfo <device> txpowerlist" ascii
+    $n3 = "iwinfo <device> htmodelist" ascii
+    $n4 = "iwinfo <device> assoclist" ascii
+    $n5 = "iwinfo <device> freqlist" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_jackd2 {
@@ -16745,6 +16857,39 @@ rule kb_jsoncpp {
     $s21 = "Value is not convertible to Int64." ascii
     $s22 = "Value is not convertible to float." ascii
     $s23 = "Value is not convertible to UInt." ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_jsonfilter {
+  meta:
+    extends = "openwrt_jsonfilter"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "  # %s [-a] [-i <file> | -s \"json...\"] {-t <pattern> | -e <pattern>}" ascii
+    $s1 = "  It does not support the recursive child search operator '..' or" ascii
+    $s2 = "  the '?()' and '()' filter expressions as those would require a" ascii
+    $s3 = "  Patterns are JsonPath: http://goessner.net/articles/JsonPath/" ascii
+    $s4 = "  This tool implements $, @, [], * and the union operator ','" ascii
+    $s5 = "  # ubus call system board | %s -e '@.release.description'" ascii
+    $s6 = "  # devstatus br-lan | %s -e 'RX=@.statistics.rx_bytes' \\" ascii
+    $s7 = "  Extract the release string from the board information:" ascii
+    $s8 = "]]]]]]]]]]]]]]>=<;]T]]JGD]]]:FSRQPON\\[ZLIYXWVUMKHEC@BA?9" ascii
+    $s9 = "  # ifstatus lan | %s -e '@[\"ipv4-address\"][0].address'" ascii
+    $s10 = "Implicitely treat input as array, useful for JSON logs" ascii
+    $s11 = "  Export br-lan traffic counters for shell eval:" ascii
+    $s12 = "  complete JavaScript engine to support them." ascii
+    $s13 = "Print the type of values matched by pattern" ascii
+    $s14 = "Specify a field separator when using export" ascii
+    $s15 = "  plus the usual expressions and literals." ascii
+    $s16 = "  # ubus call network.interface dump | \\" ascii
+    $s17 = "  Display the first IPv4 address on lan:" ascii
+    $s18 = "%s -e '@.interface[@.up=true].interface'" ascii
+    $s19 = "Serialize matched value for shell \"eval\"" ascii
+    $s20 = "Specify max number of results to show" ascii
+    $s21 = "  Find all interfaces which are up:" ascii
+    $s22 = "Print the values matched by pattern" ascii
+    $s23 = "String or label literal too long" ascii
   condition:
     12 of ($s*)
 }
@@ -30136,6 +30281,42 @@ rule kb_mt_st {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_mtd {
+  meta:
+    name = "mtd"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:mtd"
+  strings:
+    $s0 = "        -s <number>             skip the first n bytes when appending data to the jffs2 partiton, defaults to \"0\"" ascii
+    $s1 = "        -o offset               offset of the image header in the partition(for fixtrx)" ascii
+    $s2 = "        -j <name>               integrate <file> into jffs2 data when writing an image" ascii
+    $s3 = "        -t <partition>          write TP-Link recovery-flag to <partition> (for write)" ascii
+    $s4 = "        jffs2write <file>       append <file> to the jffs2 partition on the device" ascii
+    $s5 = "        fixseama                fix the checksum in a seama header on first boot" ascii
+    $s6 = "        fixwrgg                 fix the checksum in a wrgg header on first boot" ascii
+    $s7 = "        fixtrx                  fix the checksum in a trx header on first boot" ascii
+    $s8 = "        fixwrg                  fix the checksum in a wrg header on first boot" ascii
+    $s9 = "        verify <imagefile>|-    verify <imagefile> (use - for stdin) to device" ascii
+    $s10 = "        write <imagefile>|-     write <imagefile> (use - for stdin) to device" ascii
+    $s11 = "Usage: mtd [<options> ...] <command> [<arguments> ...] <device>[:<device>...]" ascii
+    $s12 = "        -d <name>               directory for jffs2write, defaults to \"tmp\"" ascii
+    $s13 = "        -e <device>             erase <device> before executing the command" ascii
+    $s14 = "Example: To write linux.trx to mtd4 labeled as linux and reboot afterwards" ascii
+    $s15 = "        -l <length>             the length of data that we want to dump" ascii
+    $s16 = "        -n                      write without first erasing the blocks" ascii
+    $s17 = "                                           twice: no status messages)" ascii
+    $s18 = "        -q                      quiet mode (once: no [w] on writing," ascii
+    $s19 = "        -p <number>             write beginning at partition offset" ascii
+    $s20 = "        -r                      reboot after successful command" ascii
+    $s21 = "        -f                      force write without trx checks" ascii
+    $s22 = "        resetbc <device>        reset the uboot boot counter" ascii
+    $s23 = "The device is in the format of mtdX (eg: mtd4) or its label." ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_mtools {
   meta:
     extends = "mtools"
@@ -30934,6 +31115,41 @@ rule kb_netdiscover {
     $s23 = "ASC X3 - INFORMATION TECHNOLOGY STANDARDS SECRETARIATS" ascii
     $n0 = "If -r, -l or -p are not enabled, netdiscover will scan for common LAN addresses." ascii
     $n1 = "Netdiscover %s [Active/passive ARP reconnaissance tool]" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_netifd {
+  meta:
+    extends = "openwrt_netifd"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Failed to assign requested subprefix of size %hhu for %s, trying other" ascii
+    $s1 = "%s(%d): Invalid value: %d - (Use 0: never, 1: learn, 2: always)" ascii
+    $s2 = "Failed to parse ip6ifaceid for interface '%s', " ascii
+    $s3 = "Failed to assign subprefix of size %hhu for %s" ascii
+    $s4 = "Failed to set IPv6 mtu to %d on interface '%s'" ascii
+    $s5 = "Use stderr instead of syslog for log messages" ascii
+    $s6 = "Interface '%s' has lost the connection" ascii
+    $s7 = "Failed to initialize system control" ascii
+    $s8 = "Failed to load wireless config (%s)" ascii
+    $s9 = "Device handler '%s' already exists" ascii
+    $s10 = "Failed to load network config (%s)" ascii
+    $s11 = "Interface '%s' is setting up now" ascii
+    $s12 = "Log output level (default: %d)" ascii
+    $s13 = "(default: /sbin/hotplug-call)" ascii
+    $s14 = "Added device handler type: %s" ascii
+    $s15 = "falling back to iface id 1." ascii
+    $s16 = "Interface '%s' is now down" ascii
+    $s17 = "Path to the hotplug script" ascii
+    $s18 = "Path to UCI configuration" ascii
+    $s19 = "Interface '%s' is now up" ascii
+    $s20 = "link-partner-advertising" ascii
+    $s21 = "teardown-on-l3-link-down" ascii
+    $s22 = "Mask for debug messages" ascii
+    $s23 = "Path to the ubus socket" ascii
+    $n0 = "Path to netifd addons (default: %s)" ascii
+    $n1 = "/lib/netifd" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -32217,6 +32433,76 @@ rule kb_ocserv {
     $v0 = "ocserv " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_odhcp6c {
+  meta:
+    extends = "openwrt_odhcp6c"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Examples of IPv6 address, string and base-16 encoded options:" ascii
+    $s1 = "Add option opt (with value val) in sent packets (cumulative)" ascii
+    $s2 = "Do not request any options except those specified with -r" ascii
+    $s3 = "Override client-ID (base-16 encoded 16-bit type + value)" ascii
+    $s4 = "Use a custom interface identifier for RA handling" ascii
+    $s5 = "Mode for requesting addresses [try|force|none]" ascii
+    $s6 = "Wait at least <time> sec for a DHCP-server (0)" ascii
+    $s7 = "Minimum time between accepting RA updates (3)" ascii
+    $s8 = "-u <user-class> Set user-class option string" ascii
+    $s9 = "-x dns:2001:2001::1,2001:2001::2 - option 23" ascii
+    $s10 = "Ignore default lifetime for RDNSS records" ascii
+    $s11 = "Options to be requested (comma-separated)" ascii
+    $s12 = "Set vendor-class option (base-16 encoded)" ascii
+    $s13 = "Maximum timeout for DHCPv6-SOLICIT (120)" ascii
+    $s14 = "-x 15:office - option 15 (userclass)" ascii
+    $s15 = "Don't send Accept Reconfigure option" ascii
+    $s16 = "Don't send a RELEASE when stopping" ascii
+    $s17 = "setsockopt SO_RCVTIMEO failed (%s)" ascii
+    $s18 = "Failed to set request IPv6-Prefix" ascii
+    $s19 = "Failed to set vendor-class option" ascii
+    $s20 = "Failed to set user-class option" ascii
+    $s21 = "(re)starting transaction on %s" ascii
+    $s22 = "Failed to add requested option" ascii
+    $s23 = "Request IPv6-Prefix (0 = auto)" ascii
+    $n0 = "Status update script (/usr/sbin/odhcp6c-update)" ascii
+    $n1 = "Usage: odhcp6c [options] <interface>" ascii
+    $n2 = "Set pidfile (/var/run/odhcp6c.pid)" ascii
+    $n3 = "/usr/sbin/odhcp6c-update" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_odhcpd {
+  meta:
+    extends = "openwrt_odhcpd"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "00000000000000000000000000000000 00 %*s %*s %*s %*s %*s %*s %*s %15s" ascii
+    $s1 = "Can't assign any IP address -> address space is full" ascii
+    $s2 = "Failed to add proxy neighbour entry %s on %s" ascii
+    $s3 = "Address %s filtered out as RA prefix on %s" ascii
+    $s4 = "Failed to alloc assignment on interface %s" ascii
+    $s5 = "Address %s filtered out as RA route on %s" ascii
+    $s6 = "Assigning the IP the client asked for: %s" ascii
+    $s7 = "Realloc failed for RA prefix option on %s" ascii
+    $s8 = "Realloc failed for RA route option on %s" ascii
+    $s9 = "Using a RA lifetime of %d seconds on %s" ascii
+    $s10 = "Sending a DHCPv6-relay-forward on %s" ascii
+    $s11 = "Failed to add ndp netevent handler" ascii
+    $s12 = "Unable to open nl event socket: %m" ascii
+    $s13 = "Failed to add ip address on %s" ascii
+    $s14 = "Failed to add netevent handler" ascii
+    $s15 = "No DHCP range available on %s" ascii
+    $s16 = "No network(s) available on %s" ascii
+    $s17 = "Unable to connect to ubus: %m" ascii
+    $s18 = "Failed to alloc border on %s" ascii
+    $s19 = "Sending a DHCPv6-reply on %s" ascii
+    $s20 = "Unable to open nl socket: %m" ascii
+    $s21 = "Got a DHCPv6-request on %s" ascii
+    $s22 = "Invalid DHCP range for %s" ascii
+    $s23 = "Got DHCPv4 request on %s" ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_okteta {
@@ -33651,6 +33937,45 @@ rule kb_openzwave {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_opkg {
+  meta:
+    extends = "openwrt_opkg"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "%s: Existing conffile %s is different from the conffile in the new package. The new conffile will be placed at %s." ascii
+    $s1 = "Multiple packages (%s and %s) providing same name marked HOLD or PREFER. Using latest." ascii
+    $s2 = "%s: This could mean that your package list is out of date or that the packages" ascii
+    $s3 = "%s: Packages for %s found, but incompatible with the architectures configured" ascii
+    $s4 = "You can force removal of packages with failed prerm scripts with the option: " ascii
+    $s5 = "%s: Failed to extract maintainer scripts for %s. Package debris may remain!" ascii
+    $s6 = "%s: check_data_file_clashes_change() failed for for files belonging to %s." ascii
+    $s7 = "%s: %s was autoinstalled and is still required by %d installed packages." ascii
+    $s8 = " <flag>=hold|noprune|user|ok|installed|unpacked (one per invocation)" ascii
+    $s9 = "%s: Not removing obsolesced files because package %s marked noprune." ascii
+    $s10 = "Removing an essential package may lead to an unusable system, but if" ascii
+    $s11 = "%s: Failed to determine obsolete files from previously installed %s" ascii
+    $s12 = "%s: Failed to extract data files for %s. Package debris may remain!" ascii
+    $s13 = "Package %s (%s) is installed on %s and has the following files:" ascii
+    $s14 = "its will with the option: --force-removal-of-essential-packages" ascii
+    $s15 = " regexp could be something like 'pkgname*' '*file*' or similar" ascii
+    $s16 = "%s: Failed to determine installed files for %s. None removed." ascii
+    $s17 = "%s: encountered an output or encoding error during vsnprintf." ascii
+    $s18 = "                    compare versions using <= < > >= = << >>" ascii
+    $s19 = "%s: encountered an output or encoding error during vprintf." ascii
+    $s20 = "of this problem try again with the '-force-depends' option." ascii
+    $s21 = "%s: %s: Your system is broken: got status %d from waitpid." ascii
+    $s22 = "Not upgrading package %s which is marked hold (flags=%#x)." ascii
+    $s23 = "Package %s version %s has no valid architecture, ignoring." ascii
+    $n0 = "%s: Checksum or size mismatch for package %s. Either the opkg or the package index are corrupt. Try 'opkg update'." ascii
+    $n1 = " e.g. opkg info 'libstd*' or opkg search '*libop*' or opkg remove 'libncur*'" ascii
+    $n2 = "%s: Signature file is missing for %s. Perhaps you need to run 'opkg update'?" ascii
+    $n3 = "mentioned above do not yet exist (try 'opkg update'). To proceed in spite" ascii
+    $n4 = "you enjoy that kind of pain, you can force opkg to proceed against" ascii
+    $n5 = "%s: Failed to download %s. Perhaps you need to run 'opkg update'?" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_opus_tools {
   meta:
     extends = "opus_tools"
@@ -34753,13 +35078,13 @@ rule kb_pcsc_lite_bin3 {
     $s14 = "  -a, --apdu" ascii
     $s15 = "FRIENDLYNAME" ascii
     $s16 = "Card ATR: " ascii
-    $s17 = "DEVICENAME" ascii
-    $s18 = "%s:%d:%s() You should remove the DEVICENAME line if your driver does not use this field" ascii
-    $s19 = "maximum number of card handle per reader (default: %d)" ascii
-    $s20 = "maximum number of card handle per thread (default: %d)" ascii
-    $s21 = "display error level debug messages (default level)" ascii
-    $s22 = "maximum number of threads (default %d)" ascii
-    $s23 = "send logs to stdout instead of syslog" ascii
+    $s17 = "%s:%d:%s() You should remove the DEVICENAME line if your driver does not use this field" ascii
+    $s18 = "maximum number of card handle per reader (default: %d)" ascii
+    $s19 = "maximum number of card handle per thread (default: %d)" ascii
+    $s20 = "display error level debug messages (default level)" ascii
+    $s21 = "maximum number of threads (default %d)" ascii
+    $s22 = "send logs to stdout instead of syslog" ascii
+    $s23 = "CMD_STOP_WAITING_READER_STATE_CHANGE" ascii
     $n0 = "pcscd will quit after %d seconds of inactivity" ascii
     $n1 = "/var/run/pcscd/pcscd.comm" ascii
     $n2 = "/var/run/pcscd/pcscd.pid" ascii
@@ -35891,6 +36216,42 @@ rule kb_privoxy {
     $v0 = "Privoxy " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_procd {
+  meta:
+    extends = "openwrt_procd"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Instance %s::%s pid %d not stopped on SIGTERM, sending SIGKILL instead" ascii
+    $s1 = "  -v                     print the list of devices while running" ascii
+    $s2 = "unknown syslog facility '%s' given, using default (LOG_DAEMON)" ascii
+    $s3 = "  -n                     do not actually trigger the events" ascii
+    $s4 = "Not starting instance %s::%s, an error was indicated" ascii
+    $s5 = "Skipping respawn: device '%s' does not exist anymore" ascii
+    $s6 = "([a-zA-Z0-9]*):([a-zA-Z0-9]*):([a-zA-Z0-9]*):(.*)" ascii
+    $s7 = "Firmware image doesn't allow preserving a backup" ascii
+    $s8 = "Firmware image is broken and cannot be installed" ascii
+    $s9 = "%s needs to be called with at least 1 parameter" ascii
+    $s10 = "sysupgrade stage 2 failed, invalid command line" ascii
+    $s11 = "'Please press Enter to activate this console." ascii
+    $s12 = "Not starting instance %s::%s, command not set" ascii
+    $s13 = "failed to open pidfile for writing: %s: %m" ascii
+    $s14 = "Failed to start new coldplug instance: %m" ascii
+    $s15 = "  -h                     print this text" ascii
+    $s16 = "Failed to start new preinit instance: %m" ascii
+    $s17 = "Validation script provided invalid input" ascii
+    $s18 = "Failed to start kmodloader instance: %m" ascii
+    $s19 = "Option \"%s\" contains invalid characters" ascii
+    $s20 = "failed to chdir to prefix directory: %m" ascii
+    $s21 = "Failed to start new plugd instance: %m" ascii
+    $s22 = "Finished hotplug exec instance, pid=%d" ascii
+    $s23 = "Firmware image couldn't be validated: " ascii
+    $n0 = "Rebooting as procd has crashed" ascii
+    $n1 = "Exec to real procd now" ascii
+    $n2 = "/sbin/procd" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_prosody {
@@ -37527,6 +37888,42 @@ rule kb_redland {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_relayd {
+  meta:
+    name = "relayd"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:relayd"
+  strings:
+    $s0 = "Same as -i, except with ARP cache and host route management" ascii
+    $s1 = "Number of ARP ping attempts before considering a host dead" ascii
+    $s2 = "Set routing table number for automatically added routes" ascii
+    $s3 = "Enable local access using <ipaddr> as source address" ascii
+    $s4 = "Add a static route for <net>/<mask> via <gateway>" ascii
+    $s5 = "ERROR: Need at least 2 interfaces for relaying" ascii
+    $s6 = "You need to specify at least two interfaces" ascii
+    $s7 = "Found a DHCP static routes option, len=%d" ascii
+    $s8 = "Found a DHCP router option, len=%d" ascii
+    $s9 = "received unknown packet type: %04x" ascii
+    $s10 = "Skipping unknown DHCP option %02x" ascii
+    $s11 = "Add an interface for relaying" ascii
+    $s12 = "Disable DHCP options parsing" ascii
+    $s13 = "Set a gateway IP for clients" ascii
+    $s14 = "Enable broadcast forwarding" ascii
+    $s15 = "-R <gateway>:<net>/<mask>" ascii
+    $s16 = "Host entry expiry timeout" ascii
+    $s17 = "Address '%s' not found" ascii
+    $s18 = "Enable DHCP forwarding" ascii
+    $s19 = "I:i:t:p:BDPdT:G:R:L:" ascii
+    $s20 = "socket(AF_NETLINK)" ascii
+    $s21 = "bind(ETH_P_ARP)" ascii
+    $s22 = "socket(AF_INET)" ascii
+    $s23 = "bind(ETH_P_IP)" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_rhythmbox {
   meta:
     name = "rhythmbox"
@@ -37721,6 +38118,45 @@ rule kb_rpcbind {
     $n3 = "rpcbind: will start from scratch" ascii
     $n4 = "rpcinfo: can't contact rpcbind: " ascii
     $n5 = "RPCBIND (version 3) statistics" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_rpcd {
+  meta:
+    extends = "openwrt_rpcd"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Invalid execution timeout specified" ascii
+    $s1 = "/usr/lib/opkg/status" ascii
+    $s2 = "/sbin/reload_config" ascii
+    $s3 = "/sbin/jffs2reset" ascii
+    $s4 = "/sbin/sysupgrade" ascii
+    $s5 = "mesh non-peer PS" ascii
+    $s6 = "/usr/lib/rpcd" ascii
+    $s7 = "/var/run/rpcd" ascii
+    $s8 = "mesh local PS" ascii
+    $s9 = "/etc/config/" ascii
+    $s10 = "access-group" ascii
+    $s11 = "mesh peer PS" ascii
+    $s12 = "/bin/passwd" ascii
+    $s13 = "/var/state" ascii
+    $s14 = "RPC_HANGUP" ascii
+    $s15 = "mesh plink" ascii
+    $s16 = "Timeout waiting for %s" ascii
+    $s17 = "Invalid method argument definition for ucode script %s, object %s, method %s  - expected dictionary, got %s" ascii
+    $s18 = "Invalid method definition for ucode script %s, object %s, method %s - expected dictionary, got %s" ascii
+    $s19 = "Invalid method callback for ucode script %s, object %s, method %s - expected callable, got %s" ascii
+    $s20 = "Invalid method signature for ucode script %s, object %s - expected dictionary, got %s" ascii
+    $s21 = "Invalid object signature for ucode script %s - expected dictionary, got %s" ascii
+    $s22 = "Failed to dlopen() ucode.so: %s, dynamic ucode plugins may fail" ascii
+    $s23 = "Ignoring ucode script %s because it is world writable" ascii
+    $n0 = "/var/run/rpcd/snapshot-delta/" ascii
+    $n1 = "/var/run/rpcd/snapshot-files/" ascii
+    $n2 = "/usr/share/rpcd/acl.d/*.json" ascii
+    $n3 = "/var/run/rpcd/sessions" ascii
+    $n4 = "/var/run/rpcd/uci-*" ascii
+    $n5 = "/usr/libexec/rpcd" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -40565,6 +41001,29 @@ rule kb_sumo {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_swconfig {
+  meta:
+    extends = "swconfig"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Failed to connect to the switch. Use the \"list\" command to see which switches are available." ascii
+    $s1 = "Failed to apply configuration for switch '%s'" ascii
+    $s2 = "nl_send_auto_complete failed: %d" ascii
+    $s3 = "Failed to load config file: " ascii
+    $s4 = "Failed to get attribute" ascii
+    $s5 = "Failed to set attribute" ascii
+    $s6 = "nl_cb_alloc failed." ascii
+    $s7 = "Global attributes:" ascii
+    $s8 = "?unknown-type?" ascii
+    $s9 = "     --switch" ascii
+    $s10 = "     --port" ascii
+    $s11 = "     --vlan" ascii
+    $n0 = "swconfig dev <dev> [port <port>|vlan <vlan>] (help|set <key> <value>|get <key>|load <config>|show)" ascii
+    $n1 = "swconfig list" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
 rule kb_sword {
   meta:
     name = "sword"
@@ -42356,6 +42815,152 @@ rule kb_uacme {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_ubus {
+  meta:
+    extends = "ubus"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "(for monitor): only capture received or transmitted traffic" ascii
+    $s1 = "Set the timeout (in seconds) for a command to complete" ascii
+    $s2 = "(for monitor): include a specific message type" ascii
+    $s3 = "Usage: %s [<options>] <command> [arguments...]" ascii
+    $s4 = "You need to specify an object to subscribe to" ascii
+    $s5 = "Error while registering for event '%s': %s" ascii
+    $s6 = "Set the unix domain socket to connect to" ascii
+    $s7 = "Set the unix domain socket to listen on" ascii
+    $s8 = " - call <path> <method> [<message>]" ascii
+    $s9 = "Use simplified output (for scripts)" ascii
+    $s10 = " - wait_for <object> [<object>...]" ascii
+    $s11 = "(can be used more than once)" ascii
+    $s12 = " - send <type> [<message>]" ascii
+    $s13 = "Set the path to ACL files" ascii
+    $s14 = "%s has wrong permissions" ascii
+    $s15 = " - listen [<path>...]" ascii
+    $s16 = "Call an object method" ascii
+    $s17 = "Usage: %s [<options>]" ascii
+    $s18 = "Invalid monitor msg" ascii
+    $s19 = "%s has wrong owner" ascii
+    $s20 = "Listen for events" ascii
+    $s21 = " - list [<path>]" ascii
+    $s22 = "/usr/share/acl.d" ascii
+    $s23 = "  -s <socket>:" ascii
+    $n0 = "Wait for multiple objects to appear on ubus" ascii
+    $n1 = "failed to connect to ubus" ascii
+    $n2 = "Monitor ubus traffic" ascii
+    $n3 = "ubus.object.remove" ascii
+    $n4 = "ubus.acl.sequence" ascii
+    $n5 = "Command failed: ubus %s " ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_uci {
+  meta:
+    extends = "uci"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "-P <path>  add a search path for config change files and use as default" ascii
+    $s1 = "-c <path>  set the search path for config files (default: /etc/config)" ascii
+    $s2 = "section of different type overwrites prior section with same name" ascii
+    $s3 = "-m         when importing, merge data into an existing package" ascii
+    $s4 = "-s         force strict mode (stop on parser errors, default)" ascii
+    $s5 = "-d <str>   set the delimiter for list values in uci show" ascii
+    $s6 = "-n         name unnamed sections on export (default)" ascii
+    $s7 = "-p <path>  add a search path for config change files" ascii
+    $s8 = "delete     <config>[.<section>[[.<option>][=<id>]]]" ascii
+    $s9 = "-q         quiet mode (don't print error messages)" ascii
+    $s10 = "attempting to import a file without a package name" ascii
+    $s11 = "option/list command found before the first section" ascii
+    $s12 = "set        <config>.<section>[.<option>]=<value>" ascii
+    $s13 = "-X         do not use extended syntax on 'show'" ascii
+    $s14 = "-f <file>  use <file> as input instead of stdin" ascii
+    $s15 = "add_list   <config>.<section>.<option>=<string>" ascii
+    $s16 = "del_list   <config>.<section>.<option>=<string>" ascii
+    $s17 = "rename     <config>.<section>[.<option>]=<name>" ascii
+    $s18 = "Usage: %s [<options>] <command> [<arguments>]" ascii
+    $s19 = "show       [<config>[.<section>[.<option>]]]" ascii
+    $s20 = "revert     <config>[.<section>[.<option>]]" ascii
+    $s21 = "get        <config>.<section>[.<option>]" ascii
+    $s22 = "reorder    <config>.<section>=<position>" ascii
+    $s23 = "-N         don't name unnamed sections" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_uclient {
+  meta:
+    extends = "openwrt_uclient"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "Error: Partial content received, full content requested" ascii
+    $s1 = "File download already fully retrieved; nothing to do." ascii
+    $s2 = "Server hostname does not match SSL certificate" ascii
+    $s3 = "Redirect output to file (use \"-\" for stdout)" ascii
+    $s4 = "use the POST method; send STRING as the data" ascii
+    $s5 = "use the POST method; send FILE as the data" ascii
+    $s6 = "Failed to seek %llu bytes in output file" ascii
+    $s7 = "Set connect/request timeout to N seconds" ascii
+    $s8 = "Spider mode - only check file existence" ascii
+    $s9 = "don't validate the server's certificate" ascii
+    $s10 = "Load CA certificates from file <cert>" ascii
+    $s11 = "Content-Range header is invalid" ascii
+    $s12 = "Content-Range header is missing" ascii
+    $s13 = "Download completed (%llu bytes)" ascii
+    $s14 = "Failed to redirect to %s on %s" ascii
+    $s15 = "Set directory for output files" ascii
+    $s16 = "Connection reset prematurely" ascii
+    $s17 = "HTTP authentication password" ascii
+    $s18 = "HTTP authentication username" ascii
+    $s19 = "Usage: %s [options] <URL>" ascii
+    $s20 = "Turn off status messages" ascii
+    $s21 = "--ca-certificate=<cert>" ascii
+    $s22 = "Change output directory" ascii
+    $s23 = "Invalid SSL certificate" ascii
+    $n0 = "Failed to allocate uclient context" ascii
+    $n1 = "uclient-fetch" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_ucode {
+  meta:
+    extends = "ucode"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "field bridge.bridge_vlan_info.vid_end not an integer or out of range 0-4095" ascii
+    $s1 = "field bridge.bridge_vlan_info.flags not an integer or out of range 0-65535" ascii
+    $s2 = "  Compile the given source file(s) to bytecode instead of executing them." ascii
+    $s3 = "  block tags), no-rtrim (don't strip trailing newline after block tags)." ascii
+    $s4 = "  ride interpreter line with ...), dynlink=... (force import from ... to" ascii
+    $s5 = "  Supported flags: no-interp (omit interpreter line), interp=... (over-" ascii
+    $s6 = "  variable set to `value` parsed as JSON (or the literal `value` string" ascii
+    $s7 = "field bridge.bridge_vlan_info.vid not an integer or out of range 0-4095" ascii
+    $s8 = "  corresponding value. If `name` is specified, it is defined as global" ascii
+    $s9 = "  Output file path when compiling. If omitted, the compiled byte code" ascii
+    $s10 = "  contains no `*`, it is added twice, once with `/*.so` and once with" ascii
+    $s11 = "  is written to `./uc.out`. Only meaningful in conjunction with `-c`." ascii
+    $s12 = "  Define global variable. If `name` is omitted, a JSON dictionary is" ascii
+    $s13 = "  Like `-D` but reading the value from the file in `path`. The given" ascii
+    $s14 = "  Supported flags: no-lstrip (don't strip leading whitespace before" ascii
+    $s15 = "  expected with each property becoming a global variable set to the" ascii
+    $s16 = "Method '%s' field 'args' argument '%s' hint has unsupported type %s" ascii
+    $s17 = "  Process the source file(s) as templates, not as raw script code." ascii
+    $s18 = "Format string contains repeat count given without format specifier" ascii
+    $s19 = "field bridge.bridge_flags not an integer or out of range 0-65535" ascii
+    $s20 = "field bridge.bridge_mode not an integer or out of range 0-65535" ascii
+    $s21 = "  Perform periodic garbage collection every `interval` object" ascii
+    $s22 = "Unsigned byte format requires numeric value between 0 and 255" ascii
+    $s23 = "Unsigned short format requires numeric value between 0 and %u" ascii
+    $n0 = "  Execute the given expression as ucode program." ascii
+    $n1 = "/usr/share/ucode/*.uc" ascii
+    $n2 = "/usr/lib/ucode/*.so" ascii
+    $n3 = "/usr/bin/env ucode" ascii
+    $n4 = "UCODE_DEBUG_MEMDUMP_ENABLED" ascii
+    $n5 = "UCODE_DEBUG_MEMDUMP_SIGNAL" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_udisks2 {
   meta:
     name = "udisks2"
@@ -42434,6 +43039,68 @@ rule kb_udns {
     $n3 = "udns_rr_txt.c" ascii
     $n4 = "udns_parse.c" ascii
     $n5 = "udns_rr_mx.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_ugps {
+  meta:
+    name = "ugps"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:ugps"
+  strings:
+    $s0 = "system time differs from GPS time by more than %d seconds. Using %s UTC as the new time" ascii
+    $s1 = "%s datagram has wrong parameter count got %d but expected %d" ascii
+    $s2 = "lat/lng have invalid string length %zu<9, %zu<10" ascii
+    $s3 = "nmea message has invalid checksum" ascii
+    $s4 = "ERROR: missing device parameter" ascii
+    $s5 = "Adjust system clock from gps" ascii
+    $s6 = "Usage: %s [options] <device>" ascii
+    $s7 = "failed to parse date '%s'" ascii
+    $s8 = "failed to parse time '%s'" ascii
+    $s9 = "tty error, shutting down" ascii
+    $s10 = "waiting for valid signal" ascii
+    $s11 = "date: %s UTC" ascii
+    $s12 = "waiting for valid date" ascii
+  condition:
+    6 of ($s*)
+}
+
+rule kb_uhttpd {
+  meta:
+    extends = "uhttpd"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "-a              Do not authenticate JSON-RPC requests against UBUS session api" ascii
+    $s1 = "-I string       Use given filename as index for directories, multiple allowed" ascii
+    $s2 = "-i .ext=path    Use interpreter at path for files with the given extension" ascii
+    $s3 = "-t seconds      CGI, Lua and UBUS script timeout in seconds, default is 60" ascii
+    $s4 = "Could not find required symbol 'ustream_ssl_ops' in ustream-ssl library" ascii
+    $s5 = "-n count        Maximum allowed number of concurrent script requests" ascii
+    $s6 = "-p [addr:]port  Bind to specified address and port, multiple allowed" ascii
+    $s7 = "-S              Do not follow symbolic links outside of the docroot" ascii
+    $s8 = "-D              Do not allow directory listings, send 403 instead" ascii
+    $s9 = "-x string       URL prefix for CGI handler, default is '/cgi-bin'" ascii
+    $s10 = "Please specify a certificate and a key file to enable SSL support" ascii
+    $s11 = "-N count        Maximum allowed number of concurrent connections" ascii
+    $s12 = "-c file         Configuration file, default is '/etc/httpd.conf'" ascii
+    $s13 = "Error: Lua handler %s provides no handle_request() callback." ascii
+    $s14 = "-E string       Use given virtual URL as 404 error handler" ascii
+    $s15 = "-T seconds      Network timeout in seconds, default is 30" ascii
+    $s16 = "-h directory    Specify the document root, default is '.'" ascii
+    $s17 = "Rejected request from RFC1918 IP to public server address" ascii
+    $s18 = "-u string       URL prefix for UBUS via JSON-RPC handler" ascii
+    $s19 = "-A seconds      TCP keepalive timeout, default is unset" ascii
+    $s20 = "-s [addr:]port  Like -p but provide HTTPS on this port" ascii
+    $s21 = "You don't have permission to access %s on this server." ascii
+    $s22 = "-q              Redirect all HTTP requests to HTTPS" ascii
+    $s23 = "The requested URL %s was not found on this server." ascii
+    $n0 = "uhttpd: invalid encoding" ascii
+    $n1 = "uhttpd_ubus.so" ascii
+    $n2 = "uhttpd_lua.so" ascii
+    $n3 = "uhttpd_ucode.so" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -42554,6 +43221,70 @@ rule kb_ulogd {
     $n3 = "unable to register client fd to ulogd" ascii
     $n4 = "ulogd2: could not create unix socket" ascii
     $n5 = "Unable to register fd to ulogd" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_umbim {
+  meta:
+    name = "umbim"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:umbim"
+  strings:
+    $s0 = "  dont display subscriberID: 1" ascii
+    $s1 = "failed to sanitize the pincode" ascii
+    $s2 = "ERROR: mbim message timeout" ascii
+    $s3 = "the device (/dev/cdc-wdmX)" ascii
+    $s4 = "failed to read() data: " ascii
+    $s5 = "message not long enough" ascii
+    $s6 = "remaining attempts: %d" ascii
+    $s7 = "writing data failed: " ascii
+    $s8 = "    -t <transaction>" ascii
+    $s9 = "message too big %d" ascii
+    $s10 = "the transaction id" ascii
+    $s11 = "    -d <device>" ascii
+    $s12 = "Pin Unlocked" ascii
+    $s13 = "`dp]`npY`8" ascii
+    $n0 = "Usage: umbim <caps|pinstate|unlock|home|registration|subscriber|attach|detach|connect|disconnect|config|radio> [options]" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
+rule kb_umdns {
+  meta:
+    name = "umdns"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:umdns"
+  strings:
+    $s0 = "the host %s already exists. stopping announce service" ascii
+    $s1 = "Ignoring IPv4 address for multicast interface" ascii
+    $s2 = "Ignoring IPv6 address for multicast interface" ascii
+    $s3 = "No IP address specified for unicast interface" ascii
+    $s4 = "dns_consume_name/dn_expand" ascii
+    $s5 = "process_answer/dn_expand" ascii
+    $s6 = "dropping: bad question" ascii
+    $s7 = "Error reading %s JSON" ascii
+    $s8 = "failed to send answer" ascii
+    $s9 = "dropping: bad header" ascii
+    $s10 = "dropping: bad name" ascii
+    $s11 = "unknown cmsg %x" ascii
+    $s12 = "RX ipv4: %s" ascii
+    $s13 = "RX ipv6: %s" ascii
+    $s14 = "failed to send question" ascii
+    $s15 = "failed to join multicast group: %m" ascii
+    $s16 = "ioctl failed: IPV6_MULTICAST_HOPS" ascii
+    $s17 = "ioctl failed: IPV6_MULTICAST_LOOP" ascii
+    $s18 = "ioctl failed: IPV6_RECVHOPLIMIT" ascii
+    $s19 = "ioctl failed: IPV6_UNICAST_HOPS" ascii
+    $s20 = "ioctl failed: IP_MULTICAST_LOOP" ascii
+    $s21 = "ioctl failed: IPV6_RECVPKTINFO" ascii
+    $s22 = "ioctl failed: IP_MULTICAST_TTL" ascii
+    $s23 = "ioctl failed: SO_BINDTODEVICE" ascii
+    $n0 = "/etc/umdns/*" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -42834,6 +43565,39 @@ rule kb_unzip {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_uqmi {
+  meta:
+    extends = "uqmi"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "  --set-autoconnect <val>:          Set automatic connect/reconnect (disabled, enabled, paused)" ascii
+    $s1 = "    --ip-family <family>:           Use ip-family for the connection (ipv4, ipv6, unspecified)" ascii
+    $s2 = "  --set-network-modes <modes>:      Set usable network modes (Syntax: <mode1>[,<mode2>,...])" ascii
+    $s3 = "  --start-network:                  Start network connection (use with options below)" ascii
+    $s4 = "                                    (modes: online, low_power, factory_test, offline" ascii
+    $s5 = "  --stop-network <pdh>:             Stop network connection (use with option below)" ascii
+    $s6 = "  --set-pin1-protection <state>:    Set PIN1 protection state (disabled, enabled)" ascii
+    $s7 = "  --set-pin2-protection <state>:    Set PIN2 protection state (disabled, enabled)" ascii
+    $s8 = "                                     reset, shutting_down, persistent_low_power," ascii
+    $s9 = "  --get-client-id <name>:           Connect and get Client ID for service <name>" ascii
+    $s10 = "  --mbim, -m                        NAME is an MBIM device with EXT_QMUX support" ascii
+    $s11 = "  --single, -s:                     Print output as a single line (for scripts)" ascii
+    $s12 = "  --get-raw-message <id>:           Get SMS raw message contents at index <id>" ascii
+    $s13 = "  --set-client-id <name>,<id>:      Set Client ID for service <name> to <id>" ascii
+    $s14 = "  --set-ip-family <val>:            Set ip-family (ipv4, ipv6, unspecified)" ascii
+    $s15 = "  --get-imsi:                       Get International Mobile Subscriber ID" ascii
+    $s16 = "  --get-imei:                       Get International Mobile Equipment ID" ascii
+    $s17 = "  --send-message <data>:            Send SMS message (use options below)" ascii
+    $s18 = "  --set-network-preference <mode>:  Set preferred network mode to <mode>" ascii
+    $s19 = "    --autoconnect:                  Disable automatic connect/reconnect" ascii
+    $s20 = "    --autoconnect:                  Enable automatic connect/reconnect" ascii
+    $s21 = "  --device=NAME, -d NAME:           Set device name to NAME (required)" ascii
+    $s22 = "                                    Available modes: auto, gsm, wcdma" ascii
+    $s23 = "  --get-msisdn:                     Get the MSISDN (telephone number)" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_usbmuxd {
   meta:
     extends = "libusbmuxd"
@@ -42907,6 +43671,39 @@ rule kb_usbredir {
     $n2 = "%s: invalid usbredirhost" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_usign {
+  meta:
+    extends = "openwrt_usign"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "quiet (do not print verification result, use return code only)" ascii
+    $s1 = "print key fingerprint of public/secret key or signature" ascii
+    $s2 = "Need signature file when reading message from stdin" ascii
+    $s3 = "generate a new keypair (needs at least -p and -s)" ascii
+    $s4 = "Password protected secret keys are not supported" ascii
+    $s5 = "signature file (defaults to <message file>.sig)" ascii
+    $s6 = "public key file (verify/fingerprint only)" ascii
+    $s7 = "Need one secret/public key or signature" ascii
+    $s8 = "secret key file (sign/fingerprint only)" ascii
+    $s9 = "verify (needs at least -m and -p|-P)" ascii
+    $s10 = "public key directory (verify only)" ascii
+    $s11 = "Can't read data from /dev/urandom" ascii
+    $s12 = "sign (needs at least -m and -s)" ascii
+    $s13 = "Usage: %s <command> <options>" ascii
+    $s14 = "Failed to decode public key" ascii
+    $s15 = "Failed to decode secret key" ascii
+    $s16 = "Failed to decode signature" ascii
+    $s17 = "Cannot open message file" ascii
+    $s18 = "Can't open /dev/urandom" ascii
+    $s19 = "add comment to keys" ascii
+    $s20 = "untrusted comment: " ascii
+    $s21 = "FGSVc:m:P:p:qs:x:" ascii
+    $s22 = "  -c <comment>: " ascii
+    $s23 = "signed by key" ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_ust {

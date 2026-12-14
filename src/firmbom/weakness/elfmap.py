@@ -114,6 +114,8 @@ def parse(data: bytes) -> Elf | None:
     if cls not in (1, 2) or enc not in (1, 2):
         return None
     bits = 32 if cls == 1 else 64
+    if bits == 64 and len(data) < 64:  # the 64-bit header is longer than the 52 bytes checked above
+        return None
     be = enc == 2
     e = ">" if be else "<"
     if bits == 64:

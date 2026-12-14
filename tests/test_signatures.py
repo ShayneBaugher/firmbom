@@ -427,6 +427,17 @@ def test_mongoose_os_esp8266_image_strings():
     assert not any(s == "esp8266_nonos_sdk" for s, _ in _hits("3.0.6-dev(865fa65)"))
 
 
+def test_versionless_radvd_and_newer_ssdk_shell():
+    # TP-Link usr/sbin/radvd builds print no "radvd N.N" banner; AX3000's ssdk_sh has the newer shell banner
+    radvd = ["Pekka Savola <pekkas@netcore.fi>", "version %s started", "/var/run/radvd.pid"]
+    assert ("radvd", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(radvd)))}
+    # MikroTik's unrelated nova radvd
+    assert not any(h.sig == "radvd" for h in S.scan_strings(list(enumerate(
+        ["/nova/store/radvd/prefix", "/var/run/radvd.pid"]))))
+    ssdk = ["Welcome to %s Shell version: %s, at %s.", "show ssdk configuration", "1.SSDK CONFIGURATION:"]
+    assert ("qca_ssdk", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(ssdk)))}
+
+
 # --- (a) data pack -----------------------------------------------------------
 
 
@@ -787,10 +798,11 @@ def test_scan_one_million_strings_under_five_seconds():
     texts = ["".join(rng.choices(alphabet, k=rng.randint(4, 40))) for _ in range(1_000_000)]
     strings = [(i * 32, t) for i, t in enumerate(texts)]
     S.scan_strings(strings[:1000])  # warm the cached database
-    t0 = time.perf_counter()
+    # CPU time, not wall time: on a loaded machine the wall clock measures the other jobs, not this scan
+    t0 = time.process_time()
     S.scan_strings(strings)
-    elapsed = time.perf_counter() - t0
-    assert elapsed < 5.0, f"scan took {elapsed:.2f}s"
+    elapsed = time.process_time() - t0
+    assert elapsed < 5.0, f"scan took {elapsed:.2f}s of CPU time"
 
 
 # --- exported-symbol fingerprints ---------------------------------------------
