@@ -40,8 +40,9 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
    - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS (incl. compressed: LZ4, MicroLZMA, DEFLATE,
      Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT, exFAT, NTFS (incl.
      LZNT1-compressed and sparse files), ISO 9660, UDF 1.02-2.60 (incl. bridge discs and the metadata partition),
-     HFS+/HFSX (incl. decmpfs zlib/LZVN/LZFSE compression), APFS (unencrypted volumes), YAFFS2, QNX6, QNX IFS
-     (plain, zlib, LZO, UCL), LittleFS v2, WIM (stored and XPRESS; LZX unverified, LZMS reported), 7z, asar,
+     HFS+/HFSX (incl. decmpfs zlib/LZVN/LZFSE compression), APFS (unencrypted volumes), YAFFS2, QNX4, QNX6, QNX IFS
+     (plain, zlib, LZO, UCL), UFS1/UFS2 (both endians) with BSD disklabels, Btrfs (single device; zlib/LZO/zstd;
+     subvolumes), F2FS (inline data and dentries; compressed and encrypted inodes reported), LittleFS v2, WIM (stored and XPRESS; LZX unverified, LZMS reported), 7z, asar,
      PyInstaller.
    - Apple: XAR and flat `.pkg` (pbzx/gzip payloads, package identity), UDIF `.dmg` (raw, zero, ADC, zlib, bzip2,
      xz, LZFSE/LZVN chunks), `.sparseimage`, Apple Partition Map. Classic HFS and encrypted DMGs are reported.
