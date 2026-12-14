@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from firmbom.config_audit import RULES, audit
+from firmbom.audit.config_audit import RULES, audit
 from firmbom.model import Node
 
 ROOT = "fw.bin/rootfs"

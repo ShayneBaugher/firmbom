@@ -6,7 +6,7 @@ the stated compression (gzip, xz/lzma, bzip2 or zstd). Everything is read as a s
 disk and no package script is run. The package is untrusted data: sizes and counts are capped, and a malformed
 header raises ValueError.
 
-The learner records the code files of one package exactly as :func:`firmbom.known_files.learn_package` does for
+The learner records the code files of one package exactly as :func:`firmbom.knowledge.known_files.learn_package` does for
 .deb files (``firmbom-known-files/1``): ``type`` is ``rpm``, ``version`` is ``[epoch:]version-release`` (the
 form an RPM tracker names), ``source`` is the source RPM's name when it differs.
 """

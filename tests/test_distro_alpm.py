@@ -12,8 +12,8 @@ import tarfile
 
 import pytest
 
-from firmbom import distro_alpm as da
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_alpm as da
+from firmbom.knowledge import known_files as kf
 
 SCRIPT = b"#!/bin/sh\n" + b"echo acme arch tool\n" * 12
 LIB = b"\x7fELF" + b"\x00" * 300

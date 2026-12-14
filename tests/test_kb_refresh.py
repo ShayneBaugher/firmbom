@@ -32,8 +32,8 @@ def test_last_json_reads_the_metrics_after_other_output():
 
 
 def test_stage_and_first_release_check(tmp_path, monkeypatch):
-    from firmbom import known_files as kf
-    from firmbom import kbpack
+    from firmbom.knowledge import known_files as kf
+    from firmbom.knowledge import kbpack
     db = kf.empty()
     kf._add(db["files"], "a" * 64, {"name": "x", "version": "1", "type": "deb"}, "usr/bin/x")
     kf.save(tmp_path / "db.json", db)

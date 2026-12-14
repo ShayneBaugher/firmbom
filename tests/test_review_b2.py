@@ -14,7 +14,7 @@ from firmbom.applic.model import Facts
 from firmbom.output.vulns import cdx_vulnerabilities
 from firmbom.vulns.match import Finding, Subject, image_os_families
 from firmbom.vulns.vex import _yocto_rules, apply_vex, load_vex
-from firmbom.vulns.versions import cmp_dpkg
+from firmbom.core.vercmp import cmp_dpkg
 
 
 # ---- H3: a changelog mention is not a fix -----------------------------------------------------------------------

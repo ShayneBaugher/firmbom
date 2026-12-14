@@ -8,7 +8,7 @@ from typing import Any
 from .. import __version__
 from ..model import Component
 from .docid import document_time, document_uuid
-from .licenses import SPDX_IDS, combine, normalize  # noqa: F401 - SPDX_IDS re-exported
+from ..core.licenses import SPDX_IDS, combine, normalize  # noqa: F401 - SPDX_IDS re-exported
 
 # evidence method prefix -> CycloneDX 1.6 identity technique
 TECHNIQUE = {

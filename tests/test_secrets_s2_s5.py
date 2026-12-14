@@ -11,8 +11,8 @@ import zlib
 
 import pytest
 
-from firmbom import credentials as cr
-from firmbom import secrets as sec
+from firmbom.audit import credentials as cr
+from firmbom.audit import secrets as sec
 from firmbom.analyze.detectors import crypto_material as cm
 
 ALNUM = "aB3dE7fG9hJ2kL5mN8pQ1rS4tU6vW0"

@@ -8,8 +8,8 @@ import zipfile
 from pathlib import Path
 
 from firmbom.cli import main
-from firmbom.compare import compare
-from firmbom.diff import diff
+from firmbom.sbomtools.compare import compare
+from firmbom.sbomtools.diff import diff
 
 
 def _tar(files):

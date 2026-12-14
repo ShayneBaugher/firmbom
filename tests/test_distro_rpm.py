@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import distro_rpm as dr
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_rpm as dr
+from firmbom.knowledge import known_files as kf
 
 SCRIPT = b"#!/bin/sh\n" + b"echo acme rpm tool\n" * 12          # interpreted code over the minimum size
 LIB = b"\x7fELF" + b"\x00" * 300                                # an ELF head: a code file, no build ID

@@ -76,7 +76,7 @@ def crypto_kind(props: dict[str, Any]) -> str:
 
 
 def credential_predictions(cred: dict[str, Any], item: str) -> list[tuple[str, str, str]]:
-    """Predicted (item, path, kind) from firmbom's ``credentials`` section (firmbom.credentials). Its findings name
+    """Predicted (item, path, kind) from firmbom's ``credentials`` section (firmbom.audit.credentials). Its findings name
     the root filesystem (or, for authorized keys, the key file) rather than the file, so the file is derived:
     the account database for account findings, the shadow file for password hashes."""
     out: list[tuple[str, str, str]] = []
@@ -98,7 +98,7 @@ def credential_predictions(cred: dict[str, Any], item: str) -> list[tuple[str, s
 
 
 def secret_predictions(sec: dict[str, Any], item: str) -> list[tuple[str, str, str]]:
-    """Predicted (item, path, kind) from firmbom's ``secrets`` section (firmbom.secrets): the kinds are already in
+    """Predicted (item, path, kind) from firmbom's ``secrets`` section (firmbom.audit.secrets): the kinds are already in
     the truth vocabulary (api_token, signing_secret, password)."""
     return [(item, relpath_in_tar(str(f.get("path", "")), item), str(f.get("kind", "")))
             for f in (sec or {}).get("findings", [])]

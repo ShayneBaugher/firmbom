@@ -13,7 +13,7 @@ reachable), so none is built. These coarse facts are cheap, checkable, and say w
 A signal is only given when the scan recorded the facts for it: no services found means no service signals,
 not "does not start at boot".
 
-The helpers below are shared with the identification coverage (firmbom.identification): the component
+The helpers below are shared with the identification coverage (firmbom.sbomtools.identification): the component
 exposure properties and the ranked list of unidentified binaries read the same service and dependency facts
 the findings do, through these functions and no copy of them.
 """

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from firmbom.diff import diff, to_markdown
+from firmbom.sbomtools.diff import diff, to_markdown
 
 
 def _scan(path: Path, comps, findings=None):

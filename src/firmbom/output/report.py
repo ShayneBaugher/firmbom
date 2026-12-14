@@ -174,7 +174,7 @@ def to_html(res: Any) -> str:
     if weak:
         data["weak"] = {"total": len(weak)}
     try:
-        from ..compliance import license_compliance
+        from ..audit.compliance import license_compliance
         lic = license_compliance(res)
         data["lic"] = {k: lic[k] for k in ("summary", "by_license", "obligations", "conflicts")}
         data["lic"]["flagged"] = [{"name": c["name"], "version": c["version"], "license": c["license"],

@@ -12,8 +12,8 @@ from __future__ import annotations
 import mmap
 import re
 
-from ..textscan import blocks
-from ..textscan import strip_c_comments as strip_comments
+from ...core.textscan import blocks
+from ...core.textscan import strip_c_comments as strip_comments
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
 
 A2L_NAME = re.compile(r"(?i)\.a2l$")

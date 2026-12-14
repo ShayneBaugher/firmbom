@@ -23,7 +23,7 @@ from typing import Any, Callable, Iterable
 from ..core.identifiers import norm_hashes
 from ..package_identity import deb_source, rpm_source
 from ..core import product_map
-from .versions import cmp_generic, cmp_semver, comparator, compare_ecosystem
+from ..core.vercmp import cmp_generic, cmp_semver, comparator, compare_ecosystem
 from .subject import (DISTRO_PACKAGE_TYPES, Finding, MAX_CANDIDATES, Subject, _csv, _possible_versions, purl_parts,
                       source_coordinate, subjects_from_components)
 from .ranges import (LowerBound, _ANY, _CVE5_NO_ORDER, _CVE5_RANGE_TYPES, _LB_UNKNOWN, _block_usable,

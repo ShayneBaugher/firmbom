@@ -22,7 +22,7 @@ vulnerability database is the full local build of 2026-12-04 plus the `env` tabl
 
 Mechanism changed from the plan. The plan read the kernel's kallsyms table; OpenWrt release kernels have none.
 Every kernel that loads modules keeps the names it exports, and so does every module, so the check uses those
-(`vulns/kexports.py`, `applic/checks/kernel_exports.py`).
+(`vulns/kernel/kexports.py`, `applic/checks/kernel_exports.py`).
 
 Ruled out by the export check:
 

@@ -1,4 +1,4 @@
-"""Build a known-file database from one Alpine repository (apk-tools 2 packages; see firmbom.distro_apk).
+"""Build a known-file database from one Alpine repository (apk-tools 2 packages; see firmbom.knowledge.distro_apk).
 
     set PYTHONPATH=<worktree>\\src
     python tools\\build_alpine_kb.py --release v3.20 --repo main --arch x86_64 \\
@@ -22,9 +22,9 @@ import threading
 import time
 from pathlib import Path
 
-from firmbom import distro_apk as da
-from firmbom import distro_pool as dp
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_apk as da
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import known_files as kf
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from firmbom.cli import main
-from firmbom.vulns.patches import scan_patches
+from firmbom.vulns.kernel.patches import scan_patches
 from test_vex_policy import _setup
 
 
@@ -24,7 +24,7 @@ def test_patches_are_found_by_name_and_by_header(tmp_path: Path):
 
 
 def test_buildroot_ignore_cves(tmp_path: Path):
-    from firmbom.vulns.patches import scan_ignored, to_cve_check
+    from firmbom.vulns.kernel.patches import scan_ignored, to_cve_check
     t = tmp_path / "br"
     (t / "package/zlib").mkdir(parents=True)
     (t / "package/zlib/zlib.mk").write_text("ZLIB_VERSION = 1.2.13\nZLIB_IGNORE_CVES += CVE-2018-25032\n"

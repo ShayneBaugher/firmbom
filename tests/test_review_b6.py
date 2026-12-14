@@ -27,7 +27,7 @@ def test_damaged_blob_is_replaced(tmp_path):
 
 
 def test_pull_refetches_a_pack_damaged_in_place(tmp_path):
-    from firmbom import packs
+    from firmbom.knowledge import packs
     from test_pack_store import _packs_dir
     d = _packs_dir(tmp_path)
     m = tmp_path / "set.json"
@@ -46,7 +46,7 @@ def test_pull_refetches_a_pack_damaged_in_place(tmp_path):
 
 # ---- M17: an explicit rule path that does not exist is an error ----------------------------------------------------
 def test_missing_explicit_yara_path_is_an_error(tmp_path):
-    from firmbom import packs
+    from firmbom.knowledge import packs
     with pytest.raises(packs.PackError):
         packs.yara_for_scan(None, explicit=[tmp_path / "nope.yar"])
 

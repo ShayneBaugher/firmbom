@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-from firmbom.compare import _version_tier, keys, load_components
+from firmbom.sbomtools.compare import _version_tier, keys, load_components
 from firmbom.compose.compose import _base
 
 SKIP_TYPES = {"cryptographic-asset", "data", "file", "device"}

@@ -6,7 +6,9 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from firmbom import kbpack, known_files, packs
+from firmbom.knowledge import kbpack
+from firmbom.knowledge import known_files
+from firmbom.knowledge import packs
 from firmbom.scan import scan
 
 from test_build_paths import _tar

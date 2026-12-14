@@ -10,13 +10,13 @@ import zipfile
 
 import pytest
 
-from firmbom.bundle import MANIFEST, PUBLIC_KEY, SIGNATURE, collect, verify, write_bundle
+from firmbom.sbomtools.bundle import MANIFEST, PUBLIC_KEY, SIGNATURE, collect, verify, write_bundle
 from firmbom.cli import main
-from firmbom.quality import assess_document
+from firmbom.sbomtools.quality import assess_document
 from firmbom.regulatory import RULES, Context, build_report, load_all, to_docx, to_html, to_json, validate
 from firmbom.regulatory.evidence import MANUAL, MET, NOT_MET, evaluate_control
 from firmbom.regulatory.report import write_reports
-from firmbom.sbom_profiles import check
+from firmbom.sbomtools.sbom_profiles import check
 
 MTIME = "1700000000"  # the synthetic input's modification time: the scan's own timestamp
 HASH = "ab" * 32

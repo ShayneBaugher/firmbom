@@ -45,9 +45,9 @@ These are fixed for the whole plan. A check that cannot meet them is not merged.
 
 | Layer | Today | Evidence |
 |---|---|---|
-| Relevant | Version ranges; Yocto cve-check and Buildroot ignore lists as VEX input | `vulns/match.py`, `vulns/vex.py`, `vulns/patches.py` |
+| Relevant | Version ranges; Yocto cve-check and Buildroot ignore lists as VEX input | `vulns/match.py`, `vulns/vex.py`, `vulns/kernel/patches.py` |
 | Environment | Nothing. The database build drops NVD's "running on" platforms | `vulns/db.py:227` |
-| Built in (kernel) | Kernel configuration check: 8,880 of 22,379 findings decided on the Venus scan | `match.py:662 kernel_vex`, `vulns/kbuild.py` |
+| Built in (kernel) | Kernel configuration check: 8,880 of 22,379 findings decided on the Venus scan | `match.py:662 kernel_vex`, `vulns/kernel/kbuild.py` |
 | Built in (kernel, no configuration) | Nothing: 0 of 8,253 kernel findings decided on the Archer scan | – |
 | Built in (userland) | Nothing | – |
 | Switched on | Nothing | – |

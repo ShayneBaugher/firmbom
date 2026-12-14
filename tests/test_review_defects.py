@@ -16,10 +16,10 @@ from pathlib import Path
 import pytest
 
 from firmbom.analyze.signatures import get_database
-from firmbom.credentials import accounts, findings_for
+from firmbom.audit.credentials import accounts, findings_for
 from firmbom.scan import scan, write_outputs
 from firmbom.vulns.match import _cpe_affected
-from firmbom.vulns.versions import cmp_generic
+from firmbom.core.vercmp import cmp_generic
 
 FIX = Path(__file__).parent / "fixtures" / "binfmt"
 
@@ -592,7 +592,7 @@ def test_gpl_terms_without_their_heading_are_not_or_later():
 
 
 def test_compound_licence_keeps_its_known_part():
-    from firmbom.output.licenses import normalize
+    from firmbom.core.licenses import normalize
     assert normalize("GPL-2.0+ & Custom Vendor Licence")[0] == "GPL-2.0-or-later AND LicenseRef-Custom-Vendor-Licence"
     assert normalize("GPLv2 or later and some words")[0].startswith("LicenseRef-")  # prose stays one reference
 
@@ -609,14 +609,14 @@ def test_embedded_copy_is_nested_not_a_dependency(tmp_path):
 
 
 def test_linking_exceptions_keep_the_components_own_obligations():
-    from firmbom.compliance import classify
+    from firmbom.audit.compliance import classify
     assert classify("GPL-2.0-only WITH Linux-syscall-note")[0] == "weak-copyleft"  # a kernel is not permissive
 
 
 def test_a_failed_overview_makes_the_scan_partial(tmp_path, monkeypatch):
     import tarfile
 
-    from firmbom import secrets
+    from firmbom.audit import secrets
     from firmbom.cli import main
 
     def boom(view):

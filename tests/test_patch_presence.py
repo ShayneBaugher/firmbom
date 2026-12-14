@@ -15,7 +15,7 @@ import pytest
 
 from firmbom.analyze import code_features as cf
 from firmbom.analyze import patch_presence as pp
-from firmbom.weakness import elfmap
+from firmbom.core import elf as elfmap
 
 needs_capstone = pytest.mark.skipif(not cf.HAVE_CAPSTONE, reason="capstone is not installed")
 ROOT = Path(__file__).resolve().parents[1]

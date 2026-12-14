@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from firmbom.compliance import analyze, classify, classify_id, notices
+from firmbom.audit.compliance import analyze, classify, classify_id, notices
 
 
 def test_classify_ids():
@@ -75,7 +75,7 @@ def test_notices_and_cli(tmp_path: Path, capsys):
 
 
 def test_licence_policy_deny_respects_or_choice():
-    from firmbom.compliance import forced, policy
+    from firmbom.audit.compliance import forced, policy
     deny = lambda t: t.startswith("GPL-3.0")
     assert forced("MIT OR GPL-3.0-only", deny) == []
     assert forced("MIT AND GPL-3.0-only", deny) == ["GPL-3.0-only"]
@@ -93,7 +93,7 @@ def test_licence_policy_deny_respects_or_choice():
     assert {b["name"] for b in policy(rows, ["unknown"])} == {"acme-none"}
 
 def test_licence_policy_runtime_exception_needs_explicit_pattern():
-    from firmbom.compliance import policy
+    from firmbom.audit.compliance import policy
     rows = analyze([{"bom_ref": "a", "name": "acme-rt", "version": "1", "type": "library",
                      "licenses": ["GPL-3.0-or-later WITH GCC-exception-3.1"]}], {})["components"]
     assert policy(rows, deny=["GPL-3.0*"]) == []

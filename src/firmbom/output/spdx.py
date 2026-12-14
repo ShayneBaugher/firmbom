@@ -10,7 +10,7 @@ from ..analyze.licenses import is_organization
 from ..model import Component
 from .cyclonedx import ordered, ordered_evidence, technique
 from .docid import document_time, document_uuid
-from .licenses import combine
+from ..core.licenses import combine
 
 
 def _spdx_id(ref: str, used: set[str]) -> str:

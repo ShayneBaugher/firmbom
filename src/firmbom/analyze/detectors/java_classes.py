@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
-from .. import dex
+from ...core import dex
 from ._util import classify_origin
 
 DATA = Path(__file__).resolve().parent.parent.parent / "data" / "java_packages.json"

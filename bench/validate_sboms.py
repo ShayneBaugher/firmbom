@@ -73,9 +73,9 @@ def sbomqs_score(path: Path, tools: Path) -> float | None:
 
 
 def schema_check(path: Path, key: str) -> dict[str, Any]:
-    """The bundled published schema (firmbom.schemas): a second, in-process check of the same documents."""
+    """The bundled published schema (firmbom.sbomtools.schemas): a second, in-process check of the same documents."""
     sys.path.insert(0, str(REPO_SRC))
-    from firmbom import schemas
+    from firmbom.sbomtools import schemas
 
     errs = schemas.errors(key, json.loads(path.read_text(encoding="utf-8")))
     return {"ok": not errs, "detail": errs[:4]}

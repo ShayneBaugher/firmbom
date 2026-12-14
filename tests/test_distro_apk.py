@@ -12,8 +12,8 @@ import tarfile
 
 import pytest
 
-from firmbom import distro_apk as da
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_apk as da
+from firmbom.knowledge import known_files as kf
 
 
 def _tar(members: list[tuple[str, bytes, int]]) -> bytes:

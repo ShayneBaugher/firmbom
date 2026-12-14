@@ -5,7 +5,7 @@ from pathlib import Path
 
 from firmbom.cli import main
 from firmbom.vulns.db import build
-from firmbom.vulns.since import diff_findings
+from firmbom.vulns.kernel.since import diff_findings
 from test_vulns import _feeds
 
 

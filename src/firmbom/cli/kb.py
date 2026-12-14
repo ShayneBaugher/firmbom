@@ -10,7 +10,7 @@ from pathlib import Path
 
 
 def _cmd_kb_convert(a: argparse.Namespace) -> int:
-    from .. import kbpack
+    from ..knowledge import kbpack
     out = Path(a.output)
     if out.exists():
         print(f"firmbom: {out} exists (a pack is written once; remove it first)", file=sys.stderr)
@@ -48,7 +48,7 @@ def _cmd_kb_fp_convert(a: argparse.Namespace) -> int:
 
 def _cmd_kb_info(a: argparse.Namespace) -> int:
     import json
-    from .. import kbpack
+    from ..knowledge import kbpack
     status = 0
     for p in a.packs:
         try:
@@ -65,7 +65,7 @@ def _cmd_kb_info(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_manifest(a: argparse.Namespace) -> int:
-    from .. import kbdist
+    from ..knowledge import kbdist
     try:
         r = kbdist.build_manifest(Path(a.directory), a.base_url, Path(a.sign_key) if a.sign_key else None)
     except (OSError, ValueError) as exc:
@@ -76,7 +76,7 @@ def _cmd_kb_manifest(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_fetch(a: argparse.Namespace) -> int:
-    from .. import kbdist
+    from ..knowledge import kbdist
     _deprecated("fetch", "firmbom kb pull MANIFEST --pack-dir DIR")
     try:
         r = kbdist.fetch(a.manifest, Path(a.directory), Path(a.pubkey) if a.pubkey else None, a.only)
@@ -90,7 +90,7 @@ def _cmd_kb_fetch(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_update(a: argparse.Namespace) -> int:
-    from .. import kbdist
+    from ..knowledge import kbdist
     _deprecated("update", "firmbom kb pull --update --pack-dir DIR")
     try:
         r = kbdist.update(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
@@ -106,7 +106,7 @@ def _cmd_kb_update(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_verify_manifest(a: argparse.Namespace) -> int:
-    from .. import kbdist
+    from ..knowledge import kbdist
     _deprecated("verify-manifest", "firmbom kb verify --pack-dir DIR")
     try:
         r = kbdist.verify(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
@@ -120,13 +120,13 @@ def _cmd_kb_verify_manifest(a: argparse.Namespace) -> int:
 
 
 def _pack_dir(a: argparse.Namespace) -> Path:
-    from ..packs import default_dir
+    from ..knowledge.packs import default_dir
 
     return Path(a.pack_dir) if getattr(a, "pack_dir", None) else default_dir()
 
 
 def _cmd_kb_pull(a: argparse.Namespace) -> int:
-    from ..packs import PackError, pull_report
+    from ..knowledge.packs import PackError, pull_report
 
     if (a.source is None) != bool(a.update):
         print("firmbom: give a pack set to pull, or --update to read again the one the store came from",
@@ -187,7 +187,7 @@ def _deprecated(old: str, new: str) -> None:
 
 
 def _cmd_kb_list(a: argparse.Namespace) -> int:
-    from ..packs import PackError, read_index
+    from ..knowledge.packs import PackError, read_index
 
     store = _pack_dir(a)
     try:
@@ -206,7 +206,7 @@ def _cmd_kb_list(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_verify(a: argparse.Namespace) -> int:
-    from ..packs import PackError, verify
+    from ..knowledge.packs import PackError, verify
 
     store = _pack_dir(a)
     try:
@@ -223,7 +223,7 @@ def _cmd_kb_verify(a: argparse.Namespace) -> int:
 
 
 def _cmd_kb_add(a: argparse.Namespace) -> int:
-    from ..packs import PackError, add
+    from ..knowledge.packs import PackError, add
 
     try:
         from ..analyze.yara_rules import check_pack_file
@@ -237,7 +237,7 @@ def _cmd_kb_add(a: argparse.Namespace) -> int:
 
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
-    from ..known_files import build, empty, is_package_index, learn_index, learn_package, load, package_files, save
+    from ..knowledge.known_files import build, empty, is_package_index, learn_index, learn_package, load, package_files, save
     from ..scan import scan
 
     out = Path(a.output)

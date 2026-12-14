@@ -7,7 +7,7 @@ import time
 
 from firmbom.analyze.detectors.a2l import parse_a2l
 from firmbom.analyze.detectors.android_meta import notice_records
-from firmbom.analyze.textscan import blocks
+from firmbom.core.textscan import blocks
 
 
 def test_blocks_matches_lazy_regex():

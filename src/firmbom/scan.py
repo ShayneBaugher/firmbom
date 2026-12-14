@@ -30,7 +30,7 @@ from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 from .output.docid import reference_epoch
 # moved to output/ and compliance.py; bound here for callers that import them from scan
 from .output.serialize import component_dict as _comp_dict  # noqa: F401
-from .compliance import license_compliance  # noqa: F401
+from .audit.compliance import license_compliance  # noqa: F401
 from .output.write import completeness, completeness_detail, write_outputs  # noqa: F401
 from .tiers import is_lead
 from .pipeline.config import ScanConfig
@@ -67,11 +67,11 @@ class ScanResult:
     applicability_facts: dict[str, Any] = field(default_factory=dict)
     # exploit mitigations over the image's ELF files (hardening_overview)
     hardening: dict[str, Any] = field(default_factory=dict)
-    # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
+    # preset accounts, password hash schemes and SSH keys (firmbom.audit.credentials)
     credentials: dict[str, Any] = field(default_factory=dict)
-    # secrets in file contents: fixed-format tokens, JWTs, signing secrets, passwords (firmbom.secrets)
+    # secrets in file contents: fixed-format tokens, JWTs, signing secrets, passwords (firmbom.audit.secrets)
     secrets: dict[str, Any] = field(default_factory=dict)
-    # insecure configuration by rule: services, SSH, package managers, Wi-Fi, web command flows (firmbom.config_audit)
+    # insecure configuration by rule: services, SSH, package managers, Wi-Fi, web command flows (firmbom.audit.config_audit)
     configuration: dict[str, Any] = field(default_factory=dict)
     # CWE-classed weaknesses found by the audit (the web command-execution flows)
     weaknesses: dict[str, Any] = field(default_factory=dict)
@@ -306,7 +306,7 @@ def _reconcile_known(claims, others, view, pack_info: dict[str, Any]) -> list:
     """The known-file claims that remain beside the image's own package databases and detectors (the four rules of
     ``known_files.reconcile_claims``); what was dropped or folded is counted in ``pack_info["claims"]``."""
     from .analyze.distribution import image_ecosystems
-    from .known_files import NATIVE_FORMATS, reconcile_claims
+    from .knowledge.known_files import NATIVE_FORMATS, reconcile_claims
     if not claims:
         return claims
     others = [c for c in others if not c.properties.get("firmbom:identity_basis") == "known-file hash"]
@@ -329,7 +329,7 @@ def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None =
             raise TypeError("scan: pass the options either as config or as keywords, not both")
         kw = config.options()
         yara_rules = kw.pop("yara_rules")
-    from . import packs as pack_store
+    from .knowledge import packs as pack_store
     from .analyze import yara_rules as yr
     store = kw.get("pack_dir") or pack_store.default_dir()
     used, skipped, paths = pack_store.yara_for_scan(store, no_packs=bool(kw.get("no_packs")),
@@ -373,8 +373,8 @@ def _ask_packs(view: ScanView, facts: FactCache, link_nodes: list, known_packs: 
                timings: dict[str, float]) -> tuple[dict[str, Any] | None, dict[str, set[str]], dict[str, str]]:
     """Ask every known-file pack for this image's keys and merge the answers into ``known_files`` (a copy),
     in the packs' order; also the pack labels holding each key and the image's build IDs."""
-    from . import kbpack
-    from .known_files import empty as kb_empty, merge as kb_merge
+    from .knowledge import kbpack
+    from .knowledge.known_files import empty as kb_empty, merge as kb_merge
     t_kb = time.monotonic()
     pack_bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                  for b in [(facts.elf(n) or {}).get("build_id")] if b}
@@ -422,7 +422,7 @@ def _known_sightings(view: ScanView, facts: FactCache, link_nodes: list, known_f
                      pack_bids: dict[str, str]) -> list:
     """The sightings the known-file data gives (per image when the images are independent), reconciled with
     the detectors' and added to ``cands``."""
-    from .known_files import candidates as known_candidates
+    from .knowledge.known_files import candidates as known_candidates
     bids = None
     if known_files.get("build_ids"):
         bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
@@ -497,7 +497,7 @@ def _identification(res: ScanResult, tree: Any, comps: list, extra: dict[str, An
     owners = {p: extra["file_owner"][p] for p in sorted(fact_paths) if p in extra["file_owner"]}
     if owners:
         res.applicability_facts["file_owner"] = owners
-    from .identification import component_exposure, identification as identify
+    from .sbomtools.identification import component_exposure, identification as identify
     services = res.applicability_facts.get("services") or []
     try:
         res.coverage_identification, res.unidentified = identify(tree, comps, extra["file_owner"], services,
@@ -512,9 +512,9 @@ def _overviews(res: ScanResult, view: ScanView, tree: Any, facts: FactCache, com
                extra: dict[str, Any]) -> None:
     """The hardening, credentials, secrets, configuration, weaknesses and toolchain overviews; one that fails is
     recorded and makes the scan partial."""
-    from .credentials import overview as credentials_overview
-    from .secrets import overview as secrets_overview
-    from .config_audit import audit as config_audit
+    from .audit.credentials import overview as credentials_overview
+    from .audit.secrets import overview as secrets_overview
+    from .audit.config_audit import audit as config_audit
     audited: dict[str, dict[str, Any]] = {}  # one pass over the image serves both sections
 
     def _audit_once() -> dict[str, dict[str, Any]]:
@@ -564,7 +564,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     link_nodes = [n for n in view.tree.nodes if n.kind == "symlink"]
     # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
     # (known_paths names those files, for the record). The selection is recorded in info["packs"].
-    from . import packs as pack_store
+    from .knowledge import packs as pack_store
     from .analyze.distribution import image_distribution
     pack_info, pack_paths = pack_store.select_for_scan(
         view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
@@ -572,7 +572,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     known_packs = list(known_packs or [])
     store_db: dict[str, str] = {}  # label of a store database pack -> its store name
     if any(pack_store.is_db(pp) for pp in pack_paths):
-        from . import kbpack
+        from .knowledge import kbpack
         for pp in [pp for pp in pack_paths if pack_store.is_db(pp)]:
             try:
                 pk = kbpack.Pack(pp)
@@ -588,7 +588,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
         known_files, pack_hits, pack_bids = _ask_packs(view, facts, link_nodes, known_packs, known_files,
                                                        store_db, pack_info, timings)
     if pack_paths:
-        from .known_files import load as kb_load, merge as kb_merge
+        from .knowledge.known_files import load as kb_load, merge as kb_merge
         for pp in pack_paths:
             try:
                 doc = kb_load(pp)
@@ -601,7 +601,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
         known_c = _known_sightings(view, facts, link_nodes, known_files, cands, pack_info, known_packs,
                                    pack_hits, pack_bids)
     if debuginfod:
-        from .debuginfod import candidates as debuginfod_candidates
+        from .knowledge.debuginfod import candidates as debuginfod_candidates
         # files a known-file database already names are not asked about again (its records keep the epoch
         # that debuginfod's archive names leave out)
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
@@ -610,7 +610,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     # analyst-confirmed identities last: they take their files from every candidate above (see analyst.py)
     analyst_info: dict[str, Any] = {}
     if analyst_identities is not None:
-        from . import analyst
+        from .sbomtools import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
     if dump_candidates is not None:
         from .output.candidates import write_candidates
@@ -665,7 +665,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     _identification(res, tree, comps, extra, facts)
     # K5: the release the known-file packs describe and the source versions they ship (not written to the outputs)
     if known_files and known_files.get("distribution"):
-        from .known_files import shipped_index
+        from .knowledge.known_files import shipped_index
         res.distro_pack = {"distribution": dict(known_files["distribution"]),
                            "shipped": {k: sorted(v) for k, v in shipped_index(known_files).items()}}
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).

@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from firmbom.analyze import code_features as cf  # noqa: E402
-from firmbom.weakness import elfmap  # noqa: E402
+from firmbom.core import elf as elfmap  # noqa: E402
 
 FORMAT = "firmbom-code-pack/1"
 IMAGE = "firmbom-bench-d-zephyr:1"

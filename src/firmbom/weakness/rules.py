@@ -27,7 +27,7 @@ from __future__ import annotations
 from typing import Any
 
 from .absint import (ALLOC_ARGS, COPY_APIS, EXEC_APIS, FORMAT_APIS, INPUT_SOURCES, TEMP_APIS, analyze)
-from .elfmap import Elf, parse
+from ..core.elf import Elf, parse
 
 # names the analysis looks at: rule APIs, the input and copy APIs that the taint and return summaries need, and
 # the inventory-only names a reviewer looks at (reported with call counts, not classified)

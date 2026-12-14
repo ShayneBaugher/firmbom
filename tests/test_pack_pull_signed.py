@@ -8,9 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import kbdist, kbpack, known_files as kf, packs
+from firmbom.knowledge import kbdist
+from firmbom.knowledge import kbpack
+from firmbom.knowledge import known_files as kf
+from firmbom.knowledge import packs
 from firmbom.cli import main
-from firmbom.packs import PackError
+from firmbom.knowledge.packs import PackError
 
 from test_kbpack import _db
 from test_pack_store import _packs_dir

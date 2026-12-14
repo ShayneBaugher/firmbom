@@ -15,7 +15,7 @@ from firmbom.applic.checks import patch_presence as check
 from firmbom.applic.decide import decide
 from firmbom.applic.model import Facts, Step
 from firmbom.vulns.match import Finding
-from firmbom.weakness import elfmap
+from firmbom.core import elf as elfmap
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_patch_presence import AFTER_B, BEFORE_B, _changed, _elf64_object, _pair  # noqa: E402

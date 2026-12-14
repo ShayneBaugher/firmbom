@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from firmbom import sbom_ops
+from firmbom.sbomtools import sbom_ops
 from firmbom.output.cyclonedx import to_cyclonedx
 from firmbom.output.spdx import to_spdx
 

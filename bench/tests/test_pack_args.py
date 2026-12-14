@@ -48,7 +48,7 @@ def test_env_names_the_store(monkeypatch, ran, tmp_path):
 
 
 def test_leave_release_out_hides_the_items_own_release(monkeypatch, ran, tmp_path):
-    from firmbom import packs as fp
+    from firmbom.knowledge import packs as fp
     store = tmp_path / "store"
     store.mkdir()
     rows = []

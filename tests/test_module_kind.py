@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from firmbom.analyze.detectors.binary_meta import module_kind
-from firmbom.vulns.kbuild import in_kernel_tree
+from firmbom.vulns.kernel.kbuild import in_kernel_tree
 
 
 def _ef(**mi) -> dict:

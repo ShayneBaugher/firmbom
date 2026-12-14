@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 from firmbom.applic.facts import from_doc
 from firmbom.cli import _expand_formats, main
-from firmbom.diff import diff
-from firmbom.vulns.since import diff_findings
+from firmbom.sbomtools.diff import diff
+from firmbom.vulns.kernel.since import diff_findings
 
 
 # ---- H11: one completeness record; a partial scan or a vanished component is not a fix ---------------------------
@@ -79,7 +79,7 @@ def test_new_active_copy_is_actionable():
 def test_possible_versions_are_not_truncated():
     import inspect
 
-    import firmbom.known_files as kf
+    import firmbom.knowledge.known_files as kf
     src = inspect.getsource(kf.candidates)
     assert 'possible_versions"] = ", ".join(ordered[:20])' not in src
 

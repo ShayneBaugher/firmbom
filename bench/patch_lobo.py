@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
 from firmbom.analyze import patch_presence as pp  # noqa: E402
-from firmbom.weakness import elfmap  # noqa: E402
+from firmbom.core import elf as elfmap  # noqa: E402
 from bench import common  # noqa: E402
 from bench.scorers import F as scorer_f  # noqa: E402
 from bench.patch_presence_measure import library_bytes, judge_item  # noqa: E402

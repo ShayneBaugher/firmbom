@@ -16,7 +16,7 @@ from .. import __version__
 from ..model import Component
 from .cyclonedx import ordered, ordered_evidence, technique
 from .docid import document_time, document_uuid
-from .licenses import combine
+from ..core.licenses import combine
 
 SPEC_VERSION = "3.0.1"
 CONTEXT = "https://spdx.org/rdf/3.0.1/spdx-context.jsonld"

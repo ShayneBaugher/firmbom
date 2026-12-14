@@ -36,8 +36,8 @@ from urllib.parse import quote
 from bench import common
 from bench.corpora import A as corpus_a
 from bench.scorers import A as scorer
-from firmbom import sbom_ops
-from firmbom import supplier_check as sc
+from firmbom.sbomtools import sbom_ops
+from firmbom.sbomtools import supplier_check as sc
 
 COMMIT = "dc9f244-tip"
 INVENTED = 5

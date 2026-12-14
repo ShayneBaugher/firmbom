@@ -1,4 +1,4 @@
-"""Build a known-file database from Debian or Ubuntu binary packages (resumable; see firmbom.distro_pool).
+"""Build a known-file database from Debian or Ubuntu binary packages (resumable; see firmbom.knowledge.distro_pool).
 
     set PYTHONPATH=<worktree>\\src
     python tools\\build_distro_pool_kb.py --distro debian --release bookworm --arch amd64 --budget 2000 \\
@@ -16,7 +16,7 @@ import sys
 import time
 from pathlib import Path
 
-from firmbom import distro_pool as dp
+from firmbom.knowledge import distro_pool as dp
 
 
 def main(argv: list[str] | None = None) -> int:

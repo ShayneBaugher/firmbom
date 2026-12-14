@@ -22,7 +22,7 @@ def test_changelog_entry_survives_corrupt_deflate(tmp_path):
 
 
 def test_quality_rejects_non_sbom_with_value_error(tmp_path):
-    from firmbom import quality
+    from firmbom.sbomtools import quality
 
     with pytest.raises(ValueError, match="not a CycloneDX or SPDX"):
         quality.assess_document({"x": 1})
@@ -33,7 +33,7 @@ def test_quality_rejects_non_sbom_with_value_error(tmp_path):
 
 
 def test_spdx_supplier_without_colon(tmp_path):
-    from firmbom import sbomio
+    from firmbom.sbomtools import sbomio
 
     doc = {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "x",
            "packages": [{"SPDXID": "SPDXRef-a", "name": "a", "versionInfo": "1", "supplier": "Organization"},
@@ -82,7 +82,7 @@ def test_all_caps_copyright_banner():
 def test_sha_crypt_rounds_are_capped():
     import time
 
-    from firmbom import credentials
+    from firmbom.audit import credentials
 
     field = "$6$rounds=999999999$abcdefgh$" + "x" * 86
     t = time.monotonic()
@@ -112,7 +112,7 @@ def test_bundle_verify_refuses_duplicate_members(tmp_path):
     import hashlib
     import warnings
 
-    from firmbom import bundle
+    from firmbom.sbomtools import bundle
 
     good = b'{"ok": true}'
     p = tmp_path / "b.zip"
@@ -127,7 +127,7 @@ def test_bundle_verify_refuses_duplicate_members(tmp_path):
 
 
 def test_elfmap_short_64bit_header():
-    from firmbom.weakness import elfmap
+    from firmbom.core import elf as elfmap
 
     assert elfmap.parse(b"\x7fELF\x02\x01" + b"\x00" * 50) is None
 

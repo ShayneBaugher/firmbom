@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from firmbom.compare import compare
+from firmbom.sbomtools.compare import compare
 
 
 def _cdx(path: Path, comps: list[dict]) -> Path:
@@ -78,7 +78,7 @@ def test_a_shared_name_key_prefers_the_matching_release(tmp_path: Path):
 
 
 def test_partitions_split_names_stably_and_disjointly(tmp_path: Path):
-    from firmbom.compare import in_heldout
+    from firmbom.sbomtools.compare import in_heldout
     names = [f"pkg{chr(97 + i)}{chr(97 + j)}x" for i in range(26) for j in range(10)]
     truth = _cdx(tmp_path / "t.json", [_c(n, "1.0") for n in names])
     ours = _cdx(tmp_path / "o.json", [_c(n, "1.0") for n in names])

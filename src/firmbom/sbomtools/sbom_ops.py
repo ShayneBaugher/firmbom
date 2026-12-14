@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..model import Component
-from ..output.licenses import combine, normalize
+from ..core.licenses import combine, normalize
 
 MATCH_ORDER = ("purl", "cpe", "name")
 SPDX_VERSIONS = ("SPDX-2.2", "SPDX-2.3")  # read the same way; the bundled schema is SPDX 2.3's

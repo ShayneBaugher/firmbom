@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ..compliance import license_compliance
+from ..audit.compliance import license_compliance
 from .serialize import SUMMARY_LIST, component_dict as _comp_dict
 
 

@@ -171,7 +171,7 @@ def test_a_scan_runs_rule_files_given_and_records_them(tmp_path):
 
 
 def test_a_store_yara_pack_is_used_by_default(tmp_path):
-    from firmbom import packs
+    from firmbom.knowledge import packs
     from firmbom.scan import scan
     rule = tmp_path / "acme-rules.yar"
     rule.write_text(RULES, encoding="utf-8")
@@ -191,7 +191,7 @@ def test_a_store_yara_pack_is_used_by_default(tmp_path):
 def test_a_broken_yara_pack_is_refused_when_the_engine_checks_it(tmp_path):
     """packs takes the engine's compile check as a parameter (the knowledge layer does not import analyze);
     ``firmbom kb add`` and ``kb pull`` pass it."""
-    from firmbom import packs
+    from firmbom.knowledge import packs
     rule = tmp_path / "broken.yar"
     rule.write_text("rule broken { condition: }\n", encoding="utf-8")
     with pytest.raises(packs.PackError):

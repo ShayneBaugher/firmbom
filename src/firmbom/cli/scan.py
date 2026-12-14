@@ -135,8 +135,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     known = None
     packs: list = []
     if getattr(a, "known_files", None):
-        from .. import kbpack
-        from ..known_files import load as kb_load, merge as kb_merge
+        from ..knowledge import kbpack
+        from ..knowledge.known_files import load as kb_load, merge as kb_merge
         known = None
         for kp in a.known_files:
             try:
@@ -152,7 +152,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
             known = doc if known is None else kb_merge(known, doc)
     analyst_doc = None
     if getattr(a, "analyst_identities", None):
-        from .. import analyst
+        from ..sbomtools import analyst
         try:
             analyst_doc = analyst.load(Path(a.analyst_identities))
         except (OSError, ValueError) as exc:
@@ -191,7 +191,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 return 2
         written = write_outputs(res, out, formats, timings=a.timings, cdx_version=a.cdx_version)
         if a.unidentified:
-            from ..identification import write_unidentified
+            from ..sbomtools.identification import write_unidentified
             write_unidentified(Path(a.unidentified), res.unidentified)
             written["unidentified"] = Path(a.unidentified)
     finally:
