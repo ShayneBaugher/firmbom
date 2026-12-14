@@ -12,7 +12,7 @@ import posixpath
 
 from ...model import Candidate
 from ._util import (build_package, deb_relations, detection_roots, is_file, node_at, os_namespace, parse_paragraphs,
-                    read_text)
+                    read_records, read_text)
 
 log = logging.getLogger("firmbom.detect.opkg")
 
@@ -24,16 +24,19 @@ def detect_opkg(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
         try:
-            out.extend(_scan_root(root))
-        except Exception:  # noqa: BLE001 - a broken database must not stop the scan
+            out.extend(_scan_root(root, facts))
+        except Exception as e:  # noqa: BLE001 - a broken database must not stop the scan; it makes it partial
             log.exception("opkg scan of %s failed", root.label)
+            errors = getattr(facts, "errors", None)
+            if errors is not None:
+                errors.append({"where": f"{root.label}: opkg database", "error": f"{type(e).__name__}: {e}"[:300]})
     return out
 
 
 DETECTORS = [detect_opkg]
 
 
-def _scan_root(root) -> list[Candidate]:
+def _scan_root(root, facts=None) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[int] = set()
     for pre in PREFIXES:
@@ -43,7 +46,7 @@ def _scan_root(root) -> list[Candidate]:
             if node is None or node.kind != "file" or node.id in seen:
                 continue
             seen.add(node.id)
-            text = read_text(root, sp)
+            text = read_records(root, sp, facts)
             if not text:
                 continue
             out.extend(_scan_status(root, sp, pre, text))

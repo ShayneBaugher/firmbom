@@ -222,6 +222,24 @@ def read_text(root, path: str, limit: int = TEXT_LIMIT) -> str | None:
         return None
 
 
+def read_records(root, path: str, facts=None, limit: int = TEXT_LIMIT, sep: str = "\n\n") -> str | None:
+    """``read_text`` for a database of ``sep``-separated records (dpkg status, apk installed): a file larger than
+    ``limit`` is read up to its last whole record, and the truncation is recorded as a scan error (the scan is
+    partial: packages after the cut are not in the SBOM), never dropped silently."""
+    text = read_text(root, path, limit)
+    n = node_at(root, path)
+    size = (n.size or 0) if n is not None else 0
+    if text is None or size <= limit:
+        return text
+    cut = text.rfind(sep)
+    text = text[:cut + len(sep)] if cut >= 0 else ""
+    errors = getattr(facts, "errors", None)
+    if errors is not None:
+        errors.append({"where": location(root, path), "error": f"package database of {size} bytes read only to "
+                       f"its last whole record within {limit} bytes: later packages are missing"})
+    return text
+
+
 def location(root, path: str) -> str:
     n = node_at(root, path)
     return n.path if n is not None else path

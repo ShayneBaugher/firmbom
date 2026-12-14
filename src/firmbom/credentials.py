@@ -198,9 +198,14 @@ def accounts(passwd: str, shadow: str | None) -> list[dict[str, Any]]:
             field = sh.get(user, "")
             s = scheme(sh[user]) if user in sh else "no-shadow-entry"
         # the hash is checked against the default list here and never kept: only the verdict leaves this function
-        default = s in VERIFIABLE and _hash_matches_default(field, s)
+        try:
+            default = s in VERIFIABLE and _hash_matches_default(field, s)
+        except Exception:  # noqa: BLE001 - one malformed record must not lose the others
+            default = False
         # an empty shell field means the system's default shell (/bin/sh): a login account, not a locked one
-        out.append({"user": user, "uid": int(uid) if uid.isdigit() else None, "shell": shell or "/bin/sh",
+        # ASCII decimal only, bounded: str.isdigit() accepts "²", which int() rejects
+        uid_ok = uid.isascii() and uid.isdecimal() and len(uid) <= 10
+        out.append({"user": user, "uid": int(uid) if uid_ok else None, "shell": shell or "/bin/sh",
                     "login": not NOLOGIN.search(shell or "/bin/sh"), "password": s, "default_password": default})
     return out
 

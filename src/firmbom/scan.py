@@ -76,6 +76,17 @@ class ScanResult:
     packed: list[dict[str, Any]] = field(default_factory=list)
 
 
+def distro_shipped(pack: dict | None, osinfo: dict) -> dict[str, set[str]] | None:
+    """K5: the source versions the known-file pack's release ships, only when that release is the image's
+    (os-release names it: same ID and VERSION_ID). Shared by the live scan and ``firmbom vulns`` on a scan.json."""
+    pack = pack or {}
+    dist = pack.get("distribution") or {}
+    if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
+            osinfo.get("os_version") == dist.get("version") and isinstance(pack.get("shipped"), dict):
+        return {k: set(v) for k, v in pack["shipped"].items()}
+    return None
+
+
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
                           applicability: str = "standard", trust_configured: bool = False) -> dict[str, Any]:
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
@@ -92,13 +103,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                           "root": {"properties": dict(res.root.properties)}, "dependencies": res.dependencies,
                           "components": [{"bom_ref": c.bom_ref, "files": list(c.files),
                                           "properties": dict(c.properties)} for c in assessed]})
-        # K5 only when the pack's release is the image's (os-release names it: same ID and VERSION_ID)
-        shipped = None
-        pack = getattr(res, "distro_pack", None) or {}  # a result built elsewhere may not carry one
-        dist = pack.get("distribution") or {}
-        if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
-                osinfo.get("os_version") == dist.get("version"):
-            shipped = {k: set(v) for k, v in pack["shipped"].items()}
+        shipped = distro_shipped(getattr(res, "distro_pack", None), osinfo)  # a result built elsewhere may lack one
         plans: dict[str, str] = {}
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
                         facts=facts, trust_configured=trust_configured, distro_shipped=shipped, plans=plans,
@@ -130,10 +135,13 @@ def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str],
     # the image's own architectures: a co-processor's firmware ELF (a GPU or DSP image) is not a program
     arches = Counter(r[3] for r in rows)
     top = max(arches.values()) if arches else 0
+    excluded = {str(a or "unknown"): n for a, n in sorted(arches.items(), key=lambda x: str(x[0])) if n * 10 < top}
     rows = [(p, prog, h) for p, prog, h, a in rows if arches[a] * 10 >= top]
     if not rows:
         return {}
     out: dict[str, Any] = {}
+    if excluded:  # disclosed: these binaries are outside the summary and the policy
+        out["excluded_architectures"] = excluded
     for label, pick in (("programs", True), ("libraries", False)):
         sel = [h for _p, prog, h in rows if prog == pick]
         if not sel:
@@ -167,10 +175,14 @@ def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str],
             weak.append({"path": path, "component": comp, "missing": basic})
     out["weakest_programs"] = weak[:500]
     out["weak_programs"] = len(weak)
-    # every binary lacking a mitigation (or unable to show one), for per-binary findings and --require-hardening
+    # every binary lacking a mitigation (or unable to show one), for per-binary findings; the list is capped for
+    # display, so the policy counts come from ``missing_combinations``, over every binary
     out["binaries"] = binaries[:MAX_HARDENING_ROWS]
     if len(binaries) > MAX_HARDENING_ROWS:
         out["binaries_truncated"] = len(binaries)
+    combos = Counter((b["kind"], tuple(b["missing"])) for b in binaries if b["missing"])
+    out["missing_combinations"] = [{"kind": k, "missing": list(m), "count": n}
+                                   for (k, m), n in sorted(combos.items())]
     return out
 
 
@@ -220,6 +232,18 @@ def hardening_violations(hardening: dict[str, Any], required: list[str]) -> list
         if hit:
             bad.append({"path": b["path"], "component": b.get("component"), "missing": hit})
     return bad
+
+
+def hardening_violation_count(hardening: dict[str, Any], required: list[str]) -> int:
+    """How many binaries break the policy, over every binary (not only the listed ones). A result without the
+    per-combination counts (an older scan.json) is counted from its list."""
+    combos = hardening.get("missing_combinations")
+    if combos is None:
+        return len(hardening_violations(hardening, required))
+    labels = {HARDENING_REQUIREMENTS[r] for r in required}
+    if "full RELRO" in labels:
+        labels.add("RELRO")
+    return sum(c["count"] for c in combos if labels & set(c["missing"]))
 
 
 def license_compliance(res: ScanResult) -> dict[str, Any]:
@@ -504,19 +528,27 @@ def _owned_by_identified(path: str, file_owner: dict[str, str], components: list
     return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
 
 
+def _image_labels(view: ScanView) -> tuple[bool, dict[int, str]]:
+    """Whether the input holds several independent system images (each root with its own system metadata), and the
+    image every node belongs to (its root's path; "" outside every root). Composition and every inference that votes
+    over the files (known-file release resolution) use the same scopes."""
+    nodes = view.tree.nodes
+    roots = {r.label for r in view.fs_roots if any(r.lget(p) for p in SYSTEM_METADATA)}
+    labels: dict[int, str] = {}
+    for node in nodes:
+        labels[node.id] = node.path if node.path in roots else labels.get(node.parent, "")
+    return len(roots) > 1, labels
+
+
 def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate]):
     nodes = view.tree.nodes
     by_path = {n.path: n for n in nodes}
     prefix = nodes[0].path + "/"
-    roots = {r.label: r for r in view.fs_roots if any(r.lget(p) for p in SYSTEM_METADATA)}
-    independent = len(roots) > 1
-    labels: dict[int, str] = {}
+    independent, labels = _image_labels(view)
+    roots = {label for label in labels.values() if label}  # the system roots (each labels its own node)
     scoped_nodes = defaultdict(list)
     for node in nodes:
-        inherited = labels.get(node.parent, "")
-        image = node.path if node.path in roots else inherited
-        labels[node.id] = image
-        scoped_nodes[image].append(node)
+        scoped_nodes[labels[node.id]].append(node)
 
     def scope(path: str | None) -> str:
         if not path:
@@ -784,8 +816,20 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
         if known_files.get("build_ids"):
             bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
-        known_c = known_candidates(view.leaf_files(), known_files, link_nodes, bids,
-                                   arch_of=lambda n: (facts.elf(n) or {}).get("arch") or "")
+        arch_of = lambda n: (facts.elf(n) or {}).get("arch") or ""  # noqa: E731
+        independent, labels = _image_labels(view)
+        if not independent:
+            known_c = known_candidates(view.leaf_files(), known_files, link_nodes, bids, arch_of=arch_of)
+        else:
+            # independent images resolve their releases apart: one image's files never vote for another's
+            leaves, links_by = defaultdict(list), defaultdict(list)
+            for n in view.leaf_files():
+                leaves[labels.get(n.id, "")].append(n)
+            for n in link_nodes or ():
+                links_by[labels.get(n.id, "")].append(n)
+            known_c = []
+            for image in sorted(leaves.keys() | links_by.keys()):
+                known_c.extend(known_candidates(leaves[image], known_files, links_by[image], bids, arch_of=arch_of))
         if known_packs and pack_hits:
             _record_pack_rows(known_c, view, pack_bids, pack_hits)
         cands.extend(known_c)
@@ -905,6 +949,13 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
                      tree=tree, info=info, coverage=cov, errors=errors, images=images,
                      kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability),
                      packed=list(facts.packed))
+    # the owner of every file a check has facts for: a stored scan.json lists at most 500 files per component, and
+    # re-assessing it must still tie each fact to its component (applic.facts.from_doc reads this back)
+    fact_paths = set(((facts.applicability.get("patch_presence") or {}).get("files") or {})) | \
+        set(facts.applicability.get("elf") or {})
+    owners = {p: extra["file_owner"][p] for p in sorted(fact_paths) if p in extra["file_owner"]}
+    if owners:
+        res.applicability_facts["file_owner"] = owners
     from .identification import component_exposure, identification as identify
     services = res.applicability_facts.get("services") or []
     try:
@@ -960,9 +1011,13 @@ def completeness_detail(res: "ScanResult") -> dict[str, Any]:
     packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
     # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
     mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
+    reasons = completeness(res)
     return {
-        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed
-                         or mostly_opaque),
+        # one record: the scan status, the CLI exit and every writer agree (completeness() states the reasons)
+        "complete": not reasons,
+        "reasons": reasons,
+        "errors": len(res.errors),
+        "mostly_opaque": bool(mostly_opaque),
         "packed_executables": len(res.packed),
         "unexplained_bytes": cov.get("unexplained_bytes", 0),
         "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
@@ -978,11 +1033,22 @@ def completeness(res: ScanResult) -> list[str]:
     extraction, and images that are partial, unresolved, unprocessed or not extracted. A scan is "complete"
     only when this is empty; the CLI exits 4 otherwise, and every output states it."""
     out = []
+    st = res.tree.stats
     if res.errors:
         out.append(f"{len(res.errors)} errors (scan.json 'errors')")
-    if res.tree.stats.limits_hit:
-        shown = "; ".join(str(x)[:240] for x in res.tree.stats.limits_hit[:3])
-        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit'): {shown}")
+    if st.limits_hit:
+        shown = "; ".join(str(x)[:240] for x in st.limits_hit[:3])
+        out.append(f"{len(st.limits_hit)} limits reached (scan.json 'limits_hit'): {shown}")
+    if st.unextracted_containers:
+        out.append(f"{len(st.unextracted_containers)} containers not extracted")
+    if st.carve_failures:
+        out.append(f"{len(st.carve_failures)} carved containers failed to unpack")
+    if res.packed:
+        out.append(f"{len(res.packed)} packed executables not analysed")
+    cov = res.coverage or {}
+    opaque = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
+    if opaque >= (1 << 20) or (st.input_bytes and opaque * 20 >= st.input_bytes):
+        out.append(f"{opaque} bytes look encrypted or compressed with an unknown scheme")
     by: dict[str, int] = {}
     for img in res.images:
         if img.get("status") not in ("complete", None):
@@ -1056,6 +1122,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
                else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"applicability_facts": res.applicability_facts} if res.applicability_facts else {}),
+            # K5's shipped-version index, so `firmbom vulns` on this file assesses as the live scan did
+            **({"distro_pack": res.distro_pack} if getattr(res, "distro_pack", None) else {}),
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),

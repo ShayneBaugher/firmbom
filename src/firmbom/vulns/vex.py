@@ -9,11 +9,12 @@ A decision about one reference applies only to that part of a grouped finding.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from ..vex_io import bare_purl
+from ..vex_io import bare_purl, norm_hashes, purl_version
 
 SUPPRESS = {"not_affected", "false_positive", "resolved", "resolved_with_pedigree"}
 STATES = SUPPRESS | {"exploitable", "in_triage"}
@@ -55,7 +56,10 @@ def load_vex(path: Path) -> list[dict[str, Any]]:
                 continue
             if component.get("version") and not versions:
                 applicable.add(component["version"])
-            targets[ref] = (component.get("purl"), applicable)
+            if not applicable and purl_version(component.get("purl")):
+                applicable.add(purl_version(component["purl"]))
+            # the component's hashes: a decision about one build is not carried to a different one
+            targets[ref] = (component.get("purl"), applicable, norm_hashes(component.get("hashes")))
         analysis = {k: an[k] for k in ("state", "justification", "detail", "response") if an.get(k)}
         analysis["source"] = f"vex:{Path(path).name}"
         if targets:
@@ -66,25 +70,51 @@ def load_vex(path: Path) -> list[dict[str, Any]]:
 def _yocto_rules(doc: dict[str, Any], fname: str) -> list[dict[str, Any]]:
     """Rules from a Yocto ``cve-summary.json`` / ``<image>.json`` (cve-check class): the build knows which CVEs
     its recipes patch (backports) or ignore (CVE_STATUS), which an upstream version range cannot show.
-    Patched -> resolved, Ignored -> not_affected; Unpatched says nothing. A rule applies to the component of
-    that recipe name only."""
+    Patched -> resolved; Ignored -> not_affected only for a CVE_STATUS reason that says the code does not apply
+    (with the justification that reason states, none otherwise); an ignored "wontfix"/"unpatched" or unknown reason
+    is kept as in_triage; Unpatched says nothing. A rule applies to the component of that recipe name, and of the
+    recipe's version when the document gives one."""
     rules = []
     for pkg in doc.get("package") or []:
         name = str(pkg.get("name") or "").lower()
         if not name:
             continue
+        pkg_version = str(pkg.get("version") or "").strip()
         for iss in pkg.get("issue") or []:
             cid, status = iss.get("id"), str(iss.get("status") or "")
             if not cid or status not in ("Patched", "Ignored"):
                 continue
             detail = str(iss.get("detail") or ("backported patch" if status == "Patched" else "ignored"))
+            if status == "Patched":
+                state, just = "resolved", None
+            else:
+                state, just = _YOCTO_IGNORED.get(detail.lower(), ("in_triage", None))
             rules.append({"id": cid, "refs": set(), "names": {name}, "names_only": True,
-                          "analysis": {"state": "resolved" if status == "Patched" else "not_affected",
-                                       "detail": f"Yocto cve-check: {status.lower()} in recipe {name} ({detail})"
+                          "versions": {pkg_version} if pkg_version else set(),
+                          "analysis": {"state": state,
+                                       "detail": f"Yocto cve-check: {status.lower()} in recipe {name}"
+                                       + (f" {pkg_version}" if pkg_version else "") + f" ({detail})"
                                        + (f": {iss['description']}" if iss.get("description") else ""),
                                        "source": f"vex:{fname}",
-                                       **({"justification": "code_not_present"} if status == "Ignored" else {})}})
+                                       **({"justification": just} if just else {})}})
     return rules
+
+
+# Yocto CVE_STATUS reasons for "Ignored" (meta/conf/cve-check-map.conf): which say the CVE does not apply here,
+# and the CycloneDX justification each states. Any other reason does not establish "not affected".
+_YOCTO_IGNORED = {
+    "not-applicable-config": ("not_affected", "requires_configuration"),
+    "not-applicable-platform": ("not_affected", "requires_environment"),
+    "cpe-incorrect": ("not_affected", None),
+    "fixed-version": ("resolved", None),
+    "backported-patch": ("resolved", None),
+    "cpe-stable-backport": ("resolved", None),
+}
+
+
+def _recipe_version_matches(version: str, wanted: set[str]) -> bool:
+    """A package version of the recipe's version: equal, or with the recipe revision ("1.2.3-r0" for "1.2.3")."""
+    return any(version == w or re.fullmatch(re.escape(w) + r"-r\d+(?:\.\d+)*", version) for w in wanted)
 
 
 def _hash_reason(want: dict[str, str], have: dict[str, str] | None) -> str | None:
@@ -143,6 +173,10 @@ def apply_vex(findings: list, rules: list[dict[str, Any]], subjects: dict | None
                     name = (subject.name if subject else None) or finding.name or ""
                     if name.lower() not in rule["names"]:
                         continue
+                    if rule.get("versions") and version and not _recipe_version_matches(version, rule["versions"]):
+                        report(finding, ref, subject, rule, f"the build record is for recipe version "
+                                                            f"{sorted(rule['versions'])}; this component is {version}")
+                        continue
                 elif rule.get("by_purl"):
                     if not subject or not subject.purl:
                         continue
@@ -164,11 +198,22 @@ def apply_vex(findings: list, rules: list[dict[str, Any]], subjects: dict | None
                     if target is None:
                         continue
                     purl, versions = target[0], target[1]
+                    hashes = target[2] if len(target) > 2 else {}
                     if purl and (not subject or purl != subject.purl):
                         continue
                     if versions and version not in versions:
                         report(finding, ref, subject, rule,
                                f"the statement is for version {sorted(versions)}; this component is {version}")
+                        continue
+                    suppressing = rule["analysis"].get("state") in SUPPRESS
+                    if suppressing and not versions and not purl:
+                        # a bare reference: nothing ties the decision to this build (bom-refs are reused)
+                        report(finding, ref, subject, rule, "the statement names no version or package URL for "
+                                                            "the reference, so it cannot be tied to this component")
+                        continue
+                    reason = _hash_reason(hashes, subject.hashes if subject else None) if hashes else None
+                    if reason:
+                        report(finding, ref, subject, rule, reason)
                         continue
                 result.append(replace(finding, component=ref, affects=[ref],
                                       name=subject.name if subject else finding.name, version=version,

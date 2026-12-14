@@ -290,6 +290,21 @@ def norm_rel(rel: str | bytes) -> str:
     return "/".join(parts)
 
 
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def _dir_reparse_point(path: str) -> bool:
+    """A directory that is a Windows reparse point (a junction, a mount point) and not an ordinary symlink."""
+    isjunction = getattr(os.path, "isjunction", None)
+    if isjunction is not None and isjunction(path):
+        return True
+    try:
+        attrs = getattr(os.lstat(path), "st_file_attributes", 0)
+    except OSError:
+        return False
+    return bool(attrs & _FILE_ATTRIBUTE_REPARSE_POINT)
+
+
 def _mtime(path: str) -> dict[str, int]:
     """The modification time of a file on disk (not following symlinks) as entry metadata."""
     try:
@@ -350,13 +365,16 @@ class ExtractContext:
         self._next_suffix[rel] = i + 1
         return f"{rel}~{i}"
 
-    def _ensure_parents(self, rel: str) -> None:
+    def _missing_parents(self, rel: str) -> list[str]:
         parent = posixpath.dirname(rel)
         missing = []
         while parent and parent not in self.entries:
             missing.append(parent)
             parent = posixpath.dirname(parent)
-        for p in reversed(missing):
+        return missing
+
+    def _ensure_parents(self, rel: str) -> None:
+        for p in reversed(self._missing_parents(rel)):
             self.entries[p] = Entry(p, "dir")
             self.order.append(p)
 
@@ -376,6 +394,8 @@ class ExtractContext:
                 e.rel = self._unique(e.rel)
             else:
                 e.rel = self._unique(e.rel)
+        # reserve before mutating: the entry and every directory it implies must fit the entry limit
+        self.budget.check("entries", len(self._missing_parents(e.rel)) + 1, used=len(self.entries))
         self._ensure_parents(e.rel)
         self.entries[e.rel] = e
         self.order.append(e.rel)
@@ -452,6 +472,15 @@ class ExtractContext:
                 if os.path.islink(full):
                     self.add_symlink(rel, os.readlink(full), meta=_mtime(full))
                     dirnames.remove(d)
+                elif _dir_reparse_point(full):
+                    # a Windows junction or other directory reparse point is never descended into: it can lead out
+                    # of the tree. Recorded as a link where the target is readable, else as skipped
+                    dirnames.remove(d)
+                    try:
+                        self.add_symlink(rel, os.readlink(full), meta=_mtime(full))
+                    except (OSError, ValueError):
+                        self.warn(f"{rel}: directory reparse point not followed")
+                        self.add_other(rel, "reparse-point")
                 else:
                     self.add_dir(rel)
             for fn in filenames:

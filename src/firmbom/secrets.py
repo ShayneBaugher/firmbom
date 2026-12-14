@@ -397,9 +397,12 @@ def overview(view) -> dict[str, Any]:
     findings: list[dict[str, Any]] = []
     scanned = partial = 0
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if SKIP_EXT.search(node.path):
+        # eligibility is per path: the same bytes under a skipped name (a .pdf) and a scanned one (a config) are
+        # scanned, and reported for the scanned paths only, whatever order the paths come in
+        eligible = sorted((n for n in nodes if not SKIP_EXT.search(n.path)), key=lambda n: n.path)
+        if not eligible:
             continue
+        node = eligible[0]
         try:
             data = view.read(node, SCAN_BYTES)
         except OSError:
@@ -409,16 +412,22 @@ def overview(view) -> dict[str, Any]:
         scanned += 1
         if node.size > SCAN_BYTES:
             partial += 1
-        hits = scan_content(data, node.path.rsplit("/", 1)[-1])
-        if not hits:
-            continue
-        for n in sorted(nodes, key=lambda n: n.path):
-            for h in hits:
+        hits_by_name: dict[str, list] = {}
+        for n in eligible:  # a filename can change what a pattern means: scanned once per distinct name
+            base = n.path.rsplit("/", 1)[-1]
+            if base not in hits_by_name:
+                hits_by_name[base] = scan_content(data, base)
+            for h in hits_by_name[base]:
                 findings.append({**h, "path": n.path})
-    findings = sorted(findings, key=lambda f: (f["path"], f.get("line", 0), f["kind"], f["fingerprint"]))[:MAX_FINDINGS * 4]
+    findings = sorted(findings, key=lambda f: (f["path"], f.get("line", 0), f["kind"], f["fingerprint"]))
+    # the counts cover every finding; the list is bounded and says when it is
     by_kind: dict[str, int] = {}
     for f in findings:
         by_kind[f["kind"]] = by_kind.get(f["kind"], 0) + 1
-    return {"findings": findings,
-            "summary": {"files_scanned": scanned, "files_partly_scanned": partial,
-                        "bytes_scanned_per_file_limit": SCAN_BYTES, "by_kind": dict(sorted(by_kind.items()))}}
+    total = len(findings)
+    findings = findings[:MAX_FINDINGS * 4]
+    summary = {"files_scanned": scanned, "files_partly_scanned": partial, "bytes_scanned_per_file_limit": SCAN_BYTES,
+               "by_kind": dict(sorted(by_kind.items())), "findings_total": total}
+    if total > len(findings):
+        summary["findings_truncated"] = True
+    return {"findings": findings, "summary": summary}

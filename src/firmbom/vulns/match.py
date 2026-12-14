@@ -439,12 +439,16 @@ class Matcher:
         if (vendor, product) == ("linux", "linux_kernel") and self._has("kver"):
             # the kernel CNA's own record decides: it lists the stable-branch fixes and is there before the NVD
             # has analysed the CVE
-            cna = {}
-            for cid, data in self.con.execute("SELECT cve, data FROM kver"):
-                rec = json.loads(data)
-                if _cna_usable(rec):  # else the NVD's criteria decide
-                    cna[cid] = rec
-            for cid, rec in sorted(cna.items()):
+            cna = getattr(self, "_kernel_cna", None)
+            if cna is None:  # read and parsed once per matcher: the rows do not depend on the candidate version
+                cna = {}
+                for cid, data in self.con.execute("SELECT cve, data FROM kver"):
+                    rec = json.loads(data)
+                    if _cna_usable(rec):  # else the NVD's criteria decide
+                        cna[cid] = rec
+                cna = dict(sorted(cna.items()))
+                self._kernel_cna = cna
+            for cid, rec in cna.items():
                 hit, fixed, basis = _kernel_cna_affected(version, rec)
                 if hit:
                     f = Finding(cid, subj.ref, subj.name, version, "nvd", fixed=fixed,
@@ -567,9 +571,8 @@ class Matcher:
                     continue
                 why = _platform_mismatch(scopes_by_id.get(cid, []), fams)
                 if why:
-                    f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": why}
-                    # recorded as a step too, so the default verdict and the env-table check (applicability "all")
-                    # can be compared on the finding
+                    # a step only: applic.decide derives the verdict (and none in applicability "off"), so the
+                    # default verdict and the env-table check (applicability "all") are weighed in one place
                     f.applicability.append({"layer": "environment", "check": "platform-and", "result": "does_not_apply",
                                             "justification": "requires_environment", "detail": why})
         return list(found.values())
@@ -809,6 +812,28 @@ def _os_family(part: str, vendor: str, product: str) -> str | None:
     return None
 
 
+# os-release IDs of known families; any other ID names no family (it decides no platform condition)
+_LINUX_DISTRO_IDS = {"debian", "ubuntu", "raspbian", "linuxmint", "pop", "kali", "devuan", "alpine", "postmarketos",
+                     "rhel", "centos", "fedora", "rocky", "almalinux", "ol", "amzn", "sles", "sled", "opensuse",
+                     "opensuse-leap", "opensuse-tumbleweed", "suse", "arch", "archarm", "manjaro", "gentoo", "void",
+                     "nixos", "openwrt", "lede", "poky", "yocto", "buildroot", "photon", "mariner", "azurelinux",
+                     "wrlinux", "openembedded", "slackware", "clear-linux-os", "chromeos", "endless", "tizen",
+                     "webos", "openmandriva", "mageia", "solus", "rocky-linux", "cbl-mariner", "wolfi", "chainguard"}
+_OTHER_DISTRO_IDS = {"android": "android", "freebsd": "freebsd", "qnx": "qnx", "netbsd": "netbsd",
+                     "openbsd": "openbsd", "dragonfly": "dragonfly"}
+
+
+def _distro_family(distro_id: str) -> str | None:
+    d = distro_id.strip().lower()
+    if not d:
+        return None
+    if d in _OTHER_DISTRO_IDS:
+        return _OTHER_DISTRO_IDS[d]
+    if d in _LINUX_DISTRO_IDS or "linux" in d:
+        return "linux"
+    return None
+
+
 def image_os_families(subjects: Iterable[Subject], distro_ids: Iterable[str | None] = ()) -> set[str]:
     """OS families an image's identified components show (a kernel, an operating-system CPE, an os-release)."""
     fams: set[str] = set()
@@ -819,8 +844,9 @@ def image_os_families(subjects: Iterable[Subject], distro_ids: Iterable[str | No
             if f:
                 fams.add(f)
     for d in distro_ids:
-        if d:
-            fams.add("android" if d.lower() == "android" else "linux")
+        f = _distro_family(d or "")
+        if f:
+            fams.add(f)
     if "android" in fams:
         fams.add("linux")
     return fams
@@ -1605,9 +1631,12 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         stats["candidate_lower_bound_not_reported"] = m.candidate_lower_bound
     if facts is None:
         facts = applic.Facts()
-    # An unscoped kernel config cannot establish that code is absent from another image.
+    # An unscoped kernel config, export table or module list cannot establish that code is absent from another
+    # image: with independent images (subjects carry their image) none of them decides
     if any(s.image for s in subjects):
         facts.kernel_configs = []
+        facts.kernel_symbols = []
+        facts.kernel_module_files = {}
     elif not facts.kernel_configs:
         facts.kernel_configs = list(kernel_configs or [])
     from ..applic.checks.kernel_config import module_stem
@@ -1617,7 +1646,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     done = applic.run(con, findings, facts, applicability, trust_configured)
     if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
         stats["applicability"] = done
-    stats["changelog_fixed"] = changelog_vex(findings, subjects)
+    # a changelog fix is an automatic verdict too: none in a raw ("off") assessment
+    stats["changelog_fixed"] = changelog_vex(findings, subjects) if applicability != "off" else 0
     skipped: list[dict[str, Any]] = []
     stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}, skipped=skipped) if vex else 0  # the user's decisions override firmbom's
     if vex is not None:

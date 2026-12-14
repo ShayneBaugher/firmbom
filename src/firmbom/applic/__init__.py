@@ -62,8 +62,9 @@ def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "stan
             findings[i].applicability.append(st.to_dict())
             if st.result == "does_not_apply":
                 stats[st.check] = stats.get(st.check, 0) + 1
-    for f in findings:
-        decide(f, trust_configured)
+    if mode != "off":  # "off": a raw assessment, no automatic verdict of any kind
+        for f in findings:
+            decide(f, trust_configured)
     out: dict[str, Any] = {"mode": mode, "ruled_out": dict(sorted(stats.items()))}
     if mode == "all":
         from .signals import attach

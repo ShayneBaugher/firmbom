@@ -86,6 +86,10 @@ class FsRoot:
         for i, p in enumerate(parts):
             cur = cur + "/" + p
             node = self._index.get(cur)
+            if i == len(parts) - 1:
+                # the final component is returned as it is: get() decides whether to follow it (follow=False
+                # must see the link itself)
+                return node
             hops = 0
             while node is not None and node.kind == "symlink" and hops < 40:
                 cur = _clean(posixpath.join(posixpath.dirname(cur), node.link_target or ""))
@@ -213,10 +217,17 @@ def _system_prefixes(root: FsRoot) -> list[str]:
 
 def _effective_prefix(root: FsRoot, max_depth: int = 3) -> str:
     """If a tree wraps the real filesystem in a directory (rootfs/, squashfs-root/), return that prefix."""
+    # the names directly under each directory, built once (a wide tree scored per candidate cost a full index scan
+    # each); a descendant's first component counts, as before, even when its directory has no entry of its own
+    children: dict[str, set[str]] = {}
+    for p in root.paths():
+        parts = p.strip("/").split("/")
+        for i in range(len(parts)):
+            children.setdefault("/" + "/".join(parts[:i]) if i else "/", set()).add(parts[i])
+
     def score(prefix: str) -> int:
-        pre = prefix.rstrip("/") + "/"
-        names = {p[len(pre):].split("/")[0] for p in root.paths() if p.startswith(pre) and len(p) > len(pre)}
-        return len(names & ROOT_MARKERS)
+        key = "/" + prefix.strip("/") if prefix.strip("/") else "/"
+        return len(children.get(key, set()) & ROOT_MARKERS)
 
     if score("/") >= 2:
         return ""

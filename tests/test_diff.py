@@ -9,7 +9,8 @@ from firmbom.diff import diff, to_markdown
 def _scan(path: Path, comps, findings=None):
     doc = {"components": [{"bom_ref": r, "name": n, "version": v, "purl": p, "type": "library"} for r, n, v, p in comps]}
     if findings is not None:
-        doc["vulnerabilities"] = {"summary": {}, "findings": findings}
+        # both scans name the same database: only then is a finding that disappeared confirmed as fixed
+        doc["vulnerabilities"] = {"summary": {}, "findings": findings, "database": {"nvd": "2099-01-01"}}
     path.write_text(json.dumps(doc), encoding="utf-8")
     return path
 

@@ -911,6 +911,14 @@ class Extractor:
         else:
             root_id, base_rel = None, None
         by_rel: dict[str, int] = {"": node.id}
+        # the scan-wide node limit holds at attachment: a batch is cut at the room left (entries are in order, a
+        # directory before its contents), and the cut is recorded as a limit and on the node as partial
+        room = self.budget.room("nodes", used=len(self.tree.nodes))
+        if len(entries) > room:
+            msg = f"max_total_nodes {self.limits.max_total_nodes} reached: {len(entries) - room} entries not attached"
+            self.tree.stats.limits_hit.append(f"{node.path}: {msg}")
+            node.meta["partial"] = msg
+            entries = entries[:room]
         for e in entries:
             parent_rel = e.rel.rsplit("/", 1)[0] if "/" in e.rel else ""
             parent_id = by_rel.get(parent_rel, node.id)
