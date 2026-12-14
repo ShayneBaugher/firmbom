@@ -1,4 +1,4 @@
-﻿"""Inno Setup installers (5.1.5 up to 6.x): a PE whose overlay holds the setup data.
+"""Inno Setup installers (5.1.5 up to 6.x): a PE whose overlay holds the setup data.
 
 Loader table (PE resource RCDATA 11111): ``rDlPtS`` + CD E6 D7 7B 0B 2A, a revision (1: u32 offsets, 2: u64),
 the total size, the offset of the packed setup program, its size and CRC, then ``header_offset`` (setup-0:

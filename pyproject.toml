@@ -43,3 +43,20 @@ firmbom = ["data/*.json", "data/*.json.xz", "data/rules/*.yar", "data/regulatory
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 timeout = 300
+markers = [
+    "timing: wall- or CPU-time budget; CI runs these alone after the rest of the suite",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# real errors only for now (syntax, undefined names, invalid comparisons); widen per docs/RULES.md as code is split
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+files = ["src/firmbom/core"]
+strict = true

@@ -5,6 +5,19 @@ on:
   pull_request:
 
 jobs:
+  checks:
+    # fast structural checks: lint for real errors, module boundaries, size limits, docs links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "ruff==0.8.6" "mypy==1.13.0" pytest
+      - run: ruff check src tests tools bench
+      - run: mypy
+      - run: python -m pytest -q tests/test_architecture.py tests/test_size_ratchet.py tests/test_docs.py
+
   test:
     strategy:
       fail-fast: false
@@ -28,4 +41,7 @@ jobs:
       - run: python -m pip install ".[${{ matrix.extras }}]"
       - run: firmbom formats
       - run: firmbom scan tests/fixtures/fs_a/squashfs-gzip.sqsh -o smoke-output
-      - run: python -m pytest
+      # includes tests/test_accuracy_gate.py: recall, precision and exact-version floors on a known image.
+      # Timing-sensitive tests run alone afterwards, so a busy runner does not fail them.
+      - run: python -m pytest -m "not timing"
+      - run: python -m pytest -m timing
