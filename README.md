@@ -7,7 +7,9 @@ evidence for every entry, and can match that SBOM against vulnerability database
 
 ## Quick start
 
-Python 3.10 or newer, pure Python, on Windows, Linux and macOS:
+Python 3.10 or newer, on Windows, Linux and macOS. firmbom itself is Python; a few dependencies are native
+extensions (Capstone, yara-python, pyahocorasick) that install from prebuilt wheels on the common platforms and
+need a C toolchain where no wheel exists:
 
 ```
 pip install -e .                 # pip install -e .[dev] for the tests

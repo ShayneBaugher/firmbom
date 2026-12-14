@@ -22,7 +22,7 @@ hold the line until a check exists.
 | T2 | **Abstain before guessing.** A version with no direct evidence is a range or a lead with `possible_versions`, not an answer. | wrong-rate thresholds in `bench/thresholds.json` |
 | T3 | **Deterministic.** The same input gives the same documents, byte for byte: no wall-clock times (unless `--timings`), no dependence on dict or thread order, no network during a scan unless an option asks for it. | `tools/refactor_check.py`; `O.shuffle_invariant` |
 | T4 | **Truth never comes from firmbom.** Bench truth comes from package managers, build manifests, construction or trackers; changes go through `adjudicate.py` with image evidence. Scorers do not import firmbom. | `bench/README.md` rules |
-| T5 | **Generic, not bespoke.** No per-image or per-CVE code. | *review* |
+| T5 | **Generic, not bespoke.** No per-image or per-CVE code. Format semantics (how an ecosystem orders versions, how a framework lays out its files) is code; product mappings (names, aliases, patterns, thresholds for a particular project) belong in reviewed, versioned data. | *review* |
 
 ## Structure
 

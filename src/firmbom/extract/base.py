@@ -216,6 +216,7 @@ class BlobStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self.tmp = self.root / "_tmp"
         self.tmp.mkdir(exist_ok=True)
+        self._verified: set[str] = set()  # blobs whose bytes this store wrote or checked
 
     def path(self, sha: str) -> Path:
         return self.root / sha[:2] / sha
@@ -223,14 +224,44 @@ class BlobStore:
     def has(self, sha: str) -> bool:
         return self.path(sha).exists()
 
+    def _blob_ok(self, dst: Path, sha: str, size: int) -> bool:
+        """Whether an existing blob holds the bytes its name says. A blob this store wrote is trusted; one found
+        on disk (a reused work directory) is hashed once before it stands in for new content."""
+        verified = self._verified
+        if sha in verified:
+            return True
+        try:
+            if dst.stat().st_size != size:
+                return False
+            h = hashlib.sha256()
+            with open(dst, "rb") as f:
+                while chunk := f.read(CHUNK):
+                    h.update(chunk)
+        except OSError:
+            return False
+        if h.hexdigest() != sha:
+            return False
+        verified.add(sha)
+        return True
+
     def _commit(self, tmp: Path, sha: str) -> None:
         dst = self.path(sha)
         if dst.exists():
-            tmp.unlink(missing_ok=True)
+            if self._blob_ok(dst, sha, tmp.stat().st_size):
+                tmp.unlink(missing_ok=True)
+                return
+            try:
+                os.replace(tmp, dst)  # a damaged or foreign blob under this name: the new bytes replace it
+            except OSError:
+                if not self._blob_ok(dst, sha, tmp.stat().st_size):  # (another process may have just fixed it)
+                    raise
+                tmp.unlink(missing_ok=True)
+            self._verified.add(sha)
             return
         dst.parent.mkdir(exist_ok=True)
         try:
             os.replace(tmp, dst)
+            self._verified.add(sha)
         except OSError:
             if dst.exists():
                 tmp.unlink(missing_ok=True)
