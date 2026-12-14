@@ -96,6 +96,7 @@ IDF_UPSTREAM_DIRS = {
     "http_parser": "http_parser",
     "console/argtable3": "argtable3",
     "bt/host/nimble/nimble": "nimble",
+    "heap/tlsf": "tlsf",  # the heap allocator, a submodule of espressif/tlsf (Matthew Conte's TLSF)
 }
 # identity of the upstream projects above that the signature database does not hold: (supplier, licence)
 IDF_UPSTREAM_INFO = {

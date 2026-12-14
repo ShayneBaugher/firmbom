@@ -249,6 +249,14 @@ def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
 #     Requirements" in the ESP-IDF build system guide) that its startup also forces into the link (cxx's -u symbols).
 IDF_DESCRIPTOR_SOURCE = "esp_app_desc.c"
 IDF_COMMON_LINKED = ("cxx", "esp_common")
+# Components a common component requires that force their own code into the link (a "-u <name>_include_impl" link
+# option of their CMakeLists, so the linker keeps a start-up function nothing calls by name): esp_security is a private
+# requirement of esp_hw_support (5.4 and later) and links esp_security_init_include_impl. Measured in the
+# project_description.json of the corpus D ESP-IDF 5.4.5 builds: in the requirement closure of the common components
+# and its anchor symbol defined in every application ELF. A release whose map lacks the component implies nothing.
+# Not here: nvs_sec_provider and esp_vfs_console force their links too, but only a full build includes them (no common
+# component requires them), so an application built with MINIMAL_BUILD has neither.
+IDF_REQUIRED_FORCED = ("esp_security",)
 # confidence of each rule: the descriptor and the architecture are facts of the image; the common requirements are the
 # SDK build system's documented rule, so a claim at the tier's lower bound (tiers.LIKELY_MIN)
 IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}
@@ -259,6 +267,10 @@ ESP_CHIP_ARCH = {0: "xtensa", 2: "xtensa", 9: "xtensa", 5: "riscv", 12: "riscv",
 # spi_nrfx_spim), so an image carrying such a device name was linked with that HAL's module. The module must be one of
 # the stated release's west projects.
 ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24}$"), "hal_nordic"),)
+# A constant that one module's own source defines, as a NUL-delimited string of the image. SEGGER_RTT.c (module
+# "segger") keeps the RTT control block's ID reversed, static const char _aInitStr[] = "\0\0\0\0\0\0TTR REGGES", so that
+# a debugger scanning RAM for "SEGGER RTT" never finds the copy in flash: no other source writes it.
+ZEPHYR_MODULE_CONSTANTS = ((re.compile(rb"^TTR REGGES$"), "segger", "the reversed RTT control block ID of SEGGER_RTT.c"),)
 ZEPHYR_DRIVER_CONFIDENCE = 0.85
 _ELF_MACHINE_ARCH = {94: "xtensa", 243: "riscv"}
 
@@ -311,6 +323,34 @@ def _implied(view, cands, rel: dict[str, Any]) -> list[tuple[str, str, str, str,
     out.extend((c, "an SDK build requires it of every component and links it", desc.location, desc.quote,
                 IMPLIED_CONFIDENCE["common"])
                for c in IDF_COMMON_LINKED if c in comps)
+    out.extend((c, "a common component of the SDK requires it and its build forces its start-up code into the link",
+                desc.location, desc.quote, IMPLIED_CONFIDENCE["common"])
+               for c in IDF_REQUIRED_FORCED if c in comps)
+    return out
+
+
+# A prebuilt library of the SDK (a binary-only archive: the Wi-Fi, PHY, coexistence and Bluetooth controller libraries)
+# is linked by the component whose directory holds it, and calls back into that component's adapter code (the OS and
+# driver function tables the library is given at start-up): a library named by its own features in an image is
+# evidence that its host component's code is in the image too.
+LIBRARY_HOST_CONFIDENCE = 0.8
+
+
+def _library_hosts(named: dict[str, list[tuple[str, str]]], rel: dict[str, Any]) -> list[tuple[str, str]]:
+    """[(host component, library)] for the prebuilt libraries named in the image whose archives all lie in one
+    component directory of the release (``components/<host>/...``) that the image does not name itself."""
+    out: list[tuple[str, str]] = []
+    libraries = rel.get("libraries") or {}
+    for lib in sorted(named):
+        info = libraries.get(lib)
+        if not isinstance(info, dict):
+            continue
+        hosts = {a.split("/")[1] for a in info.get("archives") or () if a.startswith("components/") and a.count("/") >= 2}
+        if len(hosts) != 1:
+            continue
+        host = next(iter(hosts))
+        if host in rel["components"] and host not in named:
+            out.append((host, lib))
     return out
 
 
@@ -340,15 +380,19 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
         named, total = _match_release(pack["releases"][key], strs, min_features)
         scores[key] = (named, total)
     best_total = max(t for _, t in scores.values())
-    if best_total == 0:
-        return []
-    versions = {k: pack["releases"][k]["release"] for k in keys}
     stated = _stated_release(cands, family)
+    if best_total == 0 and (stated is None or f"{family}/{stated}" not in scores):
+        return []
+    # no feature of any release in the image (a small Zephyr sample) but a release the image states: nothing is named
+    # from features and the release is not established by the map, but what the stated release implies still holds
+    versions = {k: pack["releases"][k]["release"] for k in keys}
     best = sorted((k for k in keys if scores[k][1] == best_total), key=lambda k: _version_key(versions[k]))
     best_versions = [versions[k] for k in best]
     established: str | None = None
     basis = ""
-    if stated is not None and stated in best_versions:
+    if best_total == 0:
+        pass  # nothing matched: the map agrees with no release
+    elif stated is not None and stated in best_versions:
         established, basis = stated, "app descriptor or version banner agrees with the SDK map"
     elif stated is None and len(best) == 1 and len(keys) > 1:
         # nothing stated: the one release that matches best, and strictly better than every other release
@@ -359,8 +403,9 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     near = [versions[k] for k in keys if scores[k][1] >= RANGE_SHARE * best_total]
     near = sorted(near, key=_version_key)
     rng = near[0] if len(near) == 1 else f"{near[0]}..{near[-1]}"
-    if stated is not None and stated not in best_versions and stated in versions.values():
-        rng = stated  # the image states this release; the map's best match is another one (a recorded conflict)
+    if stated is not None and (best_total == 0 or stated not in best_versions) and stated in versions.values():
+        rng = stated  # the image states this release; the map's best match is another one (a recorded conflict), or
+        # none at all
     # the components named are those of the stated release when the pack has it (the image says which release it
     # is), otherwise those of the best-matching release
     stated_key = f"{family}/{stated}" if stated is not None and f"{family}/{stated}" in scores else None
@@ -383,6 +428,16 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                 todo.append((comp, [], Evidence(method="sdk-map-implied", detail=f"{comp} of {family} "
                                                 f"{established or stated}: {why}", location=loc, quote=quote[:120],
                                                 confidence=conf)))
+        implied = {c for c, _h, _e in todo}
+        for host, lib in _library_hosts(named, pack["releases"][key]):
+            if host in implied:
+                continue
+            implied.add(host)
+            lib_paths = sorted({p for _, v in named[lib] for p in where.get(_ascii(v), [])})
+            todo.append((host, [], Evidence(
+                method="sdk-map-implied", detail=f"{host} of {family} {established or stated}: the image carries "
+                f"{lib}, the prebuilt library {host} links and adapts", location=lib_paths[0] if lib_paths else "",
+                quote=named[lib][0][1][:120], confidence=LIBRARY_HOST_CONFIDENCE)))
     if family == "zephyr" and (established is not None or stated_key is not None):
         for pattern, module in ZEPHYR_DRIVER_MODULES:
             names = sorted(s for s in strs if pattern.match(s))
@@ -391,6 +446,13 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                     method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
                     f"the device name {names[0].decode('ascii')} of a driver built on it", location=(
                         where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
+                    confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+        for pattern, module, what in ZEPHYR_MODULE_CONSTANTS:
+            names = sorted(s for s in strs if pattern.match(s))
+            if names and module in mods and module not in named and module not in {c for c, _h, _e in todo}:
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"{what}", location=(where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
     for comp, hits, ev in todo:
         # an implied component's evidence location may carry an offset (app.bin#0x20, the application descriptor);

@@ -333,6 +333,7 @@ def _implied_pack(tmp_path: Path) -> dict:
         "riscv": [["source-path", "components/riscv/interrupt.c"]],
         "cxx": [["source-path", "components/cxx/cxx_guards.cpp"]],
         "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
+        "esp_security": [["source-path", "components/esp_security/src/init.c"]],
     })
     return smap.load(_pack_file(tmp_path, rel))
 
@@ -386,6 +387,18 @@ def test_common_requirements_are_linked_into_an_application_image(tmp_path):
     assert {"cxx", "esp_common"} <= {c.name for c in found}
 
 
+def test_a_required_component_that_forces_its_own_link_is_in_an_application_image(tmp_path):
+    found = {c.name: c for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")],
+                                                _implied_pack(tmp_path))}
+    assert found["esp_security"].evidence[0].method == "sdk-map-implied"
+    # a release without the component (before 5.4) implies nothing of it
+    older = tmp_path / "older"
+    older.mkdir()
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")],
+                            smap.load(_pack_file(older, _release_doc(older))))
+    assert "esp_security" not in {c.name for c in found}
+
+
 def test_nothing_is_implied_without_the_application_descriptor(tmp_path):
     found = smap.candidates(_image_with_header(0), [_framework("9.9.9")], _implied_pack(tmp_path))
     assert {c.name for c in found} == {"acme_net", "acme_log"}
@@ -396,6 +409,30 @@ def test_implied_component_the_release_lacks_is_not_named(tmp_path):
     pack = smap.load(_pack_file(tmp_path, rel))
     found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)
     assert {c.name for c in found} == {"acme_net", "acme_log"}
+
+
+def _library_pack(tmp_path: Path, archives: list[str]) -> dict:
+    rel = _release_doc(tmp_path)
+    rel["components"] = dict(rel["components"])
+    rel["components"]["acme_radio"] = [["source-path", "components/acme_radio/src/adapter.c"]]
+    rel["libraries"] = {"acme_net": {"archives": archives, "chips": ["esp32"]}}
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def test_a_prebuilt_library_implies_the_component_that_links_it(tmp_path):
+    # acme_net is a binary-only archive under components/acme_radio: the image naming it was linked with acme_radio
+    pack = _library_pack(tmp_path, ["components/acme_radio/lib/esp32/libnet.a", "components/acme_radio/lib/esp32c3/libnet.a"])
+    found = {c.name: c for c in smap.candidates(_idf_image(), [_framework("9.9.9")], pack)}
+    radio = found["acme_radio"]
+    assert radio.version == "9.9.9"
+    assert radio.evidence[0].method == "sdk-map-implied" and "acme_net" in radio.evidence[0].detail
+    assert radio.files == found["acme_net"].files
+
+
+def test_a_library_whose_archives_lie_in_two_components_implies_neither(tmp_path):
+    pack = _library_pack(tmp_path, ["components/acme_radio/lib/libnet.a", "components/acme_log/lib/libnet.a"])
+    names = {c.name for c in smap.candidates(_idf_image(), [_framework("9.9.9")], pack)}
+    assert "acme_radio" not in names
 
 
 def test_conflicting_architectures_imply_none(tmp_path):
@@ -438,6 +475,43 @@ def test_driver_name_of_a_module_the_release_lacks_names_nothing(tmp_path):
                        owns_files=False)
     found = smap.candidates(_zephyr_image("uart_nrfx_uarte"), [zephyr], _zephyr_pack(tmp_path))
     assert "hal_nordic" not in {c.name for c in found}  # this release's west projects hold only hal_acme
+
+
+def _zephyr_modules_pack(tmp_path: Path) -> dict:
+    rel = {"family": "zephyr", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"kernel": [["string", "acme kernel banner one"], ["string", "acme kernel banner two"],
+                                     ["string", "acme kernel banner three"]]},
+           "vendored": {}, "manifest": {}, "modules": {"segger": {"revision": "abc123", "path": "modules/debug/segger"}}}
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def test_a_constant_of_a_modules_own_source_implies_the_module(tmp_path):
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = {c.name: c for c in smap.candidates(_zephyr_image("Terminal", "TTR REGGES"), [zephyr],
+                                                _zephyr_modules_pack(tmp_path))}
+    seg = found["segger"]
+    assert seg.version is None and seg.properties["firmbom:sdk_module_revision"] == "abc123"
+    assert seg.evidence[0].method == "sdk-map-implied" and seg.evidence[0].quote == "TTR REGGES"
+    # the forward ID is text about RTT (a host tool's message), not the module's initialiser
+    found = smap.candidates(_zephyr_image("SEGGER RTT"), [zephyr], _zephyr_modules_pack(tmp_path))
+    assert "segger" not in {c.name for c in found}
+
+
+def test_a_stated_release_with_no_feature_in_the_image_still_implies_but_establishes_nothing(tmp_path):
+    # a small sample: the banner states 9.9.9, no feature of any release is in the image; the module the release's
+    # own constant implies is named, versionless, with the stated release as its range
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    view = StubView({"zephyr.bin": _elf_like("hello", "TTR REGGES")})
+    found = {c.name: c for c in smap.candidates(view, [zephyr], _zephyr_modules_pack(tmp_path))}
+    assert set(found) == {"segger"}
+    assert found["segger"].properties["firmbom:sdk_release_range"] == "9.9.9"
+    assert "firmbom:version_basis" not in found["segger"].properties
+    # nothing stated and nothing matched: nothing at all
+    assert smap.candidates(view, [Candidate(name="zephyr", version=None, type="operating-system",
+                                            group_key="sig:zephyr", owns_files=False)],
+                           _zephyr_modules_pack(tmp_path)) == []
 
 
 def test_nrfx_driver_names_match_the_nordic_pattern():

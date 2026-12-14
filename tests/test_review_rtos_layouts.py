@@ -148,6 +148,17 @@ def test_vendored_upstream_components_never_take_the_idf_release(tmp_path: Path)
     assert "firmbom:host_release" not in hp.properties
 
 
+def test_the_tlsf_allocator_nested_in_the_heap_component_is_its_own_project(tmp_path: Path):
+    # IDF's heap allocator is a submodule (components/heap/tlsf, espressif/tlsf): a compiled source under it names TLSF,
+    # with TLSF's identity, beside the heap component that holds it
+    comps = _idf_image(tmp_path, b"acme_app", [b"//IDF/components/heap/tlsf/tlsf.c",
+                                               b"//IDF/components/heap/heap_caps.c"])
+    by = {c.name: c for c in comps}
+    assert "heap" in by and "tlsf" in by, sorted(by)
+    assert by["tlsf"].version is None and by["tlsf"].supplier != "Espressif Systems"
+    assert by["tlsf"].licenses == ["BSD-3-Clause"]  # the signature's identity, not the IDF's Apache-2.0
+
+
 def test_the_app_descriptor_application_stays_apart_from_a_component_of_its_name(tmp_path: Path):
     comps = _idf_image(tmp_path, b"acme_store", [b"//IDF/components/acme_store/store.c",
                                                  b"//IDF/components/acme_sensor/a.c"])
