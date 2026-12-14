@@ -107,7 +107,10 @@ class UpxPacked(Handler):
         res = unpack_pe(data, limit)
         if not res.checksum_ok:
             raise UpxError("the unpacked data does not match the Adler-32 sum of the PackHeader")
-        return res.data, {"arch": res.arch, "filters": sorted(res.filters), "checksums_verified": True}
+        d = {"arch": res.arch, "filters": sorted(res.filters), "checksums_verified": True}
+        if res.notes:
+            d["not_rebuilt"] = list(res.notes)
+        return res.data, d
 
 
 HANDLERS = [UpxPacked]
