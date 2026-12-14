@@ -52,24 +52,6 @@ rule fb_l108_fprobe {
 }
 
 
-rule fb_l108_freeradius_client {
-  meta:
-    id = "yara:fb_l108_freeradius_client"
-    name = "freeradius-client"
-    license = "BSD-3-Clause"
-    origin = "open-source"
-    cpe = "freeradius:freeradius-client"
-  strings:
-    $s1 = "rc_send_server: no reply from RADIUS server %s:%u, %s" ascii
-    $s2 = "rc_check_reply: received invalid reply digest from RADIUS server" ascii
-    $s3 = "rc_map2id: can't find tty %s in map database" ascii
-    $s4 = "usage: radiusclient [-f config_file] [-p nas_port] [-s | [-a] a1=v1 [a2=v2[...[aN=vN]...]]]" ascii
-    $s5 = "/etc/radiusclient/radiusclient.conf" ascii
-    $s6 = "libfreeradius-client.so.2" ascii
-  condition:
-    3 of them
-}
-
 rule fb_l108_freeswitch {
   meta:
     id = "yara:fb_l108_freeswitch"

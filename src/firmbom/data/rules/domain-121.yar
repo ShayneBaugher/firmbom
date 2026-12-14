@@ -127,9 +127,7 @@ rule fb_l121_sash {
 
 rule fb_l121_tbb {
   meta:
-    name = "tbb"
-    license = "Apache-2.0"
-    origin = "open-source"
+    extends = "onetbb"
     version = "TBB: VERSION\\s+(?P<version>[0-9]+\\.[0-9]+)"
   strings:
     $v  = /TBB: VERSION[\x09 ]{1,4}[0-9]{4}\.[0-9]{1,2}/ ascii
@@ -270,13 +268,15 @@ rule fb_l121_usb_modeswitch {
     name = "usb-modeswitch"
     license = "GPL-2.0-or-later"
     origin = "open-source"
+    version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
   strings:
+    $v  = /[0-9]\.[0-9]{1,2}\.[0-9]{1,2}[\x00\n]{1,8}(Usage: usb_modeswitch| \* usb_modeswitch: handle)/
     $s1 = "usb_modeswitch: handle USB devices with multiple modes" ascii
     $s2 = "Version %s (C) Josua Dietze 2017" ascii
     $s3 = "Usage: usb_modeswitch [<params>] [-c filename]" ascii
     $s4 = "print version information and exit" ascii
   condition:
-    3 of ($s*)
+    3 of ($s*) and #v >= 0  // $v only carries the release constant
 }
 
 

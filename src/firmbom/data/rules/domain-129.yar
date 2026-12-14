@@ -183,7 +183,7 @@ rule fb_l129_igmpproxy {
     name = "igmpproxy"
     license = "GPL-2.0-or-later"
     origin = "open-source"
-    version = "igmpproxy (?P<version>[0-9]+\\.[0-9]+)"
+    version = "igmpproxy (?P<version>[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
   strings:
     $v  = /igmpproxy [0-9]+\.[0-9]+/ ascii
     $s1 = "Route activation request from %s for %s is from myself. Ignoring." ascii
