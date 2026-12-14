@@ -271,10 +271,7 @@ rule fb_l07_shim {
 
 rule fb_l07_swtpm {
   meta:
-    id = "yara:fb_l07_swtpm"
-    name = "swtpm"
-    license = "BSD-3-Clause"
-    origin = "open-source"
+    extends = "swtpm"
   strings:
     $s1 = "TPM emulator with choice of interface." ascii
     $s2 = "TPM emulator version %d.%d.%d, Copyright (c) 2014-2022 IBM Corp. and others" ascii

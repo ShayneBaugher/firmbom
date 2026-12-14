@@ -95,7 +95,7 @@ rule fb_l20_onnxruntime {
     name = "onnxruntime"
     license = "MIT"
     origin = "open-source"
-    cpe = "cpe:2.3:a:microsoft:onnxruntime"
+    cpe = "microsoft:onnxruntime"
     version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\x00+ORT Build Info"
   strings:
     $v  = /[0-9]+\.[0-9]+\.[0-9]+\x00\x00ORT Build Info: build type=Release/
@@ -113,7 +113,7 @@ rule fb_l20_openvino {
     name = "openvino"
     license = "Apache-2.0"
     origin = "open-source"
-    cpe = "cpe:2.3:a:intel:openvino"
+    cpe = "intel:openvino"
     version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)-[0-9]+-[0-9a-f]+-releases/"
   strings:
     $v  = /[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-[0-9a-f]{8,}-releases\/[0-9]+\/[0-9]+\.[0-9]+/
@@ -184,7 +184,7 @@ rule fb_l20_wasmtime {
     name = "wasmtime"
     license = "Apache-2.0 WITH LLVM-exception"
     origin = "open-source"
-    cpe = "cpe:2.3:a:bytecodealliance:wasmtime"
+    cpe = "bytecodealliance:wasmtime"
     version = "version: (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
   strings:
     $v  = /version: [0-9]+\.[0-9]+\.[0-9]+\x0a\x0aThis is a bug in Wasmtime/

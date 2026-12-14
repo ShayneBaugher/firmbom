@@ -167,23 +167,6 @@ rule fb_l15_rtl_433 {
     $v and 1 of ($s*)
 }
 
-rule fb_l15_rtl_sdr {
-  meta:
-    id = "yara:fb_l15_rtl_sdr"
-    name = "rtl-sdr"
-    license = "GPL-2.0-or-later"
-    origin = "open-source"
-  strings:
-    $s1 = "rtl_fm, a simple narrow band FM demodulator for RTL2832 based DVB-T receivers" ascii
-    $s2 = "rtl_fm ... | play -t raw -r 24k -es -b 16 -c 1 -V1 -" ascii
-    $s3 = "Offset tuning mode enabled." ascii
-    $s4 = "Use:\trtl_fm -f freq [-options] [filename]" ascii
-    $s5 = "rtlsdr_set_offset_tuning" ascii
-  condition:
-    2 of them
-}
-
-
 rule fb_l15_ubertooth {
   meta:
     id = "yara:fb_l15_ubertooth"
