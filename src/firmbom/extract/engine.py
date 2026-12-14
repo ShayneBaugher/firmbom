@@ -119,6 +119,8 @@ class Extractor:
         self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
         self._magic_index = self._build_magic_index()
+        # the head read to identify a file covers every handler's magic (UFS2 at 0x1055c, btrfs at 0x10040), capped at 1 MiB
+        self._head_window = max(max(HEAD, 0x10000), min(1 << 20, max((o + len(m) for m, o, _ in self._magic_index), default=0)))
         self.external_tools, self.unavailable_tools = external.discover() if deep_extract else ({}, {})
         self._external_results: dict[tuple, tuple[Any, str | None]] = {}
         self._binwalk_candidates: dict[int, dict] = {}
@@ -166,7 +168,7 @@ class Extractor:
         best_prio = -1
         with open(path, "rb") as f:
             f.seek(offset)
-            head = f.read(min(end - offset, max(HEAD, 0x10000)))
+            head = f.read(min(end - offset, self._head_window))
             for magic, moff, h in self._magic_index:
                 if head[moff:moff + len(magic)] != magic:
                     continue

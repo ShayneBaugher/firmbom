@@ -244,6 +244,75 @@
      "dex": "androidx/media3/ui/"
     }
    ]
+  },
+  {
+   "name": "aom",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "libaom"
+   ],
+   "files": [
+    "org.jitsi.meet_26050004.apk!/lib/x86_64/libjingle_peerconnection_so.so"
+   ],
+   "basis": "audit: WebRTC links libaom statically; libjingle_peerconnection_so.so holds aom_codec_enc_init, aom_codec_enc_config_default and the aomenc option text \"Film grain test vectors\"; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjingle_peerconnection_so\\.so$",
+      "aom_codec_enc_init"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libsrtp",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "org.jitsi.meet_26050004.apk!/lib/x86_64/libjingle_peerconnection_so.so"
+   ],
+   "basis": "audit: WebRTC links libsrtp statically; libjingle_peerconnection_so.so holds \"libsrtp log handler, err=\" and \"crypto kernel\"; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjingle_peerconnection_so\\.so$",
+      "libsrtp log handler"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "google-glog",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "glog"
+   ],
+   "files": [
+    "org.jitsi.meet_26050004.apk!/lib/x86_64/libjsi.so",
+    "org.jitsi.meet_26050004.apk!/lib/x86_64/libreactnative.so"
+   ],
+   "basis": "audit: React Native links glog; libjsi.so and libreactnative.so hold \"Check failed: log && log == log->self()\" (glog logging.cc); no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjsi\\.so$",
+      "Check failed: log && log == log->self"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "concurrent-futures",
+   "group": "androidx.concurrent",
+   "version_detectable": false,
+   "basis": "audit: classes.dex defines androidx/concurrent/futures/* classes (transitive of androidx.core/appcompat); no META-INF file, no version text",
+   "checks": [
+    {
+     "dex": "androidx/concurrent/futures/"
+    }
+   ]
   }
  ]
 }

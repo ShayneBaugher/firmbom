@@ -30,6 +30,9 @@ def detect_packers(view, facts) -> list[Candidate]:
     for node in view.leaf_files():
         if node.fmt not in ("elf", "pe", "mz", "macho") or not node.size or node.size < 512:
             continue
+        # a UPX executable that was unpacked is analysed through its unpacked child, not reported as unexamined
+        if (node.meta.get("format_info") or {}).get("upx", {}).get("unpacked"):
+            continue
         head = view.read(node, HEAD)
         # the packer's marker sits in the first bytes of the stub; "UPX!" alone appears in unrelated text rarely
         # enough that it must also come with an executable header

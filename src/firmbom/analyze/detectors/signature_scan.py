@@ -302,6 +302,8 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
+        found = {h.sig for h in hits}
+        hits.extend(h for h in db.match_namespaces(ef.get("cxx_namespaces") or {}) if h.sig not in found)
     hits += _realname_releases(db, node, hits)
     # a fork that keeps its parent's API and banners (BoringSSL: OPENSSL_*, "OpenSSL 1.1.1") is that fork
     found = {h.sig for h in hits}

@@ -48,3 +48,39 @@ scan.
 - **livecontainer**: `KeychainAccess` and `SemanticVersion` are SwiftPM product frameworks
   (`KeychainAccess_2B8FF55066FFBF8C_PackageProduct.framework`); their `Info.plist` version is the SideStore app's
   `0.6.4-20260714.406+ddf08f58`, so they have no release.
+
+## Independent audit (round 2)
+
+Re-derived without looking at firmbom's output: openvpn, aegis (Android), livecontainer, delta (iOS), and the
+jitsi rows a first scan then pointed at. Sources at the release tags (`libs.versions.toml`, `app/build.gradle`,
+`.gitmodules`, `Podfile.lock`) plus the binary (`META-INF/*.version`, classes *defined* in `classes*.dex`, Mach-O
+symbols and strings, cargo registry paths). Every row below is new; none was removed and no version was changed.
+Checked and left alone: openvpn `lz4` 1.9.4 (submodule 5ff8396 = tag v1.9.4), all 90 cargo rows of livecontainer
+(each registry path is in a Mach-O), OpenSSL 3.3.3 / 3.6.2 banners, aegis `dagger-lint-aar`/`viewbinding`
+(META-INF files), ElleKit (already the `CydiaSubstrate` row: its Info.plist is `libellekit.dylib`).
+Looked for and not found, so not rows: openvpn `fmt` (linked in CMake, but no `fmt::` symbol or message text in any
+`libovpn3.so`), livecontainer `fishhook` (submodule, but no `rebind_symbols`).
+
+- **openvpn**: added `annotation` 1.10.0 (declared in `libs.versions.toml`; 80 `androidx/annotation/*` classes
+  defined, no META-INF file), `collection` (`androidx/collection/ArrayMap`, `ScatterMap`, `LruCache` ... defined),
+  `core-runtime` (17 `androidx/arch/core/*` classes; `META-INF/androidx.arch.core_core-runtime.version` exists but
+  holds a Gradle error text, `task ':arch:core:core-runtime:writeVersionFile' property 'version'`, not a release),
+  `concurrent-futures` (20 classes), `resourceinspection-annotation` (3), `listenablefuture`
+  (`com/google/common/util/concurrent/ListenableFuture`), `annotations` (org.jetbrains: 30 `org/jetbrains/annotations`
+  + 27 `org/intellij/lang/annotations` classes), `jspecify` (4), `error_prone_annotations` (26). All
+  `version_detectable=false`.
+- **aegis**: added `collection`, `core-runtime` (same Gradle-error META-INF file), `concurrent-futures` (13 classes),
+  `kotlinx-collections-immutable` (38 `kotlinx/collections/immutable` classes defined).
+- **livecontainer**: added `AltSign` (301 `$s7AltSign...` symbols in `SideStoreApp.framework/SideStore`, the ALT*
+  classes in `AltStoreCore`) and `litehook` (`.gitmodules`; `__litehook_apply_global_rebind` and 24 more litehook
+  symbols in `LiveContainerShared`). `minimuxer` (SideStore's own Rust crate, 91 mentions) was not added.
+- **delta**: added `GLideN64` (10 strings in the executable, `[GLideN64]: error - unknown ucode!!!`; N64DeltaCore
+  ships `GLideN64.ini`) and `vba-m` (`VBA-M: GameID in ROM is: %@`; GBADeltaCore in `Podfile.lock`).
+- **jitsi**: added `aom` (`aom_codec_enc_init`, `aom_codec_enc_config_default`, "Film grain test vectors" in
+  `libjingle_peerconnection_so.so`), `libsrtp` ("libsrtp log handler, err=", "crypto kernel" in the same file) and
+  `google-glog` (`Check failed: log && log == log->self()` in `libjsi.so` and `libreactnative.so`). A scan reported
+  them; the strings above were then found in the files, so they are real and the first truth had missed them.
+- **jitsi `lz4`** stays out of the truth: the libraries have no `LZ4_` string or symbol, so there is no evidence it is
+  present (a false identity, see README).
+- **aegis**: the four rows added above carry the releases that the app's own AboutLibraries data (`res/M7.json`) states: collection (collection-jvm) 1.4.2, concurrent-futures 1.1.0, core-runtime 2.2.0, kotlinx-collections-immutable 0.3.7.
+- **jitsi**: added `concurrent-futures` (androidx/concurrent/futures classes defined in classes.dex; a scan reported it, the classes are there).

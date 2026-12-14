@@ -382,6 +382,48 @@
      ]
     }
    ]
+  },
+  {
+   "name": "GLideN64",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "glidenhq"
+   ],
+   "files": [
+    "Payload/Delta.app/Delta"
+   ],
+   "basis": "audit: N64DeltaCore ships the GLideN64 video plugin next to Mupen64Plus (Mupen64Plus.bundle/GLideN64.ini, GLideN64.custom.ini); the Delta executable holds 10 GLideN64 strings ([GLideN64]: error - unknown ucode!!!); no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "\\[GLideN64\\]: error"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "vba-m",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "VBA-M",
+    "visualboyadvance-m",
+    "vbam"
+   ],
+   "files": [
+    "Payload/Delta.app/Delta"
+   ],
+   "basis": "audit: GBADeltaCore (Podfile.lock 0.1) embeds VBA-M; the Delta executable holds the string \"VBA-M: GameID in ROM is: %@\" and vba-over; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "VBA-M: GameID in ROM is"
+     ]
+    }
+   ]
   }
  ]
 }

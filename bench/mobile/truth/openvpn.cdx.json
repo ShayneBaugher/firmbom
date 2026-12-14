@@ -149,7 +149,40 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:4:annotation-experimental",
+   "bom-ref": "openvpn:4:annotation",
+   "name": "annotation",
+   "purl": "pkg:maven/androidx.annotation/annotation@1.10.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: libs.versions.toml androidx-annotation = 1.10.0 (implementation); classes.dex defines ~80 androidx/annotation/* classes; no META-INF version file, no version text"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.10.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:5:annotation-experimental",
    "name": "annotation-experimental",
    "purl": "pkg:maven/androidx.annotation/annotation-experimental@1.4.1",
    "properties": [
@@ -178,7 +211,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:5:appcompat",
+   "bom-ref": "openvpn:6:annotations",
+   "name": "annotations",
+   "purl": "pkg:maven/org.jetbrains/annotations",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of kotlin-stdlib; classes.dex defines 30 org/jetbrains/annotations and 27 org/intellij/lang/annotations classes"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:7:appcompat",
    "name": "appcompat",
    "purl": "pkg:maven/androidx.appcompat/appcompat@1.8.0",
    "properties": [
@@ -207,7 +272,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:6:appcompat-resources",
+   "bom-ref": "openvpn:8:appcompat-resources",
    "name": "appcompat-resources",
    "purl": "pkg:maven/androidx.appcompat/appcompat-resources@1.8.0",
    "properties": [
@@ -236,7 +301,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:7:asio",
+   "bom-ref": "openvpn:9:asio",
    "name": "asio",
    "purl": "pkg:generic/asio",
    "properties": [
@@ -268,7 +333,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:8:cardview",
+   "bom-ref": "openvpn:10:cardview",
    "name": "cardview",
    "purl": "pkg:maven/androidx.cardview/cardview@1.0.0",
    "properties": [
@@ -297,7 +362,71 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:9:constraintlayout",
+   "bom-ref": "openvpn:11:collection",
+   "name": "collection",
+   "purl": "pkg:maven/androidx.collection/collection",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of androidx.core; classes.dex defines androidx/collection/* (ArrayMap, ScatterMap, LruCache ...); no META-INF version file"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:12:concurrent-futures",
+   "name": "concurrent-futures",
+   "purl": "pkg:maven/androidx.concurrent/concurrent-futures",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of appcompat/core; classes.dex defines 20 androidx/concurrent/futures/* classes"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:13:constraintlayout",
    "name": "constraintlayout",
    "purl": "pkg:maven/androidx.constraintlayout/constraintlayout@2.2.2",
    "properties": [
@@ -326,7 +455,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:10:coordinatorlayout",
+   "bom-ref": "openvpn:14:coordinatorlayout",
    "name": "coordinatorlayout",
    "purl": "pkg:maven/androidx.coordinatorlayout/coordinatorlayout@1.1.0",
    "properties": [
@@ -355,7 +484,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:11:core",
+   "bom-ref": "openvpn:15:core",
    "name": "core",
    "purl": "pkg:maven/androidx.core/core@1.19.0",
    "properties": [
@@ -384,7 +513,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:12:core-ktx",
+   "bom-ref": "openvpn:16:core-ktx",
    "name": "core-ktx",
    "purl": "pkg:maven/androidx.core/core-ktx@1.19.0",
    "properties": [
@@ -413,7 +542,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:13:core-viewtree",
+   "bom-ref": "openvpn:17:core-runtime",
+   "name": "core-runtime",
+   "purl": "pkg:maven/androidx.arch.core/core-runtime",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of lifecycle; classes.dex defines 17 androidx/arch/core/* classes; META-INF/androidx.arch.core_core-runtime.version exists but its content is a Gradle error text (\"task ':arch:core:core-runtime:writeVersionFile' property 'version'\"), not a release"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:18:core-viewtree",
    "name": "core-viewtree",
    "purl": "pkg:maven/androidx.core/core-viewtree@1.0.0",
    "properties": [
@@ -442,7 +603,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:14:cursoradapter",
+   "bom-ref": "openvpn:19:cursoradapter",
    "name": "cursoradapter",
    "purl": "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0",
    "properties": [
@@ -471,7 +632,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:15:customview",
+   "bom-ref": "openvpn:20:customview",
    "name": "customview",
    "purl": "pkg:maven/androidx.customview/customview@1.2.0",
    "properties": [
@@ -500,7 +661,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:16:customview-poolingcontainer",
+   "bom-ref": "openvpn:21:customview-poolingcontainer",
    "name": "customview-poolingcontainer",
    "purl": "pkg:maven/androidx.customview/customview-poolingcontainer@1.0.0",
    "properties": [
@@ -529,7 +690,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:17:drawerlayout",
+   "bom-ref": "openvpn:22:drawerlayout",
    "name": "drawerlayout",
    "purl": "pkg:maven/androidx.drawerlayout/drawerlayout@1.1.1",
    "properties": [
@@ -558,7 +719,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:18:dynamicanimation",
+   "bom-ref": "openvpn:23:dynamicanimation",
    "name": "dynamicanimation",
    "purl": "pkg:maven/androidx.dynamicanimation/dynamicanimation@1.1.0",
    "properties": [
@@ -587,7 +748,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:19:emoji2",
+   "bom-ref": "openvpn:24:emoji2",
    "name": "emoji2",
    "purl": "pkg:maven/androidx.emoji2/emoji2@1.3.0",
    "properties": [
@@ -616,7 +777,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:20:emoji2-views-helper",
+   "bom-ref": "openvpn:25:emoji2-views-helper",
    "name": "emoji2-views-helper",
    "purl": "pkg:maven/androidx.emoji2/emoji2-views-helper@1.3.0",
    "properties": [
@@ -645,7 +806,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:21:fragment",
+   "bom-ref": "openvpn:26:error_prone_annotations",
+   "name": "error_prone_annotations",
+   "purl": "pkg:maven/com.google.errorprone/error_prone_annotations",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of tink / material; classes.dex defines 26 com/google/errorprone/annotations classes"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:27:fragment",
    "name": "fragment",
    "purl": "pkg:maven/androidx.fragment/fragment@1.9.0",
    "properties": [
@@ -674,7 +867,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:22:fragment-ktx",
+   "bom-ref": "openvpn:28:fragment-ktx",
    "name": "fragment-ktx",
    "purl": "pkg:maven/androidx.fragment/fragment-ktx@1.9.0",
    "properties": [
@@ -703,7 +896,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:23:graphics-shapes",
+   "bom-ref": "openvpn:29:graphics-shapes",
    "name": "graphics-shapes",
    "purl": "pkg:maven/androidx.graphics/graphics-shapes@1.0.1",
    "properties": [
@@ -732,7 +925,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:24:gson",
+   "bom-ref": "openvpn:30:gson",
    "name": "gson",
    "purl": "pkg:maven/com.google.code.gson/gson",
    "properties": [
@@ -764,7 +957,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:25:interpolator",
+   "bom-ref": "openvpn:31:interpolator",
    "name": "interpolator",
    "purl": "pkg:maven/androidx.interpolator/interpolator@1.0.0",
    "properties": [
@@ -793,7 +986,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:26:kotlin-stdlib",
+   "bom-ref": "openvpn:32:jspecify",
+   "name": "jspecify",
+   "purl": "pkg:maven/org.jspecify/jspecify",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of androidx.annotation; classes.dex defines 4 org/jspecify/annotations classes"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:33:kotlin-stdlib",
    "name": "kotlin-stdlib",
    "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.4.10",
    "properties": [
@@ -826,7 +1051,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:27:kotlinx-coroutines-android",
+   "bom-ref": "openvpn:34:kotlinx-coroutines-android",
    "name": "kotlinx-coroutines-android",
    "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-android@1.9.0",
    "properties": [
@@ -855,7 +1080,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:28:kotlinx-coroutines-core",
+   "bom-ref": "openvpn:35:kotlinx-coroutines-core",
    "name": "kotlinx-coroutines-core",
    "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.9.0",
    "properties": [
@@ -884,7 +1109,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:29:kotlinx-serialization-core",
+   "bom-ref": "openvpn:36:kotlinx-serialization-core",
    "name": "kotlinx-serialization-core",
    "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-serialization-core",
    "properties": [
@@ -916,7 +1141,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:30:libc++",
+   "bom-ref": "openvpn:37:libc++",
    "name": "libc++",
    "purl": "pkg:generic/libc++",
    "properties": [
@@ -952,7 +1177,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:31:lifecycle-livedata",
+   "bom-ref": "openvpn:38:lifecycle-livedata",
    "name": "lifecycle-livedata",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.11.0",
    "properties": [
@@ -981,7 +1206,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:32:lifecycle-livedata-core",
+   "bom-ref": "openvpn:39:lifecycle-livedata-core",
    "name": "lifecycle-livedata-core",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.11.0",
    "properties": [
@@ -1010,7 +1235,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:33:lifecycle-livedata-core-ktx",
+   "bom-ref": "openvpn:40:lifecycle-livedata-core-ktx",
    "name": "lifecycle-livedata-core-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.11.0",
    "properties": [
@@ -1039,7 +1264,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:34:lifecycle-process",
+   "bom-ref": "openvpn:41:lifecycle-process",
    "name": "lifecycle-process",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-process@2.11.0",
    "properties": [
@@ -1068,7 +1293,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:35:lifecycle-runtime",
+   "bom-ref": "openvpn:42:lifecycle-runtime",
    "name": "lifecycle-runtime",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.11.0",
    "properties": [
@@ -1097,7 +1322,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:36:lifecycle-runtime-ktx",
+   "bom-ref": "openvpn:43:lifecycle-runtime-ktx",
    "name": "lifecycle-runtime-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.11.0",
    "properties": [
@@ -1126,7 +1351,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:37:lifecycle-viewmodel",
+   "bom-ref": "openvpn:44:lifecycle-viewmodel",
    "name": "lifecycle-viewmodel",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.11.0",
    "properties": [
@@ -1155,7 +1380,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:38:lifecycle-viewmodel-ktx",
+   "bom-ref": "openvpn:45:lifecycle-viewmodel-ktx",
    "name": "lifecycle-viewmodel-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.11.0",
    "properties": [
@@ -1184,7 +1409,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:39:lifecycle-viewmodel-savedstate",
+   "bom-ref": "openvpn:46:lifecycle-viewmodel-savedstate",
    "name": "lifecycle-viewmodel-savedstate",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.11.0",
    "properties": [
@@ -1213,7 +1438,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:40:loader",
+   "bom-ref": "openvpn:47:listenablefuture",
+   "name": "listenablefuture",
+   "purl": "pkg:maven/com.google.guava/listenablefuture",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: classes.dex defines com/google/common/util/concurrent/ListenableFuture (the guava listenablefuture stub artifact, pulled by concurrent-futures)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:48:loader",
    "name": "loader",
    "purl": "pkg:maven/androidx.loader/loader@1.0.0",
    "properties": [
@@ -1242,7 +1499,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:41:lz4",
+   "bom-ref": "openvpn:49:lz4",
    "name": "lz4",
    "purl": "pkg:generic/lz4@1.9.4",
    "properties": [
@@ -1275,7 +1532,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:42:lzo",
+   "bom-ref": "openvpn:50:lzo",
    "name": "lzo",
    "purl": "pkg:generic/lzo",
    "properties": [
@@ -1307,7 +1564,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:43:material",
+   "bom-ref": "openvpn:51:material",
    "name": "material",
    "purl": "pkg:maven/com.google.android.material/material@1.14.0",
    "properties": [
@@ -1336,7 +1593,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:44:navigationevent",
+   "bom-ref": "openvpn:52:navigationevent",
    "name": "navigationevent",
    "purl": "pkg:maven/androidx.navigationevent/navigationevent@1.0.0",
    "properties": [
@@ -1365,7 +1622,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:45:okhttp",
+   "bom-ref": "openvpn:53:okhttp",
    "name": "okhttp",
    "purl": "pkg:maven/com.squareup.okhttp3/okhttp@5.5.0",
    "properties": [
@@ -1394,7 +1651,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:46:okio",
+   "bom-ref": "openvpn:54:okio",
    "name": "okio",
    "purl": "pkg:maven/com.squareup.okio/okio",
    "properties": [
@@ -1426,7 +1683,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:47:openssl",
+   "bom-ref": "openvpn:55:openssl",
    "name": "openssl",
    "purl": "pkg:generic/openssl@4.1.0",
    "properties": [
@@ -1459,7 +1716,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:48:openvpn",
+   "bom-ref": "openvpn:56:openvpn",
    "name": "openvpn",
    "purl": "pkg:generic/openvpn",
    "properties": [
@@ -1495,7 +1752,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:49:openvpn3",
+   "bom-ref": "openvpn:57:openvpn3",
    "name": "openvpn3",
    "purl": "pkg:generic/openvpn3",
    "properties": [
@@ -1531,7 +1788,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:50:preference",
+   "bom-ref": "openvpn:58:preference",
    "name": "preference",
    "purl": "pkg:maven/androidx.preference/preference@1.2.1",
    "properties": [
@@ -1560,7 +1817,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:51:preference-ktx",
+   "bom-ref": "openvpn:59:preference-ktx",
    "name": "preference-ktx",
    "purl": "pkg:maven/androidx.preference/preference-ktx@1.2.1",
    "properties": [
@@ -1589,7 +1846,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:52:profileinstaller",
+   "bom-ref": "openvpn:60:profileinstaller",
    "name": "profileinstaller",
    "purl": "pkg:maven/androidx.profileinstaller/profileinstaller@1.4.0",
    "properties": [
@@ -1618,7 +1875,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:53:recyclerview",
+   "bom-ref": "openvpn:61:recyclerview",
    "name": "recyclerview",
    "purl": "pkg:maven/androidx.recyclerview/recyclerview@1.4.0",
    "properties": [
@@ -1647,7 +1904,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:54:runtime-annotation",
+   "bom-ref": "openvpn:62:resourceinspection-annotation",
+   "name": "resourceinspection-annotation",
+   "purl": "pkg:maven/androidx.resourceinspection/resourceinspection-annotation",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "de.blinkt.openvpn_225.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: transitive of appcompat/core; classes.dex defines 3 androidx/resourceinspection/annotation classes"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "openvpn:63:runtime-annotation",
    "name": "runtime-annotation",
    "purl": "pkg:maven/androidx.compose.runtime/runtime-annotation@1.9.0",
    "properties": [
@@ -1676,7 +1965,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:55:savedstate",
+   "bom-ref": "openvpn:64:savedstate",
    "name": "savedstate",
    "purl": "pkg:maven/androidx.savedstate/savedstate@1.4.0",
    "properties": [
@@ -1705,7 +1994,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:56:savedstate-ktx",
+   "bom-ref": "openvpn:65:savedstate-ktx",
    "name": "savedstate-ktx",
    "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.4.0",
    "properties": [
@@ -1734,7 +2023,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:57:security-crypto",
+   "bom-ref": "openvpn:66:security-crypto",
    "name": "security-crypto",
    "purl": "pkg:maven/androidx.security/security-crypto@1.1.0",
    "properties": [
@@ -1763,7 +2052,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:58:slidingpanelayout",
+   "bom-ref": "openvpn:67:slidingpanelayout",
    "name": "slidingpanelayout",
    "purl": "pkg:maven/androidx.slidingpanelayout/slidingpanelayout@1.2.0",
    "properties": [
@@ -1792,7 +2081,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:59:spongycastle",
+   "bom-ref": "openvpn:68:spongycastle",
    "name": "spongycastle",
    "purl": "pkg:maven/com.madgag.spongycastle/spongycastle",
    "properties": [
@@ -1828,7 +2117,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:60:startup-runtime",
+   "bom-ref": "openvpn:69:startup-runtime",
    "name": "startup-runtime",
    "purl": "pkg:maven/androidx.startup/startup-runtime@1.2.0",
    "properties": [
@@ -1857,7 +2146,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:61:tink",
+   "bom-ref": "openvpn:70:tink",
    "name": "tink",
    "purl": "pkg:maven/com.google.crypto.tink/tink",
    "properties": [
@@ -1889,7 +2178,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:62:tracing",
+   "bom-ref": "openvpn:71:tracing",
    "name": "tracing",
    "purl": "pkg:maven/androidx.tracing/tracing@2.0.0",
    "properties": [
@@ -1918,7 +2207,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:63:transition",
+   "bom-ref": "openvpn:72:transition",
    "name": "transition",
    "purl": "pkg:maven/androidx.transition/transition@1.5.0",
    "properties": [
@@ -1947,7 +2236,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:64:vectordrawable",
+   "bom-ref": "openvpn:73:vectordrawable",
    "name": "vectordrawable",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0",
    "properties": [
@@ -1976,7 +2265,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:65:vectordrawable-animated",
+   "bom-ref": "openvpn:74:vectordrawable-animated",
    "name": "vectordrawable-animated",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0",
    "properties": [
@@ -2005,7 +2294,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:66:versionedparcelable",
+   "bom-ref": "openvpn:75:versionedparcelable",
    "name": "versionedparcelable",
    "purl": "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1",
    "properties": [
@@ -2034,7 +2323,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:67:viewpager",
+   "bom-ref": "openvpn:76:viewpager",
    "name": "viewpager",
    "purl": "pkg:maven/androidx.viewpager/viewpager@1.0.0",
    "properties": [
@@ -2063,7 +2352,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:68:viewpager2",
+   "bom-ref": "openvpn:77:viewpager2",
    "name": "viewpager2",
    "purl": "pkg:maven/androidx.viewpager2/viewpager2@1.1.0",
    "properties": [
@@ -2092,7 +2381,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "openvpn:69:window",
+   "bom-ref": "openvpn:78:window",
    "name": "window",
    "purl": "pkg:maven/androidx.window/window@1.0.0",
    "properties": [

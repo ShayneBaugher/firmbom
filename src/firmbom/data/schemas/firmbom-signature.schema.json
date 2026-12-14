@@ -33,6 +33,8 @@
         "marker_patterns": {"$ref": "#/$defs/regexList", "description": "patterns too plain to stand alone; they count only in a file that holds markers_min markers"},
         "exports": {"$ref": "#/$defs/stringList", "description": "defined symbol names; at least exports_min of them identify the project"},
         "exports_min": {"type": "integer", "minimum": 1, "description": "exports needed (default 3)"},
+        "namespaces": {"$ref": "#/$defs/stringList", "description": "leading C++ namespaces the project's code defines (\"asio\", \"openvpn::ClientAPI\"), counted over global and weak definitions; finds header-only libraries"},
+        "namespaces_min": {"type": "integer", "minimum": 2, "description": "defined symbols in those namespaces needed (default 10)"},
         "export_pattern": {"$ref": "#/$defs/regex", "description": "regex fully matching defined symbol names; exports_min distinct matches identify the project; optional 'version' group"},
         "near_patterns": {"$ref": "#/$defs/regexList", "description": "patterns over an anchor's string and up to near_window strings either side, joined by newlines"},
         "near_window": {"type": "integer", "minimum": 1, "description": "strings either side of an anchor a near pattern spans (default 2)"},
