@@ -1,0 +1,3417 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3f5cc244-1e75-55f3-a62b-1eef283ca9da",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "linksys-mx4200:image",
+      "name": "Linksys Velop MX4200 v1 mesh router (Qualcomm IPQ807x, device tree AP-OAK03; 32-bit ARM Cortex-A7 userland, QSDK/OpenWrt), firmware 1.0.13.216903",
+      "version": "1.0.13.216903",
+      "supplier": {
+        "name": "Linksys"
+      },
+      "description": "FW_MX4200_1.0.13.216903_prod.img = FIT image ('ARM OpenWrt FIT', kernel@1 'ARM OpenWrt Linux-4.4.60', gzip at 0xe4 -> kernel.bin; device trees) followed by UBI at 0x600000 with one static volume 'squashfs' (squashfs 4.0 xz, 4269 files, 785 symlinks). No package database. Paths are relative to the squashfs root; kernel.bin is the gzip kernel of the FIT."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "linksys-mx4200:0:linksys-mx4200-firmware",
+      "name": "linksys-mx4200-firmware",
+      "supplier": {
+        "name": "Linksys"
+      },
+      "version": "1.0.13.216903",
+      "purl": "pkg:generic/linksys-mx4200-firmware@1.0.13.216903",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/jnap,lib/libjnap_core.so,lib/libjnap_router.so,lib/libjnap_wirelessap.so,lib/libsyscfg.so.1.0.0,sbin/syscfg,lib/libsysevent.so.1.0.0,sbin/syseventd,lib/libutctx.so,lib/libutapi.so.1.0.0,sbin/utcmd,lib/libsrvmgr.so.1.0.0,usr/sbin/devicedb,lib/libdevicedb.so.1.0.0,usr/sbin/smartmode,lib/libsmartmode.so.1.0.0,usr/sbin/guest-access,usr/sbin/fwupd,usr/sbin/omsgd,lib/libomsg.so.1.0.2,usr/sbin/ipv4_firewall,usr/sbin/ipv6_firewall,usr/sbin/lsc_server,usr/sbin/ddd_wifi_agent,lib/libhdk.so,sbin/devidentd,usr/bin/guardian"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/version '1.0.13.216903'; etc/buildrev '216903'; etc/builddate '2026-05-14 07:15'; etc/builddetails 'changelist 216903 ... product chiron'; etc/system_defaults '@model_name=MX4200'; file name FW_MX4200_1.0.13.216903_prod.img; Linksys JNAP/syscfg/sysevent/utctx binaries"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linksys-velop,mx4200,linksys-firmware"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "linksys-mx4200:1:linux",
+      "name": "linux",
+      "version": "4.4.60",
+      "purl": "pkg:generic/linux@4.4.60",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "kernel.bin,lib/modules/4.4.60"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 4.4.60 (root@ip-10-0-0-144) (gcc version 5.2.0 (OpenWrt GCC 5.2.0 998fe11+r49254) ) #1 SMP Wed May 13 23:16:48 PDT 2026' in the gzip kernel of the FIT image (kernel@1 data at 0xe4); FIT description 'ARM OpenWrt Linux-4.4.60'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:2:openwrt",
+      "name": "openwrt",
+      "purl": "pkg:generic/openwrt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "kernel.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: FIT description 'ARM OpenWrt FIT (Flattened Image Tree)', toolchain 'OpenWrt GCC 5.2.0 998fe11+r49254', staging path '.../qsdk/staging_dir/toolchain-arm_cortex-a7_gcc-5.2.0_uClibc-1.0.14_eabi' (usr/bin/lldpd); Qualcomm QSDK build of OpenWrt, no release stated, no opkg database"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "qsdk,lede"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:3:busybox",
+      "name": "busybox",
+      "version": "1.25.1",
+      "purl": "pkg:generic/busybox@1.25.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.25.1 (2026-05-13 23:19:07 PDT)' and 'udhcp 1.25.1' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:4:uclibc-ng",
+      "name": "uclibc-ng",
+      "version": "1.0.14",
+      "purl": "pkg:generic/uclibc-ng@1.0.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libuClibc-1.0.14.so,lib/ld-uClibc-1.0.14.so,lib/libpthread-1.0.14.so,lib/libm-1.0.14.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file names lib/libuClibc-1.0.14.so, ld-uClibc-1.0.14.so; 'NPTL 1.0.14' in lib/libuClibc-1.0.14.so; 'uClibc-1.0.14' toolchain path in lib/libstdc++.so.6.0.21"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uclibc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:5:gcc",
+      "name": "gcc",
+      "version": "5.2.0",
+      "purl": "pkg:generic/gcc@5.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgcc_s.so.1,lib/libstdc++.so.6.0.21"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (OpenWrt GCC 5.2.0 998fe11+r49254) 5.2.0' comments; 'toolchain-arm_cortex-a7_gcc-5.2.0' in lib/libstdc++.so.6.0.21 (libstdc++.so.6.0.21 is the gcc 5 runtime)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgcc,libstdc++"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:6:openssl",
+      "name": "openssl",
+      "version": "1.0.2g",
+      "purl": "pkg:generic/openssl@1.0.2g",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcrypto.so.1.0.0,lib/libssl.so.1.0.0,bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.0.2g  1 Mar 2016' in lib/libcrypto.so.1.0.0, lib/libssl.so.1.0.0, bin/openssl (also quoted in usr/sbin/hostapd, wpa_supplicant, stunnel)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:7:openssl",
+      "name": "openssl",
+      "version": "1.0.2a",
+      "purl": "pkg:generic/openssl@1.0.2a",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/tsmb-server,bin/tsmb-passwd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.0.2a 19 Mar 2015' statically linked into the Tuxera SMB server bin/tsmb-server and bin/tsmb-passwd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:8:curl",
+      "name": "curl",
+      "version": "7.42.1",
+      "purl": "pkg:generic/curl@7.42.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/curl,lib/libcurl.so.5.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'curl 7.42.1 (' and 'curl/7.42.1' in bin/curl; 'libcurl/7.42.1' in lib/libcurl.so.5.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:9:curl",
+      "name": "curl",
+      "version": "7.57.0",
+      "purl": "pkg:generic/curl@7.57.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ookla/ookla_client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcurl/7.57.0' statically linked in bin/ookla/ookla_client (Ookla speedtest nano client)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:10:mbedtls",
+      "name": "mbedtls",
+      "version": "2.16.0",
+      "purl": "pkg:generic/mbedtls@2.16.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ookla/ookla_client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'mbed TLS 2.16.0' statically linked in bin/ookla/ookla_client"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed-tls,polarssl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:11:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.78",
+      "purl": "pkg:generic/dnsmasq@2.78",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dnsmasq-2.78' in sbin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:12:ebtables",
+      "name": "ebtables",
+      "version": "2.0.9",
+      "purl": "pkg:generic/ebtables@2.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ebtables,usr/sbin/ebtables-restore,usr/lib/libebtc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ebtables v2.0.9-1 (June 2009)' in usr/lib/libebtc.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.9-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:13:ethtool",
+      "name": "ethtool",
+      "version": "2.6.38",
+      "purl": "pkg:generic/ethtool@2.6.38",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ethtool version 2.6.38' in sbin/ethtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:14:expat",
+      "name": "expat",
+      "version": "2.0.1",
+      "purl": "pkg:generic/expat@2.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libexpat.so.1.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.0.1' in lib/libexpat.so.1.5.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:15:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.42.12",
+      "purl": "pkg:generic/e2fsprogs@1.42.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libext2fs.so.2.4,lib/libe2p.so.2.3,lib/libcom_err.so.2.1,sbin/mke2fs,sbin/resize2fs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' EXT2FS Library version 1.42.12' in lib/libext2fs.so.2.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libext2fs,libcom_err"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:16:util-linux",
+      "name": "util-linux",
+      "version": "2.33",
+      "purl": "pkg:generic/util-linux@2.33",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/blkid,lib/libblkid.so.1.1.0,lib/libuuid.so.1.2,bin/uuidgen"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'util-linux 2.33' in sbin/blkid"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libuuid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:17:libevent",
+      "name": "libevent",
+      "version": "2.0.21",
+      "purl": "pkg:generic/libevent@2.0.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libevent-2.0.so.5.1.9,lib/libevent_core-2.0.so.5.1.9,lib/libevent_extra-2.0.so.5.1.9,lib/libevent_pthreads-2.0.so.5.1.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.0.21-stable' in lib/libevent-2.0.so.5.1.9 and lib/libevent_core-2.0.so.5.1.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.21-stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:18:libpcap",
+      "name": "libpcap",
+      "version": "1.1.1",
+      "purl": "pkg:generic/libpcap@1.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpcap.so.1.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpcap version 1.1.1' in lib/libpcap.so.1.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:19:libupnp",
+      "name": "libupnp",
+      "version": "1.6.19",
+      "purl": "pkg:generic/libupnp@1.6.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libupnp.so.6.3.3,lib/libixml.so.2.0.8,lib/libthreadutil.so.6.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Portable SDK for UPnP devices/1.6.19' in lib/libupnp.so.6.3.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pupnp,portable-sdk-for-upnp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:20:libxml2",
+      "name": "libxml2",
+      "version": "2.9.2",
+      "purl": "pkg:generic/libxml2@2.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libxml2.so.2.9.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file name lib/libxml2.so.2.9.2; 'libxml2-2.9.2' in lib/libxml2.a"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:21:lighttpd",
+      "name": "lighttpd",
+      "version": "1.4.39",
+      "purl": "pkg:generic/lighttpd@1.4.39",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/lighttpd,lib/mod_cgi.so,lib/mod_fastcgi.so,lib/mod_dirlisting.so,lib/mod_proxy.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'lighttpd/1.4.39' in usr/sbin/lighttpd and lib/mod_cgi.so, mod_fastcgi.so, mod_dirlisting.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:22:lua",
+      "name": "lua",
+      "version": "5.1.4",
+      "purl": "pkg:generic/lua@5.1.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/lua,lib/liblua.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lua 5.1.4  Copyright (C) 1994-...' in usr/bin/lua; 'Lua 5.1.4' in lib/liblua.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:23:ncurses",
+      "name": "ncurses",
+      "version": "5.6",
+      "purl": "pkg:generic/ncurses@5.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libncurses.so.5.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 5.6.20061217' in lib/libncurses.so.5.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.6.20061217"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:24:pcre",
+      "name": "pcre",
+      "version": "7.8",
+      "purl": "pkg:generic/pcre@7.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpcre.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'7.8 2008-09-05' in lib/libpcre.so.0.0.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:25:samba",
+      "name": "samba",
+      "version": "3.0.28a",
+      "purl": "pkg:generic/samba@3.0.28a",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libbigballofmud.so,sbin/nmbd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source path '/build/root/chiron/output/production/samba/build/samba-3.0.28a/source/lib/pidfile.c' and '3.0.28a' in lib/libbigballofmud.so; nmbd links libbigballofmud ('samba_version_string')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbigballofmud,nmbd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:26:sqlite",
+      "name": "sqlite",
+      "version": "3.6.23.1",
+      "purl": "pkg:generic/sqlite@3.6.23.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libsqlite3.so.0.8.6,bin/sqlite3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.6.23.1' and source id '2010-03-26 22:28:06 b078b588d617e07886ad156e9f54ade6d823568e' in lib/libsqlite3.so.0.8.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsqlite3,sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:27:sqlite",
+      "name": "sqlite",
+      "version": "3.30.1",
+      "purl": "pkg:generic/sqlite@3.30.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/WiFiRouter"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source id '2019-10-10 20:19:45 18db032d058f1436ce3dea84081f4ee5a0f2259ad97301d43c426bc7f3df1b0b' statically linked in usr/bin/WiFiRouter (the 3.30.1 release id); no version number string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:28:zlib",
+      "name": "zlib",
+      "version": "1.2.3",
+      "purl": "pkg:generic/zlib@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libz.so.1.2.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'deflate 1.2.3 Copyright 1995-2005 Jean-loup Gailly' and 'inflate 1.2.3 Copyright 1995-2005 Mark Adler' in lib/libz.so.1.2.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:29:glib",
+      "name": "glib",
+      "version": "2.34.1",
+      "purl": "pkg:generic/glib@2.34.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libglib-2.0.so.0.3400.1,lib/libgio-2.0.so.0.3400.1,lib/libgobject-2.0.so.0.3400.1,lib/libgmodule-2.0.so.0.3400.1,lib/libgthread-2.0.so.0.3400.1,bin/gdbus"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libglib-2.0.so.0.3400.1 etc. (GLib 2.34.1 naming); no version string in the code"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2,libglib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:30:gettext",
+      "name": "gettext",
+      "version": "0.16.1",
+      "purl": "pkg:generic/gettext@0.16.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgettextlib-0.16.1.so,lib/libgettextsrc-0.16.1.so,lib/libgettextpo.so.0.3.0,lib/libintl.so.8.0.1,bin/msgfmt,bin/xgettext"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file names lib/libgettextlib-0.16.1.so, libgettextsrc-0.16.1.so; NEEDED 'libgettextsrc-0.16.1.so' in bin/msg*"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gettext-tools,libintl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:31:libiconv",
+      "name": "libiconv",
+      "purl": "pkg:generic/libiconv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiconv.so.2.0.4,lib/libcharset.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libiconv.so.2.0.4, lib/libcharset.so.1.0.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:32:libffi",
+      "name": "libffi",
+      "purl": "pkg:generic/libffi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libffi.so.6.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libffi.so.6.0.0 (soname libffi.so.6, needed by GLib); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:33:acl",
+      "name": "acl",
+      "purl": "pkg:generic/acl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libacl.so.1.1.0,bin/getfacl,bin/setfacl,bin/chacl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libacl.so.1.1.0 with symbol versions ACL_1.0..ACL_1.2; bin/getfacl, setfacl, chacl; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libacl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:34:attr",
+      "name": "attr",
+      "purl": "pkg:generic/attr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libattr.so.1.1.0,bin/attr,bin/getfattr,bin/setfattr"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libattr.so.1.1.0 with ATTR_1.0..ATTR_1.2; bin/attr, getfattr, setfattr; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libattr"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:35:parted",
+      "name": "parted",
+      "version": "1.8.7",
+      "purl": "pkg:generic/parted@1.8.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/parted,sbin/partprobe,lib/libparted-1.8.so.7.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Parted 1.8.7' in sbin/parted; lib/libparted-1.8.so.7.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libparted"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:36:libnet",
+      "name": "libnet",
+      "version": "1.2-rc3",
+      "purl": "pkg:generic/libnet@1.2-rc3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnet.so.9.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libnet version 1.2-rc3' in lib/libnet.so.9.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:37:quagga",
+      "name": "quagga",
+      "version": "0.99.16",
+      "purl": "pkg:generic/quagga@0.99.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libzebra.so.0.0.0,usr/sbin/zebra,usr/sbin/ripd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'version 0.99.16' in lib/libzebra.so.0.0.0; usr/sbin/zebra and ripd link libzebra"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "zebra,libzebra"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:38:vsftpd",
+      "name": "vsftpd",
+      "version": "2.0.7",
+      "purl": "pkg:generic/vsftpd@2.0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/sbin/vsftpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'vsFTPd 2.0.7' in usr/local/sbin/vsftpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:39:stunnel",
+      "name": "stunnel",
+      "version": "5.33",
+      "purl": "pkg:generic/stunnel@5.33",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/stunnel"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'stunnel 5.33' and 'stunnel/5.33' in usr/sbin/stunnel"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:40:ppp",
+      "name": "ppp",
+      "version": "2.4.4",
+      "purl": "pkg:generic/ppp@2.4.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pppd,lib/pppd/2.4.4/pptp.so,lib/pppd/2.4.4/rp-pppoe.so,lib/pppd/2.4.4/pppol2tp.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pppd/2.4.4' in usr/sbin/pppd; plugin dir lib/pppd/2.4.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:41:pptp-client",
+      "name": "pptp-client",
+      "version": "1.7.2",
+      "purl": "pkg:generic/pptp-client@1.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pptp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pptp version 1.7.2' in usr/sbin/pptp"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pptp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:42:hostapd",
+      "name": "hostapd",
+      "version": "2.10-devel",
+      "purl": "pkg:generic/hostapd@2.10-devel",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/hostapd,usr/sbin/hostapd_cli,usr/sbin/wpa_supplicant,usr/sbin/wpa_cli"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wpa_supplicant v2.10-devel' in usr/sbin/wpa_supplicant; 'hostapd_cli v2.10-devel' in usr/sbin/hostapd_cli, 'wpa_cli v2.10-devel'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wpa_supplicant,wpa-supplicant"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:43:tree",
+      "name": "tree",
+      "version": "1.7.0",
+      "purl": "pkg:generic/tree@1.7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tree"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'tree v1.7.0' in usr/bin/tree"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:44:dosfstools",
+      "name": "dosfstools",
+      "version": "2.11",
+      "purl": "pkg:generic/dosfstools@2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/dosfsck,sbin/mkdosfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dosfsck 2.11' in sbin/dosfsck"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:45:mtd-utils",
+      "name": "mtd-utils",
+      "version": "2.1.0",
+      "purl": "pkg:generic/mtd-utils@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/flash_erase,usr/sbin/flashcp,usr/sbin/nandwrite,usr/sbin/mtd_debug,usr/sbin/ubiattach,usr/sbin/ubiformat,usr/sbin/mkfs.jffs2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'version 2.1.0' in usr/sbin/flash_erase (mtd-utils version banner); per-tool versions 'ubiformat version 1.5', 'ubiattach version 1.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:46:luafilesystem",
+      "name": "luafilesystem",
+      "version": "1.5.0",
+      "purl": "pkg:generic/luafilesystem@1.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/lib/lua/5.1/lfs.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LuaFileSystem 1.5.0' in usr/local/lib/lua/5.1/lfs.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lfs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:47:luaexpat",
+      "name": "luaexpat",
+      "version": "1.2.0",
+      "purl": "pkg:generic/luaexpat@1.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/lib/lua/5.1/lxp.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LuaExpat 1.2.0' and 'luaexpat-1.2.0' in usr/local/lib/lua/5.1/lxp.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lxp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:48:luasocket",
+      "name": "luasocket",
+      "version": "2.0.2",
+      "purl": "pkg:generic/luasocket@2.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/lib/lua/5.1/socket/core.so,usr/local/lib/lua/5.1/mime/core.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LuaSocket 2.0.2' in usr/local/lib/lua/5.1/socket/core.so; 'MIME 1.0.2' in mime/core.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:49:luasec",
+      "name": "luasec",
+      "purl": "pkg:generic/luasec",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/lib/lua/5.1/ssl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/local/lib/lua/5.1/ssl.so (LuaSec binding, links libssl); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:50:lsqlite3",
+      "name": "lsqlite3",
+      "purl": "pkg:generic/lsqlite3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/lib/lua/5.1/lsqlite3.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/local/lib/lua/5.1/lsqlite3.so; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:51:mosquitto",
+      "name": "mosquitto",
+      "version": "1.6.2",
+      "purl": "pkg:generic/mosquitto@1.6.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mosquitto,lib/libmosquitto.so.1,lib/libmosquittopp.so.1,usr/sbin/mosquitto_pub,usr/sbin/mosquitto_sub"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.6.2' at 0x49430 of usr/sbin/mosquitto (version string beside the 'mosquitto' banner and database messages); libmosquitto symbol versions up to MOSQ_1.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmosquitto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:52:iw",
+      "name": "iw",
+      "version": "5.0.1",
+      "purl": "pkg:generic/iw@5.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/iw"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'iw version %s' with '5.0.1' at 0x2f3b4 in usr/sbin/iw"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:53:wireless-tools",
+      "name": "wireless-tools",
+      "version": "29",
+      "purl": "pkg:generic/wireless-tools@29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiw.so.29,usr/sbin/iwconfig,usr/sbin/iwlist,usr/sbin/iwpriv,usr/sbin/iwevent"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/libiw.so.29 ('Wireless-Tools version %d'), iwconfig/iwlist/iwpriv; the library major 29 is the wireless_tools release"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wireless_tools,libiw"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:54:iptables",
+      "name": "iptables",
+      "version": "1.4.12",
+      "purl": "pkg:generic/iptables@1.4.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/xtables-multi,lib/libxtables.so.7.0.0,lib/libiptc.so.0.0.0,lib/libip4tc.so.0.0.0,lib/libip6tc.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.12' at 0xc907 in sbin/xtables-multi (iptables version string); lib/libxtables.so.7.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxtables,xtables"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:55:iproute2",
+      "name": "iproute2",
+      "purl": "pkg:generic/iproute2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ip,sbin/tc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'ip utility, iproute2-ss%s' in sbin/ip; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:56:udev",
+      "name": "udev",
+      "version": "130",
+      "purl": "pkg:generic/udev@130",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/udevd,sbin/udevadm,sbin/udevtrigger,sbin/vol_id"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'<6>udev: starting version 130' in sbin/udevd ('udevd-128' also present)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "128"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:57:radvd",
+      "name": "radvd",
+      "version": "1.8.3",
+      "purl": "pkg:generic/radvd@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/radvd,usr/sbin/radvdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.8.3' beside 'Version: %s' / 'version %s started' in usr/sbin/radvd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:58:ndisc6",
+      "name": "ndisc6",
+      "version": "1.0.4",
+      "purl": "pkg:generic/ndisc6@1.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ndisc6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.4' beside 'ndisc6: IPv6 Neighbor/Router Discovery' in sbin/ndisc6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:59:rp-pppoe",
+      "name": "rp-pppoe",
+      "version": "3.10",
+      "purl": "pkg:generic/rp-pppoe@3.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/pppoe,sbin/pppoe-relay,lib/pppd/2.4.4/rp-pppoe.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.10' version string and 'Roaring Penguin' in sbin/pppoe"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppoe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:60:bridge-utils",
+      "name": "bridge-utils",
+      "version": "1.2",
+      "purl": "pkg:generic/bridge-utils@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/brctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'bridge-utils' with '1.2' in usr/sbin/brctl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "brctl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:61:c-ares",
+      "name": "c-ares",
+      "version": "1.10.0",
+      "purl": "pkg:generic/c-ares@1.10.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcares.so.2.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.10.0' at 0xc138 in lib/libcares.so.2.1.0 ('c-ares library initialization not yet performed')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcares"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:62:lzo",
+      "name": "lzo",
+      "version": "2.03",
+      "purl": "pkg:generic/lzo@2.03",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.03' at 0x16451 in lib/liblzo2.so.2.0.0 (lzo_version_string)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzo2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:63:igmpproxy",
+      "name": "igmpproxy",
+      "version": "0.1",
+      "purl": "pkg:generic/igmpproxy@0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/igmpproxy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'igmpproxy 0.1' in sbin/igmpproxy"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:64:libnl",
+      "name": "libnl",
+      "purl": "pkg:generic/libnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnl-3.so.200.16.1,lib/libnl-genl-3.so.200.16.1,lib/libnl-route-3.so.200.16.1,lib/libnl-nf-3.so.200.16.1,lib/libnl-cli-3.so.200.16.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnl-3.so.200.16.1 family; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:65:libnl-tiny",
+      "name": "libnl-tiny",
+      "purl": "pkg:generic/libnl-tiny",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnl-tiny.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnl-tiny.so (OpenWrt); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:66:jansson",
+      "name": "jansson",
+      "purl": "pkg:generic/jansson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libjansson.so.4.11.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libjansson.so.4.11.0; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjansson"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:67:libmnl",
+      "name": "libmnl",
+      "purl": "pkg:generic/libmnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libmnl.so.0.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libmnl.so.0.1.0 (LIBMNL_1.0, LIBMNL_1.1); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:68:libnfnetlink",
+      "name": "libnfnetlink",
+      "purl": "pkg:generic/libnfnetlink",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnfnetlink.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnfnetlink.so.0.2.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:69:libnetfilter_conntrack",
+      "name": "libnetfilter_conntrack",
+      "purl": "pkg:generic/libnetfilter_conntrack",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnetfilter_conntrack.so.3.1.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnetfilter_conntrack.so.3.1.3; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter-conntrack"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:70:libnetfilter_log",
+      "name": "libnetfilter_log",
+      "purl": "pkg:generic/libnetfilter_log",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnetfilter_log.so.1.1.0,lib/libnetfilter_log_libipulog.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnetfilter_log.so.1.1.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter-log"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:71:libnetfilter_queue",
+      "name": "libnetfilter_queue",
+      "purl": "pkg:generic/libnetfilter_queue",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnetfilter_queue.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnetfilter_queue.so.1.1.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter-queue"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:72:libnetfilter_acct",
+      "name": "libnetfilter_acct",
+      "purl": "pkg:generic/libnetfilter_acct",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnetfilter_acct.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libnetfilter_acct.so.1.0.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter-acct"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:73:conntrack-tools",
+      "name": "conntrack-tools",
+      "purl": "pkg:generic/conntrack-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/conntrack"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/conntrack; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "conntrack"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:74:ulogd",
+      "name": "ulogd",
+      "purl": "pkg:generic/ulogd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ulogd,lib/ulogd/ulogd_inppkt_NFLOG.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/ulogd ('Version %s') and ulogd_* plugins; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ulogd2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:75:lldpd",
+      "name": "lldpd",
+      "purl": "pkg:generic/lldpd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/lldpd,usr/bin/lldpcli,lib/liblldpctl.so.4.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'lldpd 2026-05-13 starting...' in usr/bin/lldpd (build date, not a release); lib/liblldpctl.so.4.8.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblldpctl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:76:isc-dhcp",
+      "name": "isc-dhcp",
+      "purl": "pkg:generic/isc-dhcp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/dhclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Internet Systems Consortium DHCP Client', 'Copyright 2004-2011 Internet Systems Consortium.' and 'isc-dhclient-%s' in sbin/dhclient; the release is not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhclient,isc-dhclient"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:77:wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "purl": "pkg:generic/wide-dhcpv6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/dhcp6s,lib/libdhcp6.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/dhcp6s and lib/libdhcp6.so (WIDE DHCPv6 server); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhcp6s"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:78:mdnsresponder",
+      "name": "mdnsresponder",
+      "purl": "pkg:generic/mdnsresponder",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mdnsd,sbin/dns-sd,lib/libdns_sd.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'mDNSResponder (Engineering Build) (May 13 2...' in sbin/mdnsd; sbin/dns-sd, lib/libdns_sd.so; no release number"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mdnsd,dns-sd,mDNSResponder"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:79:hotplug2",
+      "name": "hotplug2",
+      "purl": "pkg:generic/hotplug2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/hotplug2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Hotplug2 forking module', 'hotplug2-depwrap' in sbin/hotplug2; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:80:ez-ipupdate",
+      "name": "ez-ipupdate",
+      "purl": "pkg:generic/ez-ipupdate",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ez-ipupdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'ez-ipupdate.c,v 1.48' (RCS id) and 'justlinux v1.0' service names in sbin/ez-ipupdate; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:81:ssmtp",
+      "name": "ssmtp",
+      "purl": "pkg:generic/ssmtp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ssmtp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/ssmtp; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:82:thrulay",
+      "name": "thrulay",
+      "purl": "pkg:generic/thrulay",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/thrulay,sbin/thrulayd,lib/libthrulay.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: bin/thrulay, sbin/thrulayd, lib/libthrulay.so.0.0.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:83:ntpclient",
+      "name": "ntpclient",
+      "purl": "pkg:generic/ntpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/ntpclient; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:84:libroxml",
+      "name": "libroxml",
+      "purl": "pkg:generic/libroxml",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libroxml.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libroxml.so.0.0.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:85:iniparser",
+      "name": "iniparser",
+      "purl": "pkg:generic/iniparser",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiniparser.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libiniparser.so.0; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:86:jsmn",
+      "name": "jsmn",
+      "purl": "pkg:generic/jsmn",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libjsmn.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libjsmn.so; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:87:readline",
+      "name": "readline",
+      "purl": "pkg:generic/readline",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libreadline.so.5.2,lib/libhistory.so.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libreadline.so.5.2, lib/libhistory.so.5.2; no release string in the code"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:88:libusb-compat",
+      "name": "libusb-compat",
+      "purl": "pkg:generic/libusb-compat",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libusb-0.1.so.4.4.4,lib/libusbpp-0.1.so.4.4.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libusb-0.1.so.4.4.4 and libusbpp-0.1.so.4.4.4 (libusb 0.1 API); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusb,libusb-0.1"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:89:qrtr",
+      "name": "qrtr",
+      "purl": "pkg:generic/qrtr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/qrtr-ns,usr/sbin/qrtr-cfg,usr/sbin/qrtr-lookup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/qrtr-ns, qrtr-cfg, qrtr-lookup (Linaro QRTR tools); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:90:swconfig",
+      "name": "swconfig",
+      "purl": "pkg:generic/swconfig",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/swconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/swconfig (OpenWrt switch config); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:91:devmem2",
+      "name": "devmem2",
+      "purl": "pkg:generic/devmem2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/devmem2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/devmem2; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:92:rp-l2tp",
+      "name": "rp-l2tp",
+      "purl": "pkg:generic/rp-l2tp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/l2tpd,usr/sbin/l2tp-control,usr/local/lib/l2tp/plugins/sync-pppd.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/l2tpd, l2tp-control and usr/local/lib/l2tp/plugins (Roaring Penguin L2TP layout); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "l2tpd"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:93:jquery",
+      "name": "jquery",
+      "version": "1.7.1",
+      "purl": "pkg:generic/jquery@1.7.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/jquery.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery v1.7.1' banner in www/ui/local/static/js/lib/jquery.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:94:jquery-ui",
+      "name": "jquery-ui",
+      "version": "1.8.17",
+      "purl": "pkg:generic/jquery-ui@1.8.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/jquery-ui.js,www/ui/local/static/js/lib/jquery.ui.widget.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery UI 1.8.17' in www/ui/local/static/js/lib/jquery-ui.js; a separate 'jQuery UI Widget 1.8.14' in jquery.ui.widget.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jqueryui"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8.14"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:95:jquery-ui-touch-punch",
+      "name": "jquery-ui-touch-punch",
+      "version": "0.2.2",
+      "purl": "pkg:generic/jquery-ui-touch-punch@0.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/jquery.ui.touch-punch.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery UI Touch Punch 0.2.2' in www/ui/local/static/js/lib/jquery.ui.touch-punch.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "touch-punch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:96:backbone",
+      "name": "backbone",
+      "version": "1.0.0",
+      "purl": "pkg:generic/backbone@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/backbone.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Backbone.js 1.0.0' in www/ui/local/static/js/lib/backbone.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "backbone.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:97:lodash",
+      "name": "lodash",
+      "version": "4.17.4",
+      "purl": "pkg:generic/lodash@4.17.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/lodash.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'.VERSION=\"4.17.4\"' in www/ui/local/static/js/lib/lodash.js (banner 'Lodash lodash.com/license | Underscore.js 1.8.3')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:98:lodash",
+      "name": "lodash",
+      "version": "1.3.1",
+      "purl": "pkg:generic/lodash@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/lodash.underscore.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lo-Dash 1.3.1 (Custom Build)' banner (underscore build, 'Underscore.js 1.4.4') in www/ui/local/static/js/lib/lodash.underscore.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lo-dash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:99:swfobject",
+      "name": "swfobject",
+      "version": "2.2",
+      "purl": "pkg:generic/swfobject@2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/swfobject.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'SWFObject v2.2' in www/ui/local/static/js/lib/swfobject.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:100:modernizr",
+      "name": "modernizr",
+      "version": "2.5.2",
+      "purl": "pkg:generic/modernizr@2.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/webshim/extras/modernizr-custom.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Modernizr 2.5.2' in www/ui/local/static/js/lib/webshim/extras/modernizr-custom.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:101:html5shiv",
+      "name": "html5shiv",
+      "version": "3.2",
+      "purl": "pkg:generic/html5shiv@3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/webshim/extras/html5shiv.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'HTML5 Shiv v3.2' in www/ui/local/static/js/lib/webshim/extras/html5shiv.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:102:webshims",
+      "name": "webshims",
+      "purl": "pkg:generic/webshims",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/webshim/shims/form-core.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: www/ui/local/static/js/lib/webshim (webshims lib by alexander.farkas, polyfills); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "webshim"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "linksys-mx4200:103:jquery-cookie",
+      "name": "jquery-cookie",
+      "purl": "pkg:generic/jquery-cookie",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/ui/local/static/js/lib/jquery.cookie.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'jQuery Cookie plugin, Copyright (c) 2010 Klaus Hartl' in www/ui/local/static/js/lib/jquery.cookie.js; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery.cookie"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}
