@@ -26,7 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
-from .salvage import startonly
+from .salvage import header as vendor_header, startonly
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -595,6 +595,8 @@ class Extractor:
             extra = startonly.find(self, path, node.size, matches, start)
             if extra:
                 matches = startonly.merge(matches, extra, node.size)
+        if matches and start == 0 and node.fmt in (None, "data") and self._salvageable(node):
+            self._describe_header(node, path, matches[0])
         if not matches:
             if start == 0 and (node.fmt is None or node.fmt in ("data", "mz")):
                 node.fmt = node.fmt or "data"
@@ -634,6 +636,18 @@ class Extractor:
         node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
+
+    def _describe_header(self, node: Node, path: Path, m: Match) -> None:
+        """An unknown header in front of the first validated payload: its size, length field, checksum and strings
+        are recorded in node meta (descriptive only)."""
+        end = m.offset + m.length if m.length is not None else int(m.info.get("region_end", node.size))
+        try:
+            with open(path, "rb") as f:
+                info = vendor_header.describe(f, node.size, m.offset, end - m.offset, m.fmt)
+        except OSError:
+            return
+        if info:
+            node.meta["vendor_header"] = info
 
     def _salvageable(self, node: Node) -> bool:
         """A file whose bytes the salvage steps may try: firmware-level data (not a file of an extracted file
