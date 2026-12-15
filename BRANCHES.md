@@ -17,6 +17,7 @@
 | `measure/packs-vendor` | agent round of 2026-12-13 | closed-source bench scanned with every pack installed | measurement only |
 | `kb/scale` | knowledge-base build | fully merged; its worktree `D:\firmbom-work\kb` stays while the `packs\kb2` build started from it runs | merged |
 | `refactor/architecture` | architecture session | the architecture rework (`docs/plans/ARCHITECTURE_PLAN.md`): `core/`, layers, labeler split, rule shards | in progress; pushes small steps to `main` |
+| `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | in progress (2026-12-15) |
 
 ## Scopes
 
@@ -27,6 +28,11 @@ here is not checked.
 | Branch | Scope |
 |---|---|
 | `rules/yara-round` | `src/firmbom/data/rules/*`, `rules-candidates/*`, `src/firmbom/data/aliases.json`, `tests/test_yara_rules.py`, `docs/YARA_RULES.md` |
+| `unpack/auto` | `src/firmbom/extract/handlers/vbf.py`, `src/firmbom/extract/handlers/odx.py`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/auto_*`, `src/firmbom/extract/flashimage.py`, `tests/test_vbf*`, `tests/test_odx*`, `tests/test_auto_*`, `tests/fixtures/auto/*`, `docs/lanes/auto.md` |
+| `unpack/mcu` | `src/firmbom/extract/codecs/*`, `src/firmbom/extract/handlers/mcu_*`, `src/firmbom/extract/handlers/littlefs.py`, `src/firmbom/extract/handlers/nand_oob.py`, `tests/test_mcu_*`, `tests/test_codecs*`, `tests/fixtures/mcu/*`, `tests/fixtures/codecs/*`, `docs/lanes/mcu.md` |
+| `unpack/fs` | `src/firmbom/extract/handlers/fs_*`, `src/firmbom/extract/handlers/disk_*`, `src/firmbom/extract/handlers/wim.py`, `src/firmbom/extract/handlers/unread_fs.py`, `src/firmbom/extract/handlers/vmdisk.py`, `tests/test_fs_*`, `tests/test_disk_*`, `tests/fixtures/fs2/*`, `docs/lanes/fs.md` |
+| `unpack/archive` | `src/firmbom/extract/handlers/arc_*`, `src/firmbom/extract/handlers/legacy_archives.py`, `src/firmbom/extract/handlers/compress_extra.py`, `tests/test_arc_*`, `tests/fixtures/arc/*`, `docs/lanes/archive.md` |
+| `unpack/salvage` | `src/firmbom/extract/engine.py`, `src/firmbom/extract/unmask.py`, `src/firmbom/extract/salvage/*`, `tests/test_salvage_*`, `tests/fixtures/salvage/*`, `bench/odd/*`, `docs/lanes/salvage.md` |
 
 ## Consolidation of 2026-12-11
 
