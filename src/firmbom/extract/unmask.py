@@ -40,7 +40,7 @@ def script_payload_start(f: BinaryIO, size: int) -> int | None:
     return start
 
 
-def _elf_extent(hdr: bytes, avail: int) -> int | None:
+def _elf_extent(hdr: bytes, avail: int, min_len: int = ELF_MIN) -> int | None:
     """Length of the ELF whose header (first 64 bytes, then the program header table) is ``hdr``, or None."""
     if len(hdr) < 52 or hdr[:4] != b"\x7fELF" or hdr[4] not in (1, 2) or hdr[5] not in (1, 2) or hdr[6] != 1:
         return None
@@ -72,10 +72,11 @@ def _elf_extent(hdr: bytes, avail: int) -> int | None:
             else:
                 _t, _fl2, off, _va, _pa, filesz = struct.unpack_from(e + "IIQQQQ", p)
             end = max(end, off + filesz)
-    return end if ELF_MIN <= end <= avail else None
+    return end if min_len <= end <= avail else None
 
 
-def embedded_elves(f: BinaryIO, size: int, scan_max: int, limit: int = 64) -> list[tuple[int, int]]:
+def embedded_elves(f: BinaryIO, size: int, scan_max: int, limit: int = 64,
+                   min_len: int = ELF_MIN) -> list[tuple[int, int]]:
     """[(offset, length)] of the ELF programs inside the blob (not one at offset 0), non-overlapping."""
     out: list[tuple[int, int]] = []
     pos, window, cursor = 0, 16 << 20, 1
@@ -96,7 +97,7 @@ def embedded_elves(f: BinaryIO, size: int, scan_max: int, limit: int = 64) -> li
                     if phoff < 1 << 20:
                         f.seek(at)
                         hdr = f.read(phoff + phsz)
-                    n = _elf_extent(hdr, size - at)
+                    n = _elf_extent(hdr, size - at, min_len)
                     if n:
                         out.append((at, n))
                         cursor = at + n
