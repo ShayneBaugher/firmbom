@@ -25,3 +25,4 @@ under 300 MB, so the images are 310 MB logically and a few hundred KB packed.
 | `parallels.img.xz` | `qemu-img convert -f raw -O parallels disk.raw` (QEMU 8.2). |
 | `ewf-e01.E01` | `ewfacquire -t ewf-e01 -f encase6 -c deflate:best -b 64 -S 4M` (libewf 20230212) of the 12 MiB ext4. |
 | `ewf-smart.s01.xz`, `.s02.xz` | `ewfacquire -f smart -c none -S 5M` segments 1 and 2 of 3 (segment 3 not kept). |
+| `chd-{none,zlib,lzma,huff,multi,default}.chd.xz` | `chdman createhd -i disk.raw -o x.chd -c <codec>` (MAME 0.264; multi is `-c lzma,zlib,huff`; default has flac and is only named), 4 KiB hunks, of the 12 MiB ext4. |

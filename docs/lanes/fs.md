@@ -109,3 +109,14 @@ deflate:best and deflate:fast single-segment E01 (sha256 of rebuilt raw equals t
 uncompressed SMART set. Multi-segment sets are NOT joined: the first segment rebuilds only the chunks it holds and says
 the other segments are needed; a later segment alone, EWF2 (Ex01) and L01 are named (`ewf-*`). Not verified on real
 EnCase-written images or the EWF-X / FTK variants.
+### CHD v5 (`handlers/disk_chd.py`): opened (zlib, lzma, huff, uncompressed)
+
+Layout from MAME `chd.h` / libchdr docs; the compressed-map Huffman (16 symbols, RLE tree import) and the `huff` hunk
+tree were worked out and checked against chdman output (the `huff` small-tree layout is: symbol 0 length (3 bits),
+first coded index (3 bits + 1), 3-bit lengths with 7 = stop; symbol 0 of the small tree repeats the previous length).
+Verified with `chdman createhd` (0.264): `-c none/zlib/lzma/huff`, and `-c lzma,zlib,huff` (mixed codecs per hunk plus
+self-referencing hunks); rebuilt raw sha256 equals the source and the header SHA-1 verifies (chdman writes no SHA-1 for
+uncompressed CHDs, so none is checked there). Named closed (`chd-unsupported`): flac, zstd, the cd* codecs (CD
+images), CHDs needing a parent, and any CHD whose codec list I could not decode: the default `createhd` set includes
+flac, so default-compressed CHDs are named, not opened. Version 1-4 CHDs are not detected. Hunks that cannot be decoded
+are emitted as zeros with a warning.
