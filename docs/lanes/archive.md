@@ -88,3 +88,11 @@ including 212000 bytes with long-range matches (SHA-256 equal to the input). **N
 `doc/magic.header.txt` but no 0.7 writer was available to verify), archives without MD5 (CRC variant), and multi-chunk archives
 are decoded but only single-chunk ones were tested. Layout source: lrzip `doc/magic.header.txt` plus reading `runzip.c`/`stream.c`
 for the token and block order (read, not copied).
+
+## 2d. ZOO (`handlers/arc_zoo.py`)
+
+**Opened**: methods 0 (stored) and 2 (LZH, the LHA -lh5- decoder), type 1 and 2 entries (long names, directories), deleted
+entries skipped; every member accepted only when its CRC-16 matches. Layout from `zoo.h` as implemented by The Unarchiver's
+XADZooParser (read for the layout). Checked against an independent reader: the fixtures (assembled by
+`tests/fixtures/arc/zoo/make_zoo.py`, the -lh5- stream is LHA's) are listed and extracted byte-identically by `unar`/`lsar`.
+**Named, unread**: method 1 (LZW, recorded as `zoo-unread`). **Not verified on a real sample**: no archive made by `zoo` itself.
