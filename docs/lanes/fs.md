@@ -55,3 +55,20 @@ Verified: `reiserfs-3.6` (kernel-written, 524 entries incl. a 450-file directory
 driver refused to mount the mkreiserfs 3.5 image, so v1 stat data, v1 keys and old directory items on real files are
 **not verified on a real sample**. Does not read: 3.5 journal relocation (`ReIsEr3Fs` volumes with an external journal
 are read as far as the data device allows), extended attributes (`.reiserfs_priv` is listed as an ordinary directory).
+## Named but closed (`handlers/fs_named.py`)
+
+One `other` entry (`<kind>-volume`), one warning with the reason, and the header's own facts in the container meta.
+
+| Format | Probe | Meta reported | Reason |
+|---|---|---|---|
+| LUKS1 / LUKS2 (and the `SKUL` backup header) | `LUKS\xba\xbe`, version 1 or 2; v1: text cipher / mode / hash fields, key size in {128..512 bit}; v2: header size a power of two 16 KiB..4 MiB, JSON area parsed | cipher, hash, key bits, payload offset, active keyslots, uuid; v2: label, sector size, keyslot count, KDF types | encrypted: needs the passphrase or key |
+| bcachefs | 16-byte bcachefs magic at 4096+24, major version, device count, power-of-two block size | version (major.minor), min version, devices, label, uuid, block size | no reader for the b-tree / journal layout |
+| ZFS | uberblock magic (both byte orders) in any of the 128 label slots, label-0 nvlist (XDR) must name the pool | pool name, on-disk version, state, txg, pool guid, ashift, byte order, hostname | no DMU / ZAP reader |
+| JFS | `JFS1` at 32768, block / physical block size relations | version, block size, size | not read (named, see below) |
+| NILFS2 | magic 0x3434 at 1024+6, revision 2, **superblock CRC checked** | revision, block size, label, segments | not read (named, see below) |
+| AXFS | `0x48A0E4CD` + "Advanced XIP FS" | signature | no stable public layout |
+
+Verified on tool-made images: LUKS1 and LUKS2 (cryptsetup 2.7), bcachefs (bcachefs-tools, version 1.3), JFS (jfsutils),
+NILFS2 (nilfs-tools), and a real ZFS pool image from OpenZFS's own test data (`unclean_export.dat.bz2`, public,
+tests/zfs-tests/.../zpool_import/blockfiles). **Not verified on a real sample:** AXFS (no tool, no image: synthetic
+header only), LUKS1 with a non-default cipher, ZFS big-endian pools.
