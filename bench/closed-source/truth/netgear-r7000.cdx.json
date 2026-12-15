@@ -4342,6 +4342,34 @@
       ],
       "version": "2.1.10-stable",
       "cpe": "cpe:2.3:a:libevent_project:libevent:2.1.10:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "name": "jquery-mousewheel",
+      "version": "3.0.4",
+      "purl": "pkg:npm/jquery-mousewheel@3.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/script/jquery.mousewheel.js,www/cgi-bin/jquery.mousewheel.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"Copyright (c) 2010 Brandon Aaron ... Version: 3.0.4\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
     }
   ]
 }
