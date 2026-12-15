@@ -252,7 +252,8 @@ def test_realtek_out_of_tree_wifi_modules_are_named_by_their_driver_project(tmp_
     r = scan(img, tmp_path / "w", isolate=False)
     named = {(c.name, c.version) for c in r.components}
     assert {("rtl8188eu", "5.3.9_28540.20180627"),
-            ("rtl88x2bu", "5.13.1-20-gbd7c7eb9d.20210702_COEX20210316-18317b7b"),
+            # (the "_COEX..." tail is the Bluetooth coexistence module's version, not the driver's release)
+            ("rtl88x2bu", "5.13.1-20-gbd7c7eb9d.20210702"),
             ("kmod-acme", "1.2.3")} <= named, named
     assert not [n for n, _ in named if n in ("kmod-8188eu", "kmod-88x2bu")]
 

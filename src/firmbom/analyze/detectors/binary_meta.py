@@ -156,7 +156,10 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
         if project is not None:
             # an out-of-tree module whose project names it (Realtek's 8812au.ko is rtl8812au): the project's own
             # name and release, one component for all of its modules
-            out.append(Candidate(name=project[0], version=version.strip().removeprefix("v"), type="library",
+            # (Realtek appends its Bluetooth coexistence module's version: "..._COEX20190910-0d02" is not the
+            # driver's release)
+            release = _COEX_TAIL.sub("", version.strip().removeprefix("v"))
+            out.append(Candidate(name=project[0], version=release, type="library",
                                  supplier=project[1] or _clean_author(author), origin=origin,
                                  licenses=[lic] if lic else [], purl_type="generic", files=files, evidence=[ev],
                                  group_key=f"kmod:{project[0]}", owns_files=True,
@@ -176,6 +179,7 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
 
 # (up to 64 characters: Realtek's "v5.12.5.2-0-g70054197b.20210708_COEX20190509-6d6f" is one release)
 _RELEASE_LIKE = re.compile(r"v?\d[\w.+~:-]{0,63}|[A-Za-z]{0,6}\d[\w.+~:-]{0,63}")
+_COEX_TAIL = re.compile(r"_COEX\d{8}(?:-[0-9a-f]{2,12})?$")
 
 _MODULE_PROJECTS: list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None]] | None = None
 

@@ -81,6 +81,11 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
                     continue  # a commit snapshot ("apk-polkit-rs-6bc6b972..."), not a release
             if _TOOL.search(name) or not version:
                 continue
+            # a GitHub tag tarball unpacks to "<repo>-<tag>", and a tag named after the project doubles the name
+            # (OpenWrt's "cryptodev-linux-cryptodev-linux-1.12"): the package is the repository
+            half = len(name) // 2
+            if len(name) % 2 and name[half] == "-" and name[:half] == name[half + 1:]:
+                name = name[:half]
             out.add((system, name, version, m.group(0).decode("ascii", "replace")))
     return out
 

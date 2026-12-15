@@ -185,6 +185,15 @@ def test_openwrt_host_directory_is_the_toolchain():
     assert found == {("openwrt", "libstd-rs", "1.85.0")}, found
 
 
+def test_github_tag_tarball_doubles_the_name():
+    """UniFi: OpenWrt unpacks the tag "cryptodev-linux-1.12" of the repository cryptodev-linux into
+    "cryptodev-linux-cryptodev-linux-1.12": the package is the repository, once."""
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
+        b"/build_dir/target-aarch64-linux-gnu_glibc/linux-acme/acmedev-linux-acmedev-linux-1.12/main.c",
+        b"/build_dir/target-aarch64-linux-gnu_glibc/acme-acmetool-2.0/x.c"]))}
+    assert found == {("openwrt", "acmedev-linux", "1.12"), ("openwrt", "acme-acmetool", "2.0")}, found
+
+
 def test_linked_library_stem():
     from firmbom.analyze.detectors.build_paths import _lib_stem
     assert _lib_stem("libwebsockets.so.19") == _lib_stem("libwebsockets") == "websockets"
