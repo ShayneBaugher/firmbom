@@ -1,0 +1,112 @@
+Warning: No platform specified. Output may be incomplete
+File ifd_sig0.rom is 262144 bytes
+ICH Revision: ICH8
+FLMAP0:    0x04040103
+  NR:      4
+  FRBA:    0x40
+  NC:      2
+  FCBA:    0x30
+FLMAP1:    0x00100207
+  ISL:     0x00
+  FPSBA:   0x100
+  NM:      2
+  FMBA:    0x70
+FLMAP2:    0x00000000
+  MSL:     0x0000
+  FMSBA:   0x0
+FLUMAP1:   0x00000000
+  Intel ME VSCC Table Length (VTL):        0
+  Intel ME VSCC Table Base Address (VTBA): 0x000000
+
+ME VSCC table:
+
+OEM Section:
+00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+10: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+20: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+30: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+Found Region Section
+FLREG0:    0x00000000
+  Flash Region 0 (Flash Descriptor): 00000000 - 00000fff 
+FLREG1:    0x003f0010
+  Flash Region 1 (BIOS): 00010000 - 0003ffff 
+FLREG2:    0x000f0001
+  Flash Region 2 (Intel ME): 00001000 - 0000ffff 
+FLREG3:    0x00000fff
+  Flash Region 3 (GbE): 00fff000 - 00000fff (unused)
+FLREG4:    0x00000fff
+  Flash Region 4 (Platform Data): 00fff000 - 00000fff (unused)
+
+Found Component Section
+FLCOMP     0x20000000
+  Dual Output Fast Read Support:       not supported
+  Read ID/Read Status Clock Frequency: 50MHz
+  Write/Erase Clock Frequency:         20MHz
+  Fast Read Clock Frequency:           20MHz
+  Fast Read Support:                   not supported
+  Read Clock Frequency:                20MHz
+  Component 2 Density:                 512KB
+  Component 1 Density:                 512KB
+FLILL      0x00000000
+  Invalid Instruction 3: 0x00
+  Invalid Instruction 2: 0x00
+  Invalid Instruction 1: 0x00
+  Invalid Instruction 0: 0x00
+FLPB       0x00000000
+  Flash Partition Boundary Address: 0x000000
+
+Found PCH Strap Section
+ICH_MeDisable bit is not set
+
+Found Master Section
+FLMSTR1:   0x0a0b0c0d (Host CPU/BIOS)
+  Platform Data Region Write Access: disabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      disabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     disabled
+  Platform Data Region Read Access:  disabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       disabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+  Requester ID:                      0x0c0d
+
+FLMSTR2:   0xffffffff (Intel ME)
+  Platform Data Region Write Access: enabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      enabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     enabled
+  Platform Data Region Read Access:  enabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+  Requester ID:                      0xffff
+
+FLMSTR3:   0xffffffff (GbE)
+  Platform Data Region Write Access: enabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      enabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     enabled
+  Platform Data Region Read Access:  enabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+  Requester ID:                      0xffff
+
+Found Processor Strap Section
+????:      0x0ff0a55a
+????:      0x04040103
+????:      0x00100207
+????:      0x00000000
+????:      0x00000000
+????:      0x00000000
+????:      0x00000000
+????:      0x00000000
+MCH_MeDisable bit is not set
+MCH_AltMeDisable bit is not set

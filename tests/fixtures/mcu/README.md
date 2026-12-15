@@ -37,3 +37,19 @@ in the tests are produced by a model of `updateWL()` written from that source, n
 `lfs_file_write`; 16-byte read/prog size) over a file, from one manifest: `hello.txt` (14 bytes), `etc/config.cfg`,
 `etc/long-file-name-in-v1.txt`, `data/blob.bin` (3,000), `data/deep/big.bin` (9,000, a multi-block CTZ list) and an
 empty file. `files.sha256.txt` is `sha256sum` of the bytes the driver wrote, so it is independent of the reader.
+
+## cbfs/
+
+`cbfs_x86.rom` and `cbfs_arm.rom` (128 KiB each): written by coreboot's own `cbfstool` (built from
+https://github.com/coreboot/coreboot at b141b70b with vboot from chromium googlesource): `cbfstool <img> create -m x86|arm
+-s 0x20000`, then `add` of `config` (raw), `logo.bin` (LZMA), `logo-lz4.bin` (LZ4 frame), `pci8086,0102.rom` (option rom),
+`fallback/notes` (raw, `-A sha256` hash attribute) and `add-stage` of a tiny static ELF as `fallback/ramstage` (LZMA; its
+loaded image is 3,150,312 bytes with zero fill, taken from `cbfstool print`). `files.sha256.txt` is `cbfstool extract` output
+for the five non-stage files; the `*.print.txt` files are `cbfstool print`.
+
+## ifd/
+
+`ifd_v1.rom`, `ifd_v2.rom`, `ifd_sig0.rom` (256 KiB): descriptors written by a short Python script (invented region contents
+`region<n>-acme-`; there is no vendor image involved) laid out after ifdtool.c / ifdtool.h: signature at 0x10 (v1, v2) or 0
+(sig0), 5 regions (v1) or 16 (v2, with PDR and EC). `*.regions.sha256.txt` is `sha256sum` of `ifdtool -x` of coreboot's
+ifdtool (`-p ifd2` for v2), `*.dump.txt` is its `-d` output. Real vendor descriptors were not available.
