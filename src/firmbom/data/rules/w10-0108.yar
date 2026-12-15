@@ -71,24 +71,6 @@ rule fb_l0108_dhcp_helper {
 }
 
 
-rule fb_l0108_fdk_aac {
-  meta:
-    name = "fdk-aac"
-    license = "NOASSERTION"
-    origin = "open-source"
-    id = "yara:fb_l0108_fdk_aac"
-  strings:
-    $so = "libfdk-aac.so.2" ascii
-    $d1 = "AAC Decoder Lib" ascii
-    $e1 = "AAC Encoder" ascii
-    $s1 = "FDK_QmfDomain_InitFilterBank" ascii
-    $s2 = "FDK_InitBitBuffer" ascii
-    $s3 = "FDK_chMapDescr_getMapValue" ascii
-  condition:
-    $so and 1 of ($d1, $e1) and 2 of ($s*)
-}
-
-
 rule fb_l0108_libnatpmp {
   meta:
     name = "libnatpmp"

@@ -17,23 +17,6 @@ rule fb_l0109_aggregate {
     $s1 and 2 of ($s2, $s3, $s4, $s5, $s6)
 }
 
-rule fb_l0109_nss_mdns {
-  meta:
-    name = "nss-mdns"
-    license = "LGPL-2.1-or-later"
-    origin = "open-source"
-    id = "yara:fb_l0109_nss_mdns"
-  strings:
-    $s1 = "RESOLVE-HOSTNAME%s %s" ascii
-    $s2 = "RESOLVE-ADDRESS %s" ascii
-    $s3 = "/etc/mdns.allow" ascii
-    $s4 = "_nss_mdns_gethostbyname4_r" ascii
-    $s5 = "libnss_mdns.so.2" ascii
-  condition:
-    $s5 and 2 of ($s1, $s2, $s3, $s4)
-}
-
-
 rule fb_l0109_pwgen {
   meta:
     name = "pwgen"
