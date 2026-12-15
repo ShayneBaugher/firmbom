@@ -77,3 +77,14 @@ archives keep what was read and warn. Layout read from casync's `caformat.h`.
 | ZPAQ | block locator tag + `zPQ`, level 1/2 | ZPAQL bytecode models; **verified on a zpaq 7.15 archive (level 2)** |
 
 Probes are strict (CRC, lengths, reserved fields); random data behind the magic does not match (tests).
+
+## 2c. lrzip (`handlers/arc_lrzip.py`)
+
+**Opened**: lrzip 0.6 archives with an MD5 trailer, back ends stored (`-n`), LZMA, bzip2 and gzip (own rzip stream, token and
+block-chain decoder; LZMA via the raw LZMA1 filter with the properties from the magic). Output must equal the stated size and the
+MD5 stored in the archive, otherwise nothing is emitted and the warning says so. Verified against archives made by lrzip 0.651,
+including 212000 bytes with long-range matches (SHA-256 equal to the input). **Named, closed**: encrypted archives (legacy AES and the
+0.7 AES-GCM), LZO and ZPAQ back ends (no decoder), 0.5 and 0.7+ layouts (streaming blocks, filters; the 0.7 layout is in
+`doc/magic.header.txt` but no 0.7 writer was available to verify), archives without MD5 (CRC variant), and multi-chunk archives
+are decoded but only single-chunk ones were tested. Layout source: lrzip `doc/magic.header.txt` plus reading `runzip.c`/`stream.c`
+for the token and block order (read, not copied).
