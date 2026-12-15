@@ -21,3 +21,5 @@ under 300 MB, so the images are 310 MB logically and a few hundred KB packed.
 | `zfs-unclean_export.dat.bz2` | OpenZFS test data `tests/zfs-tests/tests/functional/cli_root/zpool_import/blockfiles/unclean_export.dat.bz2` (https://github.com/openzfs/zfs), a real 64 MiB pool image (CDDL project data, 14 KB compressed). |
 | `partclone-ext.pcl.xz` | `partclone.extfs -c -s disk.raw -o disk-ext.pcl` (partclone 0.3.27) of the 12 MiB ext4 above; `partclone-ext.raw.sha256` is the source's sha256, `disk-tree.manifest` its tree. |
 | `partclone-fat.pcl.xz` | `partclone.fat32 -c` of an empty 16 MiB FAT32 (`mkfs.vfat -F 32`). |
+| `qed-64k.img.xz`, `qed-4k.img.xz` | `qemu-img convert -f raw -O qed disk.raw` and `-o cluster_size=4096,table_size=4` (QEMU 8.2) of the 12 MiB ext4; `disk.raw.sha256` is the source's hash. |
+| `parallels.img.xz` | `qemu-img convert -f raw -O parallels disk.raw` (QEMU 8.2). |

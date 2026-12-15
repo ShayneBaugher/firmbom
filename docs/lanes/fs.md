@@ -87,3 +87,16 @@ and every block-group CRC are checked (`~zlib.crc32`); a failing or cut-off grou
 files are listed through the engine. Named closed: other bitmap modes (`partclone-unsupported`). Not handled: image
 version 0001 (no sample; the header differs and it is not detected, so such files stay unknown). Compressed partclone
 streams (`.pcl.gz`, `.zst`) are opened by the generic decompressors first.
+### QED (`handlers/disk_qed.py`): opened
+
+Spec: QEMU `docs/interop/qed_spec.txt`. L1 / L2 tables, zero clusters, backing-file and need-check flags reported,
+unknown incompatible features named (`qed-unsupported`). Verified: `qemu-img convert -O qed` with 64 KiB clusters
+(table 4) and 4 KiB clusters (table 4): rebuilt raw sha256 equals the source ext4. Not verified: images with a real
+backing file.
+
+### Parallels (`handlers/disk_parallels.py`): opened
+
+`WithouFreSpacExt` (BAT in clusters) verified with `qemu-img convert -O parallels` (sha256 of the rebuilt raw equals
+the source). `WithoutFreeSpace` (BAT in sectors) is implemented from QEMU's parallels driver behaviour and tested on a
+synthetic image only: **not verified on a real sample**. A bundle (`.hdd` directory with `DiskDescriptor.xml` and several
+`.hds` extents) is not joined: each extent expands on its own (the descriptor is not read) and a short BAT is reported.
