@@ -1,0 +1,2246 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:ccc901be-7bd4-5f2f-8c63-ba2009a3b1e3",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "mennekes-amtron-pro:image",
+      "name": "MENNEKES AMTRON Professional / Professional+ wallbox charge controller (Bender/ebee CC612, ARM, Buildroot Linux), ECU firmware 5.33.11-21500",
+      "version": "5.33.11-21500",
+      "supplier": {
+        "name": "MENNEKES / Bender (ebee)"
+      },
+      "description": "ECU_Latest.deb = Debian ar archive: debian-binary, control.tar.gz (control, pre/postinst, ebee_opkg, system_update, inner_eichrecht_update_2_0.deb, prepare_update.deb, signatures), data.tar.gz (opt/ebee: statically linked Buildroot 2020.02.2 user land, home/charge: main application ebee_cp_plus_application_stripped (static, 25 MB) and web UI, lib/firmware), _gpgowner. inner_eichrecht_update_2_0.deb holds the Eichrecht (German calibration law) system part: boot/zImage (xz, Linux 4.14.181), DTBs, busybox, dbus, mtd-utils, evmd. Paths: 'data.tar.gz!/<path>', 'control.tar.gz!/<path>', 'control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/<path>', 'control.tar.gz!/prepare_update.deb!control.tar.gz!/<path>'. Almost every binary is statically linked against uClibc-ng 1.0.32, so library code is listed against the binaries that carry it. The package is an update, not a full root file system."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "mennekes-amtron-pro:0:ebee-charge-controller-firmware",
+      "name": "ebee-charge-controller-firmware",
+      "version": "5.33.11-21500",
+      "purl": "pkg:generic/ebee-charge-controller-firmware@5.33.11-21500",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,control.tar.gz!/control,data.tar.gz!/opt/ebee/usr/sbin/pic24_flash,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/evmd,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/system_update,data.tar.gz!/home/charge/tcp_proxy,data.tar.gz!/opt/ebee/usr/bin/dlmd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "control.tar.gz!/control 'Package: ebee-firmware' 'Version: 5.33.11-21500' 'Description: Ebee charge point firmware.'; application strings '5.33.11-21500' and '5.33.11-21500-6b444d1d2d' in ebee_cp_plus_application_stripped; MENNEKES download page lists ECU 5.33.11"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ebee-firmware,mennekes-amtron-ecu,bender-cc612"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.33.11"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "mennekes-amtron-pro:1:linux",
+      "name": "linux",
+      "version": "4.14.181",
+      "purl": "pkg:generic/linux@4.14.181",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/boot/zImage"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "zImage xz payload at 0x3ba8: 'Linux version 4.14.181 (...) (gcc version 7.5.0 (Buildroot 2020.02.2-00124-gef602b5e24)) #1 Thu Feb 26 17:14:52 CET 2026'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:2:busybox",
+      "name": "busybox",
+      "version": "1.31.1",
+      "purl": "pkg:generic/busybox@1.31.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/share/busybox/busybox,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/sbin/reboot"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.31.1 (2026-02-26 16:49:03 CET)', 'udhcp 1.31.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:3:uclibc-ng",
+      "name": "uclibc-ng",
+      "version": "1.0.32",
+      "purl": "pkg:generic/uclibc-ng@1.0.32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/lib/libc.so.0,data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libc.so.0 (NEEDED ld-uClibc.so.1) 'release version 1.0.32', 'NPTL 1.0.32'; also linked statically into most binaries ('1.0.32' in uhubctl, dfu-util, mosquitto_sub, evmd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uclibc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:4:gcc",
+      "name": "gcc",
+      "version": "7.5.0",
+      "purl": "pkg:generic/gcc@7.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/lib/libatomic.so.1,data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libatomic.so.1 'LIBATOMIC_1.2'; static libstdc++ in the application; 'GCC: (Buildroot 2020.02.2-00124-gef602b5e24) 7.5.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libatomic,libgcc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:5:openssl",
+      "name": "openssl",
+      "version": "3.0.9",
+      "purl": "pkg:generic/openssl@3.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/lib/libcrypto.so.3,data.tar.gz!/opt/ebee/usr/lib/libssl.so.3,data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/sbin/wpa_supplicant,data.tar.gz!/opt/ebee/usr/bin/dlmd,data.tar.gz!/opt/ebee/usr/bin/dlm-meterd,data.tar.gz!/opt/ebee/usr/sbin/mosquitto"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 3.0.9 30 May 2023' in libcrypto.so.3 and the application; a second, static copy 'OpenSSL 1.1.1k  25 Mar 2021' in dlmd, dlm-meterd and mosquitto"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.1.1k"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:6:zlib",
+      "name": "zlib",
+      "version": "1.2.11",
+      "purl": "pkg:generic/zlib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/bin/opkg,data.tar.gz!/opt/ebee/usr/bin/gpg,data.tar.gz!/opt/ebee/usr/sbin/mosquitto,data.tar.gz!/opt/ebee/usr/bin/dlmd,control.tar.gz!/ebee_opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly and Mark Adler', 'inflate 1.2.11 Copyright 1995-2017 Mark Adler' (static in opkg, gpg, mosquitto, dlmd ...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:7:bzip2",
+      "name": "bzip2",
+      "version": "1.0.8",
+      "purl": "pkg:generic/bzip2@1.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/bin/gpg,data.tar.gz!/opt/ebee/usr/bin/zip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.8, 13-Jul-2019' and 'bzip2/libbzip2: internal error number %d.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbzip2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:8:curl",
+      "name": "curl",
+      "version": "7.68.0",
+      "purl": "pkg:generic/curl@7.68.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcurl/7.68.0' (application 0x15047d0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:9:libssh2",
+      "name": "libssh2",
+      "version": "1.10.0",
+      "purl": "pkg:generic/libssh2@1.10.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'SSH-2.0-libssh2_1.10.0' (application 0x1509660)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:10:sqlite",
+      "name": "sqlite",
+      "version": "3.30.1",
+      "purl": "pkg:generic/sqlite@3.30.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.30.1' (0x1466eb7) and source id '2019-10-10 20:19:45 18db032d058f1436ce3dea84081f4ee5a0f2259ad97301d43c426bc7f3df1b0b'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:11:expat",
+      "name": "expat",
+      "version": "2.5.0",
+      "purl": "pkg:generic/expat@2.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/sbin/avahi-daemon,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/dbus-daemon,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/libexec/dbus-daemon-launch-helper"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.5.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:12:libarchive",
+      "name": "libarchive",
+      "version": "3.4.2",
+      "purl": "pkg:generic/libarchive@3.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/bin/opkg,control.tar.gz!/ebee_opkg,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/ebee_opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libarchive 3.4.2', 'software: libarchive/3.4.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:13:libevent",
+      "name": "libevent",
+      "version": "2.1.11",
+      "purl": "pkg:generic/libevent@2.1.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/sbin/pic24_flash,data.tar.gz!/opt/ebee/usr/sbin/pic24_gpio,data.tar.gz!/opt/ebee/usr/sbin/pic24_versions"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.11-stable', 'libevent using: %s'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.11-stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:14:libwebsockets",
+      "name": "libwebsockets",
+      "purl": "pkg:generic/libwebsockets",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'User-agent: libwebsockets', lws_* function names ('lws_client_connect_via_info', 'lws_tls_server_certs_load'); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lws"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:15:jsoncpp",
+      "name": "jsoncpp",
+      "purl": "pkg:generic/jsoncpp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: jsoncpp sources in two renamed namespaces: 'in KEJson::Value::duplicateStringValue(): Failed to allocate string value buffer', 'N8keo_ship4Json13OurCharReaderE', 'in Json::Value::setComment(): Comments must start with /'; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:16:jquery",
+      "name": "jquery",
+      "version": "3.5.1",
+      "purl": "pkg:generic/jquery@3.5.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'/*! jQuery v3.5.1 | (c) JS Foundation and other contributors | jquery.org/license */' (application 0x17d777a)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:17:libusb",
+      "name": "libusb",
+      "purl": "pkg:generic/libusb",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/sbin/uhubctl,data.tar.gz!/opt/ebee/usr/bin/dfu-util"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'libusb v%u.%u.%u.%u%s', 'http://libusb.info', LIBUSB_ERROR_* names (static); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusb-1.0,libusbx"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:18:libmodbus",
+      "name": "libmodbus",
+      "purl": "pkg:generic/libmodbus",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/ebee_cp_plus_application_stripped,data.tar.gz!/opt/ebee/usr/bin/meter-cli,data.tar.gz!/opt/ebee/usr/bin/dlm-meterd,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/evmd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Toggle verbose libmodbus debugging' (meter-cli), '-e is the only way to log libmodbus messages to syslog' (evmd), modbus_new_* code; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:19:jansson",
+      "name": "jansson",
+      "purl": "pkg:generic/jansson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/json-merge,data.tar.gz!/opt/ebee/usr/bin/json-merge,data.tar.gz!/opt/ebee/usr/sbin/nft,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/evmd,data.tar.gz!/opt/ebee/usr/bin/dlm-meterd,data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'jansson.h' assertion text (json-merge), jansson error messages \"'[' or '{' expected\", json_unpack (nft); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:20:avahi",
+      "name": "avahi",
+      "version": "0.7",
+      "purl": "pkg:generic/avahi@0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/avahi-daemon,data.tar.gz!/home/charge/tcp_proxy,data.tar.gz!/home/charge/ebee_cp_plus_application_stripped"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'avahi 0.7' (avahi-daemon 0x8fa94); avahi client calls 'avahi_entry_group_add_service' in tcp_proxy"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:21:dbus",
+      "name": "dbus",
+      "version": "1.12.16",
+      "purl": "pkg:generic/dbus@1.12.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/dbus-daemon,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/libexec/dbus-daemon-launch-helper,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/dbus-uuidgen,data.tar.gz!/opt/ebee/usr/sbin/avahi-daemon,data.tar.gz!/opt/ebee/usr/sbin/dnsmasq,data.tar.gz!/home/charge/tcp_proxy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libdbus 1.12.16' (static in dbus-daemon, avahi-daemon, dnsmasq, tcp_proxy)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdbus"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:22:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.80",
+      "purl": "pkg:generic/dnsmasq@2.80",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dnsmasq-2.80'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:23:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "version": "2.10",
+      "purl": "pkg:generic/wpa_supplicant@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/wpa_supplicant,data.tar.gz!/opt/ebee/usr/sbin/wpa_cli"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wpa_supplicant v2.10 Copyright (c) 20..', 'wpa_cli v2.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "hostap,wpa-supplicant"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:24:libnl",
+      "name": "libnl",
+      "version": "3.5.0",
+      "purl": "pkg:generic/libnl@3.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/lib/libnl-3.so.200,data.tar.gz!/opt/ebee/usr/lib/libnl-genl-3.so.200,data.tar.gz!/opt/ebee/usr/lib/libnl-route-3.so.200"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libnl-3.so.200 with newest symbol version 'libnl_3_5' (after libnl_3_2_26..29, libnl_3_4); exact release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:25:ethtool",
+      "name": "ethtool",
+      "version": "5.4",
+      "purl": "pkg:generic/ethtool@5.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ethtool version 5.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:26:iproute2",
+      "name": "iproute2",
+      "version": "5.5.0",
+      "purl": "pkg:generic/iproute2@5.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/sbin/ip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ip utility, iproute2-ss%s' with snapshot '200127' (0x6a330) = iproute2 v5.5.0 (2020-01-27)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "ss200127"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:27:net-tools",
+      "name": "net-tools",
+      "version": "2.10",
+      "purl": "pkg:generic/net-tools@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/sbin/ifconfig,data.tar.gz!/opt/ebee/sbin/route,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/bin/hostname"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'net-tools 2.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:28:ifupdown",
+      "name": "ifupdown",
+      "version": "0.8.16",
+      "purl": "pkg:generic/ifupdown@0.8.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/sbin/ifup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'%s version 0.8.16', 'IFUPDOWN_%s', '/lib/ifupdown/settle-dad.sh'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:29:dfu-util",
+      "name": "dfu-util",
+      "version": "0.9",
+      "purl": "pkg:generic/dfu-util@0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/dfu-util"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dfu-util 0.9'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:30:gnupg",
+      "name": "gnupg",
+      "version": "1.4.23",
+      "purl": "pkg:generic/gnupg@1.4.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/gpg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'gpg (GnuPG)', 'gpg.conf-1.4.23'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gpg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:31:opkg",
+      "name": "opkg",
+      "version": "0.4.2",
+      "purl": "pkg:generic/opkg@0.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/opkg,control.tar.gz!/ebee_opkg,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/ebee_opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'opkg version 0.4.2' (opt/ebee/usr/bin/opkg); 'opkg version 0.4.1' (ebee_opkg copies)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.4.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:32:gpgme",
+      "name": "gpgme",
+      "version": "1.13.1",
+      "purl": "pkg:generic/gpgme@1.13.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GPGME 1.13.1' (static in opkg)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:33:libassuan",
+      "name": "libassuan",
+      "version": "2.5.3",
+      "purl": "pkg:generic/libassuan@2.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Libassuan 2.5.3' (static in opkg)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:34:libgpg-error",
+      "name": "libgpg-error",
+      "purl": "pkg:generic/libgpg-error",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/opkg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: gpg_strerror / GPG_ERR_* tables in opkg (needed by gpgme); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:35:sshpass",
+      "name": "sshpass",
+      "version": "1.06",
+      "purl": "pkg:generic/sshpass@1.06",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/sshpass"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'sshpass 1.06', 'SSHPASS detected prompt. Sending password.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:36:zip",
+      "name": "zip",
+      "purl": "pkg:generic/zip",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/zip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Info-ZIP zip: 'Copyright (c) 1990-2008 Info-ZIP.  All rights reserved.', 'Zip %s (%s). Usage:'; version not stated as a plain string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "info-zip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:37:open-plc-utils",
+      "name": "open-plc-utils",
+      "version": "0.0.6",
+      "purl": "pkg:generic/open-plc-utils@0.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/local/bin/plctool,data.tar.gz!/opt/ebee/usr/local/bin/plcboot,data.tar.gz!/opt/ebee/usr/local/bin/modpib,data.tar.gz!/opt/ebee/usr/local/bin/setpib,data.tar.gz!/opt/ebee/usr/local/bin/psin,data.tar.gz!/opt/ebee/usr/local/bin/psout"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'open-plc-utils-' '0.0.6 ' (plctool 0x18ae2), 'Qualcomm Atheros Panther/Lynx Powerline Device Manager'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "plc-utils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:38:mosquitto",
+      "name": "mosquitto",
+      "version": "2.0.10",
+      "purl": "pkg:generic/mosquitto@2.0.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/mosquitto,data.tar.gz!/opt/ebee/usr/bin/mosquitto_sub,data.tar.gz!/opt/ebee/usr/bin/dlm-meterd,data.tar.gz!/opt/ebee/usr/bin/dlmd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "broker: '2.0.10' with 'mosquitto version %s starting'; mosquitto_sub: '1.6.9' with 'mosquitto_sub version %s running on libmosquitto %d.%d.%d.'; libmosquitto calls in dlm-meterd and dlmd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmosquitto"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.6.9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:39:nlopt",
+      "name": "nlopt",
+      "version": "2.6.1",
+      "purl": "pkg:generic/nlopt@2.6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/bin/dlmd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'DIRECT assertion failure at buildroot/build/nlopt-2.6.1/src/algs/direct/DIRsubrout.c:%d'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:40:logrotate",
+      "name": "logrotate",
+      "version": "3.15.1",
+      "purl": "pkg:generic/logrotate@3.15.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/logrotate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'logrotate 3.15.1 - Copyright (C) 1995-2001 Red Hat, Inc.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:41:popt",
+      "name": "popt",
+      "purl": "pkg:generic/popt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/logrotate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'option type (%u) not implemented in popt', '/etc/popt', '--POPTdesc=' (static in logrotate); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:42:nftables",
+      "name": "nftables",
+      "version": "0.9.3",
+      "purl": "pkg:generic/nftables@0.9.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/nft"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.9.3' next to 'nftables' (nft 0xc5624, 0xebdc8)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:43:libnftnl",
+      "name": "libnftnl",
+      "purl": "pkg:generic/libnftnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/nft"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: nftnl_* symbols in the static nft binary; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:44:gmp",
+      "name": "gmp",
+      "purl": "pkg:generic/gmp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/nft"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'gmp: overflow in mpz type' (nft 0xef131), 'gmputil.c'; GMP or nftables' bundled mini-gmp, version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mini-gmp,libgmp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:45:bridge-utils",
+      "name": "bridge-utils",
+      "purl": "pkg:generic/bridge-utils",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/brctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'bridge-utils' (brctl 0x16721); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:46:uhubctl",
+      "name": "uhubctl",
+      "version": "2.1.0",
+      "purl": "pkg:generic/uhubctl@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/uhubctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v2.1.0-ebee', 'uhubctl %s: utility to control USB port power for smart hubs.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.0-ebee"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:47:dropbear",
+      "name": "dropbear",
+      "purl": "pkg:generic/dropbear",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/dropbear"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Dropbear SSH multi-purpose v%s', 'dropbearkey'; banner changed to 'SSH-2.0-ebee_1.0', release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dropbear-ssh"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:48:libtommath",
+      "name": "libtommath",
+      "purl": "pkg:generic/libtommath",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/opt/ebee/usr/sbin/dropbear"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'LibTomMath' (bundled with dropbear, 0x50c50); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:49:sysklogd",
+      "name": "sysklogd",
+      "version": "1.6",
+      "purl": "pkg:generic/sysklogd@1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/sbin/syslogd,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/sbin/klogd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'syslogd v1.6: restart.', 'klogd v%s, log source = %s started.', 'https://github.com/troglobit/sysklogd/issues'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:50:acl",
+      "name": "acl",
+      "version": "2.2.53",
+      "purl": "pkg:generic/acl@2.2.53",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/setfacl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.2.53' next to setfacl usage text"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libacl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:51:attr",
+      "name": "attr",
+      "version": "2.4.48",
+      "purl": "pkg:generic/attr@2.4.48",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/setfattr"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.4.48' (setfattr 0x10f9a)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libattr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:52:libcap",
+      "name": "libcap",
+      "version": "2.27",
+      "purl": "pkg:generic/libcap@2.27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/capsh,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/getcap,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/setcap,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/home/eichrecht/system_hash"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcap-2.27' (system_hash), 'capability [%s] is unknown to libcap' (capsh)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:53:mtd-utils",
+      "name": "mtd-utils",
+      "version": "2.1.1",
+      "purl": "pkg:generic/mtd-utils@2.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/flash_erase,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/nanddump,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/nandwrite,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/nandtest,control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/mtd_debug"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'%s (mtd-utils) %s' with '2.1.1' (flash_erase 0x15b67)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:54:socat",
+      "name": "socat",
+      "version": "1.7.3.4",
+      "purl": "pkg:generic/socat@1.7.3.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/bin/socat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'socat by Gerhard Rieger and contributors', '1.7.3.4' (0x39269)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:55:iptables",
+      "name": "iptables",
+      "version": "1.8.3",
+      "purl": "pkg:generic/iptables@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/xtables-multi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.8.3' with '%s v%s (legacy)', 'iptables-legacy-save', 'libxtables.so.12'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:56:ppp",
+      "name": "ppp",
+      "version": "2.4.8",
+      "purl": "pkg:generic/ppp@2.4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "control.tar.gz!/inner_eichrecht_update_2_0.deb!data.tar.gz!/usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pppd/2.4.8', 'pppd version %s'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:57:linux-firmware",
+      "name": "linux-firmware",
+      "purl": "pkg:generic/linux-firmware",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/lib/firmware/rt2870.bin,data.tar.gz!/lib/firmware/mt7601u.bin,data.tar.gz!/lib/firmware/rtlwifi/rtl8192cufw.bin,data.tar.gz!/lib/firmware/mrvl/usb8801_uapsta.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: USB Wi-Fi blobs under lib/firmware (rt2561..rt3290, rt73, mt7601u, rtl8712u, rtlwifi/rtl8188eufw, rtl8192cufw*, mrvl/usb8801_uapsta); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:58:vue",
+      "name": "vue",
+      "version": "2.7.16",
+      "purl": "pkg:generic/vue@2.7.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' * Vue.js v2.7.16' and 'var Ma=\"2.7.16\"' in vendor.decf57524bd93cfda265.js (gunzipped)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "vue.js,vuejs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:59:bootstrap-vue",
+      "name": "bootstrap-vue",
+      "version": "2.23.1",
+      "purl": "pkg:generic/bootstrap-vue@2.23.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' * BootstrapVue 2.23.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:60:vue-router",
+      "name": "vue-router",
+      "version": "3.6.5",
+      "purl": "pkg:generic/vue-router@3.6.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Nt.install=J,Nt.version=\"3.6.5\",Nt.isNavigationFail'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:61:vue-class-component",
+      "name": "vue-class-component",
+      "version": "7.0.1",
+      "purl": "pkg:generic/vue-class-component@7.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'  * vue-class-component v7.0.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:62:popper.js",
+      "name": "popper.js",
+      "version": "1.16.1",
+      "purl": "pkg:generic/popper.js@1.16.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' * @version 1.16.1' after Federico Zivolo copyright"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "popperjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:63:es6-promise",
+      "name": "es6-promise",
+      "version": "4.2.8",
+      "purl": "pkg:generic/es6-promise@4.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' * @version   v4.2.8+1e68dce6' (stefanpenner/es6-promise)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.2.8+1e68dce6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:64:moment",
+      "name": "moment",
+      "version": "2.24.0",
+      "purl": "pkg:generic/moment@2.24.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'r.version=\"2.24.0\"' plus moment locale modules"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "moment.js,momentjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:65:jsrsasign",
+      "name": "jsrsasign",
+      "purl": "pkg:generic/jsrsasign",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: ' * @version asn1 1.0.13 (2017-Jun-02)', ' * @since jsrsasign 2.1' (module version only)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:66:core-js",
+      "name": "core-js",
+      "version": "2.6.3",
+      "purl": "pkg:generic/core-js@2.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'t.exports={version:\"2.6.3\"}' (two copies) and one 'version:\"2.5.7\"' copy"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.5.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:67:axios",
+      "name": "axios",
+      "purl": "pkg:generic/axios",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: axios adapter code 'Request failed with status code', config.validateStatus; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:68:is-buffer",
+      "name": "is-buffer",
+      "purl": "pkg:generic/is-buffer",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/vendor.decf57524bd93cfda265.js.gz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Feross Aboukhadijeh <https://feross.org>' is-buffer header; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mennekes-amtron-pro:69:dygraphs",
+      "name": "dygraphs",
+      "version": "2.2.1",
+      "purl": "pkg:generic/dygraphs@2.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "data.tar.gz!/home/charge/docroot/webui/static/js/0.42d6c9ba75329a0b48b6.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'D.NAME=\"Dygraph\",D.VERSION=\"2.2.1\"' and Dan Vanderkam license headers (0.42d6c9ba75329a0b48b6.js)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

@@ -108,6 +108,30 @@ def test_gzip_with_a_bad_trailer_keeps_its_data(tmp_path):
         "damaged stream" in w for n in tree.nodes for w in n.meta.get("warnings", []))
 
 
+def test_damaged_file_system_salvages_unlisted_programs(tmp_path):
+    # (UniFi Protect CV22) a rootfs decoded from a stream whose check fails: directories past a damaged point do
+    # not list their files, so the ELF programs inside its bytes are carved as files of that file system
+    elf = _elf32(30_000)
+    inner = _tar({"bin/tool": _noise(300_000, 20), "etc/acme-release": b"ACME 3.0\n" * 50,
+                  "var/blob": _noise(5000, 17) + elf + _noise(5000, 18)})
+    gz = bytearray(gzip.compress(inner))
+    gz[-8] ^= 0xFF
+    tree = _scan(tmp_path, "rootfs.img", _noise(70_000, 19) + bytes(gz))
+    tar = [n for n in tree.nodes if n.meta.get("salvaged_elves")]
+    assert tar, [(n.path, n.meta.get("warnings")) for n in tree.nodes]
+    got = [n for n in tree.nodes if n.meta.get("salvaged")]
+    assert len(got) == 1 and got[0].size == len(elf) and got[0].root == tar[0].id, [n.path for n in got]
+
+
+def test_intact_file_system_is_not_salvaged(tmp_path):
+    # the same tree from a sound stream: the reader lists everything, nothing is carved from it
+    elf = _elf32(30_000)
+    inner = _tar({"bin/tool": _noise(300_000, 20), "etc/acme-release": b"ACME 3.0\n" * 50,
+                  "var/blob": _noise(5000, 17) + elf + _noise(5000, 18)})
+    tree = _scan(tmp_path, "rootfs.img", _noise(70_000, 19) + gzip.compress(inner))
+    assert not any(n.meta.get("salvaged") for n in tree.nodes)
+
+
 def test_xor_needs_a_readable_result(tmp_path):
     # repeated blocks in random data, but nothing readable once decoded: left as unknown data
     blob = b"".join(_noise(4000, i) + bytes(range(16)) * 8 for i in range(40))

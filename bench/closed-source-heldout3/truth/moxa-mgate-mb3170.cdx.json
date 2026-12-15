@@ -1,0 +1,173 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:07b5ffb9-141b-598c-9f83-da1a9366c058",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "moxa-mgate-mb3170:image",
+      "name": "Moxa MGate MB3170/MB3170I Modbus TCP-to-serial gateway, firmware v4.7",
+      "version": "4.7",
+      "supplier": {
+        "name": "Moxa"
+      },
+      "description": "moxa-mgate-mb3170-firmware-v4.7.rom = Moxa '*FRM' header (u32 BE 1, 0x000e92cc) then one uncompressed image: embedded web pages and JavaScript (0x400..0x3a000), ARM code and rodata of Moxa's own RTOS application (Modbus gateway, ProCOM, web server 'MoxaHttp/2.2', SNMP, syslog), an mbed TLS X.509/TLS stack and PEM certificates (0xe097c..). No Linux, no compressed sections. Offsets are file offsets."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "moxa-mgate-mb3170:0:moxa-mgate-mb3170-firmware",
+      "name": "moxa-mgate-mb3170-firmware",
+      "supplier": {
+        "name": "Moxa"
+      },
+      "version": "4.7",
+      "purl": "pkg:generic/moxa-mgate-mb3170-firmware@4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "moxa-mgate-mb3170-firmware-v4.7.rom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "model strings 'MGate MB3170', 'MGate MB3170I', 'MGate MB3170-M-SC' ... (0xdff80, 0xe24cc); 'Server: MoxaHttp/2.2' (0xd7a08); '%X.%X.%X Build %s' (0xdff5c); Modbus gateway code ('mb_transparentd', 'putReqToSlaveQ'); release 4.7 from the file name moxa-mgate-mb3170-firmware-v4.7.rom"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mgate-mb3170,moxa-mgate,mb3170"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "moxa-mgate-mb3170:1:mbedtls",
+      "name": "mbedtls",
+      "purl": "pkg:generic/mbedtls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "moxa-mgate-mb3170-firmware-v4.7.rom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: mbed TLS x509_crt_info()/x509 format strings '%scert. version     : %d', '%sissuer name       : ', '%s            hardware serial number : ' (0xe0a59), ' (%s, MGF1-%s, 0x%02X)' (0xe094c), TLS PRF labels 'extended master secret', 'key expansion' (0xe085c..) and 'SSLv3.0'/'TLSv1.2'; mbed TLS version string not compiled in"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed-tls,polarssl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "moxa-mgate-mb3170:2:folder-tree-js",
+      "name": "folder-tree-js",
+      "purl": "pkg:generic/folder-tree-js",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "moxa-mgate-mb3170-firmware-v4.7.rom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: web menu script: '// You are free to copy the \"Folder-Tree\" script as long as you keep this copyright notice:' (0x347a3), '// Author: Marcelino Alves Martins (martins@hks.com) December '97.' (0x34844); 'insDoc(aux1, gLnk(...))' menu calls; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "treeview,treeview.net,foldertree"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "moxa-mgate-mb3170:3:sha256-js",
+      "name": "sha256-js",
+      "purl": "pkg:generic/sha256-js",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "moxa-mgate-mb3170-firmware-v4.7.rom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: web page script 'sha256.js' (0xfa0): '*  Original code by Angel Marin, Paul Johnston.' (0x337b1), 'binb2hex(core_sha256(str2binb(s), s.length * chrsz))', 'Utf8Encode'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "webtoolkit-sha256,sha256.js"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

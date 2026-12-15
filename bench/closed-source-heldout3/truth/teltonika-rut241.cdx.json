@@ -1,0 +1,3092 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:fa6b9081-8b22-5af5-b253-68119f77932f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "teltonika-rut241:image",
+      "name": "Teltonika RUT241 LTE router (MediaTek MT76x8 class, MIPS 24Kc LE), RutOS RUT2M_R_00.07.24.10",
+      "version": "00.07.24.10",
+      "supplier": {
+        "name": "Teltonika Networks"
+      },
+      "description": "RUT2M_R_00.07.24.10_WEBUI.bin = legacy uImage 'MIPS RUTOS Linux-5.15.200' (LZMA kernel at 0x40, 0x21859b bytes) followed by squashfs 4.0 xz at 0x220000 (3183 files, 315 symlinks). RutOS is OpenWrt-based: usr/lib/opkg/info holds 464 package control files (Version, Source, License, CPE-ID) that give the versions below. Paths are relative to the squashfs root, except kernel.bin (the LZMA kernel at 0x40)."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "teltonika-rut241:0:teltonika-rutos",
+      "name": "teltonika-rutos",
+      "supplier": {
+        "name": "Teltonika Networks"
+      },
+      "version": "00.07.24.10",
+      "purl": "pkg:generic/teltonika-rutos@00.07.24.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/upgrade/keep.d/vuci.sysupgrade,usr/lib/lua/vuci.so,bin/trigger_vuci_routes_reload,usr/lib/uhttpd_api_subscriber.so,lib/upgrade/keep.d/legacy,sbin/api,usr/local/bin/backup_apn_db,usr/sbin/datasender,usr/sbin/dfota,usr/libexec/rpcd/rpc-dfota,sbin/lpac,sbin/esim_delete_profiles,usr/sbin/event_juggler,usr/bin/fwcert,usr/bin/gkeepalive,usr/sbin/gsmctl,usr/sbin/gsmd,bin/board_modem,lib/preinit/82_modem_power,usr/bin/inetd-ubus,usr/lib/libioman.so,usr/bin/iomand,lib/upgrade/keep.d/iomand,lib/upgrade/keep.d/ip_blockd,usr/bin/ip_blockd,lib/modules/5.15.200/tlt_gpio.ko,lib/modules/5.15.200/pulse_counter.ko,usr/bin/ledman,usr/lib/libapi.so,usr/lib/rpcd/bjson_rpc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/version 'RUT2M_R_00.07.24.10'; usr/lib/os-release 'NAME=\"RUTOS\"', 'VERSION=\"R_00.07.24.10\"'; file name RUT2M_R_00.07.24.10_WEBUI.bin; opkg packages with License 'Teltonika-closed' (gsm 7.24.10-1, mobifd 7.24.10, apn_db 7.24.10); 183 opkg packages under the vendor licence/paths (api-core, apn_db, data-sender-mod-base, data-sender-mod-deflate, data-sender-mod-format-custom, data-sender-mod-gsm, data-sender-mod-gzip, data-sender-mod-http ...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "rutos,teltonika-firmware,rut241"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:1:openwrt",
+      "name": "openwrt",
+      "version": "r16279-5cc0535800",
+      "purl": "pkg:generic/openwrt@r16279-5cc0535800",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/config_generate,sbin/user_defaults,sbin/reboot,lib/preinit/82_setup_homedir,lib/preinit/10_indicate_preinit,sbin/perm,usr/lib/os-release,sbin/sysupgrade,lib/upgrade/remap.conf,lib/preinit/02_sysinfo,lib/config.d/500-generate-device-identifier,lib/preinit/84_set_password"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/base-files.control 'Version: 3065-r16279-5cc0535800'; 'OpenWrt GCC 8.4.0 r16279-5cc0535800' in kernel and ELF comments; usr/lib/os-release 'ID_LIKE=\"lede openwrt\"', 'BUILD_ID=\"r16279-5cc0535800\"'; no OpenWrt release number stated (etc/openwrt_release absent)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "base-files"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3065-r16279-5cc0535800"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:2:busybox",
+      "name": "busybox",
+      "version": "1.34.1",
+      "purl": "pkg:generic/busybox@1.34.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox,lib/upgrade/keep.d/busybox,sbin/udhcpc,usr/sbin/untpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/busybox.control 'Version: 1.34.1-126.20' (Source: package/utils/busybox; packages busybox udhcpc untpd); 'BusyBox v1.34.1 (2026-11-26 07:52:30 UTC)' in bin/busybox; 'udhcp 1.34.1' in sbin/udhcpc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udhcpc,untpd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.34.1-126.20"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:3:ca-certificates",
+      "name": "ca-certificates",
+      "version": "20240203",
+      "purl": "pkg:generic/ca-certificates@20240203",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/permtab.d/ca-certificates,etc/uci-defaults/certificates-section,etc/ssl/certs/ca-certificates.crt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ca-bundle.control 'Version: 20240203-2' (Source: package/system/ca-certificates; packages ca-bundle)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ca-bundle"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "20240203-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:4:curl",
+      "name": "curl",
+      "version": "8.22.0",
+      "purl": "pkg:generic/curl@8.22.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/curl,usr/lib/libcurl.so.4.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/curl.control 'Version: 8.22.0-32.1' (Source: package/network/utils/curl; packages curl libcurl4); 'curl/8.22.0' in usr/bin/curl, 'libcurl/8.22.0' in usr/lib/libcurl.so.4.8.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl,libcurl4"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "8.22.0-32.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:5:davici",
+      "name": "davici",
+      "version": "1.4",
+      "purl": "pkg:generic/davici@1.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdavici.so.0.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/davici.control 'Version: 1.4-1' (Source: package/libs/davici; packages davici)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.4-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:6:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.90",
+      "purl": "pkg:generic/dnsmasq@2.90",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/upgrade/keep.d/dnsmasq,usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/dnsmasq.control 'Version: 2.90-69.3' (Source: package/network/services/dnsmasq; packages dnsmasq)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.90-69.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:7:dropbear",
+      "name": "dropbear",
+      "version": "2025.89",
+      "purl": "pkg:generic/dropbear@2025.89",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/preinit/99_10_failsafe_dropbear,usr/sbin/dropbear"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/dropbear.control 'Version: 2025.89-8' (Source: package/network/services/dropbear; packages dropbear)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dropbear_ssh"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2025.89-8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:8:ethtool",
+      "name": "ethtool",
+      "version": "6.15",
+      "purl": "pkg:generic/ethtool@6.15",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ethtool.control 'Version: 6.15-3' (Source: package/network/utils/ethtool; packages ethtool); 'ethtool version 6.15' in usr/sbin/ethtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.15-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:9:firewall",
+      "name": "firewall",
+      "version": "2022-02-17-4cd7d4f3",
+      "purl": "pkg:generic/firewall@2022-02-17-4cd7d4f3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/fw3,usr/bin/attack_prevention"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/firewall.control 'Version: 2022-02-17-4cd7d4f3-16' (Source: package/network/config/firewall; packages firewall)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2022-02-17-4cd7d4f3-16"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:10:fstools",
+      "name": "fstools",
+      "version": "2022-05-03-9e11b372",
+      "purl": "pkg:generic/fstools@2022-05-03-9e11b372",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mount_root,sbin/jffs2reset,lib/libfstools.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/fstools.control 'Version: 2022-05-03-9e11b372-57' (Source: package/system/fstools; packages fstools)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2022-05-03-9e11b372-57"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:11:fwtool",
+      "name": "fwtool",
+      "version": "2019-11-12-8f7fe925",
+      "purl": "pkg:generic/fwtool@2019-11-12-8f7fe925",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/fwtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/fwtool.control 'Version: 2019-11-12-8f7fe925-1' (Source: package/system/fwtool; packages fwtool)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2019-11-12-8f7fe925-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:12:ubox",
+      "name": "ubox",
+      "version": "2020-10-25-9ef88681",
+      "purl": "pkg:generic/ubox@2020-10-25-9ef88681",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/getrandom,sbin/logread,sbin/logd,lib/config.d/150-generate-log-services,lib/libvalidate.so,sbin/validate_data,sbin/kmodloader"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/getrandom.control 'Version: 2020-10-25-9ef88681-16' (Source: package/system/ubox; packages getrandom logd ubox)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "getrandom,logd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2020-10-25-9ef88681-16"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:13:libgpiod",
+      "name": "libgpiod",
+      "version": "1.6.3",
+      "purl": "pkg:generic/libgpiod@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/gpioinfo,usr/bin/gpiofind,usr/bin/gpioset,usr/bin/gpioget,usr/lib/libgpiod.so.2.2.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/gpiod-tools.control 'Version: 1.6.3-1' (Source: package/libs/libgpiod; packages gpiod-tools libgpiod)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gpiod-tools"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.6.3-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:14:gre",
+      "name": "gre",
+      "version": "15",
+      "purl": "pkg:generic/gre@15",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/usr/lib/netifd/proto/gre.sh,etc/uci-defaults/7.24/99-gre_zone_device,etc/uci-defaults/7.21/99-gre_migrate_service"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/gre.control 'Version: 15' (Source: package/network/config/gre; packages gre)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:15:hostapd",
+      "name": "hostapd",
+      "version": "2.12-dev",
+      "purl": "pkg:generic/hostapd@2.12-dev",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/wpad"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/hostapd-common.control 'Version: 2.12-dev-10' (Source: package/network/services/hostapd; packages hostapd-common wpad-openssl); 'wpa_supplicant v2.12-devel' in usr/sbin/wpad"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wpa_supplicant,wpad,wpad-openssl,hostapd-common"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.12-devel,2.12,2.12-dev-10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:16:iproute2",
+      "name": "iproute2",
+      "version": "5.19.0",
+      "purl": "pkg:generic/iproute2@5.19.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/libexec/ip-full"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ip-full.control 'Version: 5.19.0-13' (Source: package/network/utils/iproute2; packages ip-full)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ip-full"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.19.0-13"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:17:iptables",
+      "name": "iptables",
+      "version": "1.8.7",
+      "purl": "pkg:generic/iptables@1.8.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/xtables-legacy-multi,usr/local/usr/lib/libip4tc.so.2.0.0,usr/local/usr/lib/libiptext4.so,usr/local/usr/lib/libiptext6.so,usr/local/usr/lib/libip6tc.so.2.0.0,usr/local/usr/lib/libiptext.so,usr/local/usr/lib/libxtables.so.12.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ip6tables-mod-nat.control 'Version: 1.8.7-5' (Source: package/network/utils/iptables; packages ip6tables-mod-nat ip6tables iptables-mod-conntrack-extra iptables-mod-ipopt iptables-mod-ipsec iptables libip4tc2 libip6tc2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ip6tables-mod-nat,ip6tables,iptables-mod-conntrack-extra,iptables-mod-ipopt,iptables-mod-ipsec,libip4tc2,libip6tc2,libxtables12"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8.7-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:18:ipset",
+      "name": "ipset",
+      "version": "7.6",
+      "purl": "pkg:generic/ipset@7.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ipset,usr/lib/libipset.so.13.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ipset.control 'Version: 7.6-1' (Source: package/network/utils/ipset; packages ipset libipset13)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libipset13"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "7.6-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:19:iw",
+      "name": "iw",
+      "version": "5.19",
+      "purl": "pkg:generic/iw@5.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/iw"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/iw-515.control 'Version: 5.19-1' (Source: package/network/utils/iw-515; packages iw-515)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "iw-515"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.19-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:20:iwinfo",
+      "name": "iwinfo",
+      "version": "2025-02-06-9cec6b4d",
+      "purl": "pkg:generic/iwinfo@2025-02-06-9cec6b4d",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/iwinfo,usr/lib/lua/iwinfo.so,usr/lib/libiwinfo.so.20230701"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/iwinfo.control 'Version: 2025-02-06-9cec6b4d-5' (Source: package/network/utils/iwinfo; packages iwinfo libiwinfo-data libiwinfo-lua libiwinfo20230701)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libiwinfo-data,libiwinfo-lua,libiwinfo20230701"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2025-02-06-9cec6b4d-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:21:libubox",
+      "name": "libubox",
+      "version": "2024-03-29-eb9bcb64",
+      "purl": "pkg:generic/libubox@2024-03-29-eb9bcb64",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/jshn,lib/libblobmsg_json.so.20240329,lib/libjson_script.so.20240329,usr/lib/lua/uloop.so,lib/libubox.so.20240329"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/jshn.control 'Version: 2024-03-29-eb9bcb64-2' (Source: package/libs/libubox; packages jshn libblobmsg-json20240329 libjson-script20240329 libubox-lua libubox20240329)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jshn,libblobmsg-json20240329,libjson-script20240329,libubox-lua,libubox20240329"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2024-03-29-eb9bcb64-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:22:jsonfilter",
+      "name": "jsonfilter",
+      "version": "2018-02-04-c7e938d6",
+      "purl": "pkg:generic/jsonfilter@2018-02-04-c7e938d6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/jsonfilter"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/jsonfilter.control 'Version: 2018-02-04-c7e938d6-1' (Source: package/utils/jsonfilter; packages jsonfilter)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2018-02-04-c7e938d6-1"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "teltonika-rut241:23:linux",
+      "name": "linux",
+      "version": "5.15.200",
+      "purl": "pkg:generic/linux@5.15.200",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "kernel.bin,lib/modules/5.15.200"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 5.15.200 (app@runner-...) (mipsel-openwrt-linux-musl-gcc (OpenWrt GCC 8.4.0 r16279-5cc0535800) 8.4.0, GNU ld (GNU Binutils) 2.34) #0 Thu Nov 26 07:52:30 2026' in the LZMA kernel at 0x40; uImage name 'MIPS RUTOS Linux-5.15.200'; lib/modules/5.15.200, vermagic=5.15.200; opkg 'kernel' 5.15.200-1-1853fb25..."
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.15.200-1-1853fb254da5ddc2e1696d0dbefc0bff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:24:linux-backports",
+      "name": "linux-backports",
+      "version": "6.5",
+      "purl": "pkg:generic/linux-backports@6.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.15.200/cfg80211.ko,lib/modules/5.15.200/compat.ko,lib/modules/5.15.200/mac80211.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/kmod-mac80211_515.control 'Version: 5.15.200+6.5-2' (backports 6.5 built for kernel 5.15.200); lib/modules/5.15.200/mac80211.ko, cfg80211.ko, compat.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "backports,mac80211"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.15.200+6.5-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:25:mt76",
+      "name": "mt76",
+      "version": "2023-09-18-2afc7285",
+      "purl": "pkg:generic/mt76@2023-09-18-2afc7285",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.15.200/mt76.ko,lib/modules/5.15.200/mt7603e.ko,lib/firmware/mt7628_e2.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/kmod-mt76-core_515.control 'Version: 5.15.200+2023-09-18-2afc7285-3'; lib/modules/5.15.200/mt76.ko, mt7603e.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.15.200+2023-09-18-2afc7285-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:26:musl",
+      "name": "musl",
+      "version": "1.2.4",
+      "purl": "pkg:generic/musl@1.2.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libc.so,lib/ld-musl-mipsel-sf.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libc.control 'Version: 1.2.4-3' (Source: package/libs/toolchain); 'musl libc (mipsel-sf)' in lib/libc.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libatomic1,libc,libgcc1,libpthread,librt"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "8.4.0-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:27:libcap",
+      "name": "libcap",
+      "version": "2.69",
+      "purl": "pkg:generic/libcap@2.69",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/setcap,usr/sbin/getcap,usr/sbin/getpcaps,usr/lib/libcap.so.2.69"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libcap-bin.control 'Version: 2.69-1' (Source: package/libs/libcap; packages libcap-bin libcap)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcap-bin"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.69-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:28:c-ares",
+      "name": "c-ares",
+      "version": "1.19.1",
+      "purl": "pkg:generic/c-ares@1.19.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcares.so.2.6.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libcares.control 'Version: 1.19.1-2' (Source: package/libs/c-ares; packages libcares)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcares"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.19.1-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:29:json-c",
+      "name": "json-c",
+      "version": "0.15",
+      "purl": "pkg:generic/json-c@0.15",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjson-c.so.5.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libjson-c5.control 'Version: 0.15-2' (Source: package/libs/libjson-c; packages libjson-c5)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjson-c,libjson-c5"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.15-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:30:lzo",
+      "name": "lzo",
+      "version": "2.10",
+      "purl": "pkg:generic/lzo@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/liblzo2.control 'Version: 2.10-4' (Source: package/libs/lzo; packages liblzo2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzo,liblzo2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.10-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:31:libmnl",
+      "name": "libmnl",
+      "version": "1.0.4",
+      "purl": "pkg:generic/libmnl@1.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmnl.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libmnl0.control 'Version: 1.0.4-2' (Source: package/libs/libmnl; packages libmnl0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmnl0"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.4-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:32:mosquitto",
+      "name": "mosquitto",
+      "version": "2.0.21",
+      "purl": "pkg:generic/mosquitto@2.0.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmosquitto.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libmosquitto-ssl.control 'Version: 2.0.21-4' (Source: package/network/services/mosquitto; packages libmosquitto-ssl)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmosquitto,libmosquitto-ssl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.21-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:33:libnetfilter-conntrack",
+      "name": "libnetfilter-conntrack",
+      "version": "1.0.8",
+      "purl": "pkg:generic/libnetfilter-conntrack@1.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnetfilter_conntrack.so.3.7.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnetfilter-conntrack3.control 'Version: 1.0.8-1' (Source: package/libs/libnetfilter-conntrack; packages libnetfilter-conntrack3)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter_conntrack,libnetfilter-conntrack3"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.8-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:34:libnfnetlink",
+      "name": "libnfnetlink",
+      "version": "1.0.1",
+      "purl": "pkg:generic/libnfnetlink@1.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnfnetlink.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnfnetlink0.control 'Version: 1.0.1-4' (Source: package/libs/libnfnetlink; packages libnfnetlink0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnfnetlink0"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.1-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:35:libnftnl",
+      "name": "libnftnl",
+      "version": "1.2.5",
+      "purl": "pkg:generic/libnftnl@1.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnftnl.so.11.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnftnl11.control 'Version: 1.2.5-5' (Source: package/libs/libnftnl; packages libnftnl11)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnftnl11"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.5-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:36:nghttp2",
+      "name": "nghttp2",
+      "version": "1.43.0",
+      "purl": "pkg:generic/nghttp2@1.43.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnghttp2.so.14.20.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnghttp2-14.control 'Version: 1.43.0-1' (Source: package/libs/nghttp2; packages libnghttp2-14)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnghttp2,libnghttp2-14"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.43.0-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:37:libnl",
+      "name": "libnl",
+      "version": "3.9.0",
+      "purl": "pkg:generic/libnl@3.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-3.so.200.26.0,usr/lib/libnl-genl-3.so.200.26.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnl-core200.control 'Version: 3.9.0-1' (Source: package/libs/libnl; packages libnl-core200 libnl-genl200)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl-core200,libnl-genl200"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.9.0-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:38:libnl-tiny",
+      "name": "libnl-tiny",
+      "version": "2023-04-02-11b7c5f0",
+      "purl": "pkg:generic/libnl-tiny@2023-04-02-11b7c5f0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-tiny.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnl-tiny2023-04-02.control 'Version: 2023-04-02-11b7c5f0-1' (Source: package/libs/libnl-tiny; packages libnl-tiny2023-04-02)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl-tiny2023-04-02"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2023-04-02-11b7c5f0-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:39:openssl",
+      "name": "openssl",
+      "version": "3.5.9",
+      "purl": "pkg:generic/openssl@3.5.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/ossl-modules/legacy.so,usr/lib/libssl.so.3,usr/lib/libcrypto.so.3,usr/bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libopenssl-conf.control 'Version: 3.5.9-6' (Source: package/libs/openssl; packages libopenssl-conf libopenssl-legacy libopenssl3 openssl-util); 'OpenSSL 3.5.9 29 Sep 2026' in usr/lib/libcrypto.so.3, usr/bin/openssl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libopenssl-conf,libopenssl-legacy,libopenssl3,openssl-util"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.5.9-6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:40:pcre2",
+      "name": "pcre2",
+      "version": "10.37",
+      "purl": "pkg:generic/pcre2@10.37",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcre2-8.so.0.10.2,usr/lib/libpcre2-posix.so.3.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libpcre2.control 'Version: 10.37-6' (Source: package/libs/pcre2; packages libpcre2); '10.37 2021-05-26' in usr/lib/libpcre2-8.so.0.10.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pcre,libpcre2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "10.37-6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:41:sqlite",
+      "name": "sqlite",
+      "version": "3.50.4",
+      "purl": "pkg:generic/sqlite@3.50.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsqlite3.so.3.50.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libsqlite3-0.control 'Version: 3.50.4-3' (Source: package/libs/sqlite3; packages libsqlite3-0); source id '2025-07-30 19:33:53 4d8adfb30e03...' in usr/lib/libsqlite3.so.3.50.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsqlite3-0"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3500400,3.50.4-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:42:ubus",
+      "name": "ubus",
+      "version": "2025-10-19-6fdf7a97",
+      "purl": "pkg:generic/ubus@2025-10-19-6fdf7a97",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/ubus.so,lib/libubus.so.20251019,bin/ubus,sbin/ubusd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libubus-lua.control 'Version: 2025-10-19-6fdf7a97-2' (Source: package/system/ubus; packages libubus-lua libubus20251019 ubus ubusd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libubus-lua,libubus20251019,ubusd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2025-10-19-6fdf7a97-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:43:uci",
+      "name": "uci",
+      "version": "2021-10-22-f84f49f0",
+      "purl": "pkg:generic/uci@2021-10-22-f84f49f0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/uci.so,lib/libuci.so,sbin/uci"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libuci-lua.control 'Version: 2021-10-22-f84f49f0-24-24' (Source: package/system/uci; packages libuci-lua libuci20130104 uci)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuci-lua,libuci20130104"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-10-22-f84f49f0-24-24"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:44:uclient",
+      "name": "uclient",
+      "version": "2021-05-15-6a6011df",
+      "purl": "pkg:generic/uclient@2021-05-15-6a6011df",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libuclient.so,bin/uclient-fetch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libuclient20201210.control 'Version: 2021-05-15-6a6011df-2' (Source: package/libs/uclient; packages libuclient20201210 uclient-fetch)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuclient20201210,uclient-fetch"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-05-15-6a6011df-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:45:ucode",
+      "name": "ucode",
+      "version": "2023-06-06-c7d84aae",
+      "purl": "pkg:generic/ucode@2023-06-06-c7d84aae",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libucode.so.20220812,usr/lib/ucode/fs.so,usr/lib/ucode/nl80211.so,usr/lib/ucode/rtnl.so,usr/lib/ucode/ubus.so,usr/lib/ucode/uloop.so,usr/bin/ucode"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libucode20220812.control 'Version: 2023-06-06-c7d84aae-2' (Source: package/utils/ucode; packages libucode20220812 ucode-mod-fs ucode-mod-nl80211 ucode-mod-rtnl ucode-mod-ubus ucode-mod-uloop ucode)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libucode20220812,ucode-mod-fs,ucode-mod-nl80211,ucode-mod-rtnl,ucode-mod-ubus,ucode-mod-uloop"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2023-06-06-c7d84aae-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:46:ustream-ssl",
+      "name": "ustream-ssl",
+      "version": "2026-03-01-99f1c0db",
+      "purl": "pkg:generic/ustream-ssl@2026-03-01-99f1c0db",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libustream-ssl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libustream-openssl20201210.control 'Version: 2026-03-01-99f1c0db-1' (Source: package/libs/ustream-ssl; packages libustream-openssl20201210)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libustream-openssl20201210"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2026-03-01-99f1c0db-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:47:lua-lsqlite3",
+      "name": "lua-lsqlite3",
+      "version": "0.9.5",
+      "purl": "pkg:generic/lua-lsqlite3@0.9.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/lsqlite3.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/lsqlite3.control 'Version: 0.9.5-1' (Source: package/lang/lua/lua-lsqlite3; packages lsqlite3)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lsqlite3"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9.5-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:48:luajit",
+      "name": "luajit",
+      "version": "2.1.2025.05.29",
+      "purl": "pkg:generic/luajit@2.1.2025.05.29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/luajit,usr/lib/libluajit-5.1.so.2.1.ROLLING"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luajit2.control 'Version: 2.1.2025.05.29-2' (Source: package/lang/luajit2; packages luajit2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "luajit2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.2025.05.29-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:49:luasec",
+      "name": "luasec",
+      "version": "0.9",
+      "purl": "pkg:generic/luasec@0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/ssl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luasec.control 'Version: 0.9-1' (Source: package/lang/lua/luasec; packages luasec)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:50:luasocket",
+      "name": "luasocket",
+      "version": "2019-04-21-733af884",
+      "purl": "pkg:generic/luasocket@2019-04-21-733af884",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/socket-3.0-rc1.so,usr/lib/lua/socket/unix.so,usr/lib/lua/mime-1.0.3.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luasocket.control 'Version: 2019-04-21-733af884-2' (Source: package/lang/lua/luasocket; packages luasocket)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2019-04-21-733af884-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:51:luci-lib-ip",
+      "name": "luci-lib-ip",
+      "version": "2026-04-07",
+      "purl": "pkg:generic/luci-lib-ip@2026-04-07",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/luci/ip.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luci-lib-ip.control 'Version: 2026-04-07' (Source: package/lang/lua/luci-lib-ip; packages luci-lib-ip)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:52:luci-lib-jsonc",
+      "name": "luci-lib-jsonc",
+      "version": "2026-05-22",
+      "purl": "pkg:generic/luci-lib-jsonc@2026-05-22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/luci/jsonc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luci-lib-jsonc.control 'Version: 2026-05-22' (Source: package/lang/lua/luci-lib-jsonc; packages luci-lib-jsonc)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:53:luci-lib-nixio",
+      "name": "luci-lib-nixio",
+      "version": "2026-04-07",
+      "purl": "pkg:generic/luci-lib-nixio@2026-04-07",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lua/nixio.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/luci-lib-nixio.control 'Version: 2026-04-07' (Source: package/lang/lua/luci-lib-nixio; packages luci-lib-nixio)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:54:minizip",
+      "name": "minizip",
+      "version": "4.0.7",
+      "purl": "pkg:generic/minizip@4.0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/minizip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/minizip.control 'Version: 4.0.7-2' (Source: package/utils/minizip; packages minizip)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "minizip-ng"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.0.7-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:55:mtd",
+      "name": "mtd",
+      "version": "27",
+      "purl": "pkg:generic/mtd@27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mtd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/mtd.control 'Version: 27' (Source: package/system/mtd; packages mtd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:56:mwan3",
+      "name": "mwan3",
+      "version": "2.10.12",
+      "purl": "pkg:generic/mwan3@2.10.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/usr/lib/mwan3/libwrap_mwan3_sockopt.so.1.0,usr/local/usr/sbin/mwan3,usr/local/usr/sbin/mwan3track,usr/local/usr/sbin/mwan3rtmon,usr/local/usr/libexec/rpcd/mwan3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/mwan3.control 'Version: 2.10.12-20' (Source: package/network/services/mwan3; packages mwan3)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.10.12-20"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:57:netifd",
+      "name": "netifd",
+      "version": "2025-05-23-7901e66c",
+      "purl": "pkg:generic/netifd@2025-05-23-7901e66c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/dhcp.script,sbin/wan_info,lib/upgrade/keep.d/netifd,sbin/netifd,sbin/devstatus,lib/network/300-setup-network,usr/libexec/rpcd/wan_info,sbin/ifstatus,sbin/ifup,lib/config.d/300-setup-network"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/netifd.control 'Version: 2025-05-23-7901e66c-9' (Source: package/network/config/netifd; packages netifd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2025-05-23-7901e66c-9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:58:ntpclient",
+      "name": "ntpclient",
+      "version": "2026-06-04",
+      "purl": "pkg:generic/ntpclient@2026-06-04",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ntpclient.control 'Version: 2026-06-04-1' (Source: package/teltonika/ntpclient; packages ntpclient)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2026-06-04-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:59:odhcp6c",
+      "name": "odhcp6c",
+      "version": "2021-01-09-53f07e90",
+      "purl": "pkg:generic/odhcp6c@2021-01-09-53f07e90",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/dhcpv6.script,usr/sbin/odhcp6c"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/odhcp6c.control 'Version: 2021-01-09-53f07e90-16' (Source: package/network/ipv6/odhcp6c; packages odhcp6c)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-01-09-53f07e90-16"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:60:odhcpd",
+      "name": "odhcpd",
+      "version": "2021-07-18-bc9d317f",
+      "purl": "pkg:generic/odhcpd@2021-07-18-bc9d317f",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/odhcpd,usr/sbin/odhcpd-update"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/odhcpd-ipv6only.control 'Version: 2021-07-18-bc9d317f-20.3' (Source: package/network/services/odhcpd; packages odhcpd-ipv6only)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "odhcpd-ipv6only"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-07-18-bc9d317f-20.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:61:openssh",
+      "name": "openssh",
+      "version": "9.6p1",
+      "purl": "pkg:generic/openssh@9.6p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/sftp-server"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/openssh-sftp-server.control 'Version: 9.6p1-1' (Source: package/network/services/openssh; packages openssh-sftp-server)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "openssh-sftp-server"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "9.6p1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:62:openvpn",
+      "name": "openvpn",
+      "version": "2.6.22",
+      "purl": "pkg:generic/openvpn@2.6.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/openvpn,usr/libexec/openvpn-hotplug"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/openvpn-openssl.control 'Version: 2.6.22-25' (Source: package/network/services/openvpn; packages openvpn-openssl); 'OpenVPN 2.6.22' in usr/sbin/openvpn"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "openvpn-openssl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.6.22-25"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:63:openwrt-keyring",
+      "name": "openwrt-keyring",
+      "version": "2021-02-20-49283916",
+      "purl": "pkg:generic/openwrt-keyring@2021-02-20-49283916",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/opkg/keys/2f8b0b98e08306bf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/openwrt-keyring.control 'Version: 2021-02-20-49283916-2' (Source: package/system/openwrt-keyring; packages openwrt-keyring)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-02-20-49283916-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:64:opkg",
+      "name": "opkg",
+      "version": "2021-06-13-1bf042dd",
+      "purl": "pkg:generic/opkg@2021-06-13-1bf042dd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/upgrade/keep.d/opkg,bin/opkg,usr/sbin/opkg-key,sbin/opkg-cleanup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/opkg.control 'Version: 2021-06-13-1bf042dd-5' (Source: package/system/opkg; packages opkg)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-06-13-1bf042dd-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:65:ppp",
+      "name": "ppp",
+      "version": "2.4.9",
+      "purl": "pkg:generic/ppp@2.4.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/pppd/2.4.9/pppoe.so,usr/lib/pppd/2.4.9/pppol2tp.so,usr/lib/pppd/2.4.9/pptp.so,lib/upgrade/keep.d/ppp,usr/sbin/pppd,usr/libexec/rpcd/ip,lib/netifd/ppp-up,lib/netifd/ppp-down,lib/netifd/ppp6-up"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ppp-mod-pppoe.control 'Version: 2.4.9.git-2021-01-04-19' (Source: package/network/services/ppp; packages ppp-mod-pppoe ppp-mod-pppol2tp ppp-mod-pptp ppp)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ppp-mod-pppoe,ppp-mod-pppol2tp,ppp-mod-pptp"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.4.9.git-2021-01-04,2.4.9.git-2021-01-04-19"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:66:pptpd",
+      "name": "pptpd",
+      "version": "1.4.0",
+      "purl": "pkg:generic/pptpd@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pptpd,usr/sbin/pptpctrl,usr/lib/pptpd/pptpd-logwtmp.so,usr/sbin/bcrelay"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/pptpd.control 'Version: 1.4.0-17' (Source: package/network/services/pptpd; packages pptpd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pptp_server"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.4.0-17"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:67:procd",
+      "name": "procd",
+      "version": "2021-02-23-37eed131",
+      "purl": "pkg:generic/procd@2021-02-23-37eed131",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/init,sbin/askfirst,sbin/procd,lib/libsetlbf.so,sbin/udevtrigger,sbin/upgraded,sbin/reload_config"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/procd-init.control 'Version: 2021-02-23-37eed131-58.4' (Source: package/system/procd; packages procd-init procd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "procd-init"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-02-23-37eed131-58.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:68:resolveip",
+      "name": "resolveip",
+      "version": "2",
+      "purl": "pkg:generic/resolveip@2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/resolveip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/resolveip.control 'Version: 2' (Source: package/network/utils/resolveip; packages resolveip)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:69:rpcd",
+      "name": "rpcd",
+      "version": "2026-09-14",
+      "purl": "pkg:generic/rpcd@2026-09-14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/rpcd/file.so,usr/lib/rpcd/iwinfo.so,usr/lib/rpcd/rc.so,usr/lib/rpcd/rpcsys.so,usr/lib/rpcd/uci.so,lib/upgrade/keep.d/rpcd,usr/libexec/rpcd/integrity,usr/libexec/rpcd/lan_info,usr/libexec/rpcd/rpc-sys-ext,sbin/rpcd,usr/sbin/session"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/rpcd-mod-file.control 'Version: 2026-09-14-1' (Source: package/system/rpcd; packages rpcd-mod-file rpcd-mod-iwinfo rpcd-mod-rc rpcd-mod-rpcsys rpcd-mod-uci rpcd session)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "rpcd-mod-file,rpcd-mod-iwinfo,rpcd-mod-rc,rpcd-mod-rpcsys,rpcd-mod-uci,session"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2026-09-14-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:70:rpcd-mod-rrdns",
+      "name": "rpcd-mod-rrdns",
+      "version": "2025-03-25",
+      "purl": "pkg:generic/rpcd-mod-rrdns@2025-03-25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/rpcd/rrdns.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/rpcd-mod-rrdns.control 'Version: 2025-03-25' (Source: package/libs/rpcd-mod-rrdns; packages rpcd-mod-rrdns)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:71:shellinabox",
+      "name": "shellinabox",
+      "version": "2026-09-02",
+      "purl": "pkg:generic/shellinabox@2026-09-02",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/uhttpd_cli.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/shellinabox.control 'Version: 2026-09-02-6' (Source: package/teltonika/shellinabox; packages shellinabox)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2026-09-02-6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:72:strongswan",
+      "name": "strongswan",
+      "version": "5.9.14",
+      "purl": "pkg:generic/strongswan@5.9.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/ipsec/libcharon.so.0.0.0,usr/lib/ipsec/charon,usr/local/usr/lib/ipsec/plugins/libstrongswan-connmark.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-constraints.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-eap-identity.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-eap-mschapv2.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-kernel-netlink.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-md4.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-mgf1.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-nonce.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-openssl.so,usr/local/usr/lib/ipsec/plugins/libstrongswan-pem.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/strongswan5-charon.control 'Version: 5.9.14-3' (Source: package/network/services/strongswan5; packages strongswan5-charon strongswan5-minimal strongswan5-mod-connmark strongswan5-mod-constraints strongswan5-mod-eap-identity strongswan5-mod-eap-mschapv2 strongswan5-mod-kernel-netlink strongswan5-mod-md4); 'strongSwan 5.9.14' in usr/lib/ipsec/charon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "strongswan5-charon,strongswan5-minimal,strongswan5-mod-connmark,strongswan5-mod-constraints,strongswan5-mod-eap-identity,strongswan5-mod-eap-mschapv2,strongswan5-mod-kernel-netlink,strongswan5-mod-md4"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.9.14-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:73:swanmon",
+      "name": "swanmon",
+      "version": "0.3",
+      "purl": "pkg:generic/swanmon@0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/swanmon"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/swanmon.control 'Version: 0.3-3' (Source: package/network/utils/swanmon; packages swanmon)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.3-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:74:swconfig",
+      "name": "swconfig",
+      "version": "17",
+      "purl": "pkg:generic/swconfig@17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/swconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/swconfig.control 'Version: 17' (Source: package/network/config/swconfig; packages swconfig)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:75:uhttpd",
+      "name": "uhttpd",
+      "version": "2021-03-21-15346de8",
+      "purl": "pkg:generic/uhttpd@2021-03-21-15346de8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/uhttpd_lua.so,usr/sbin/generate_uhttpd_certificates,usr/sbin/uhttpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/uhttpd-mod-lua.control 'Version: 2021-03-21-15346de8-24' (Source: package/network/services/uhttpd; packages uhttpd-mod-lua uhttpd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uhttpd-mod-lua"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021-03-21-15346de8-24"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:76:uqmi",
+      "name": "uqmi",
+      "version": "7.18",
+      "purl": "pkg:generic/uqmi@7.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/dhcp_mobile.script,sbin/uqmi,usr/bin/qmuxtrack"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/uqmi.control 'Version: 7.18-2' (Source: package/teltonika/uqmi; packages uqmi)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "7.18-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:77:urandom-seed",
+      "name": "urandom-seed",
+      "version": "3",
+      "purl": "pkg:generic/urandom-seed@3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/preinit/81_urandom_seed,sbin/urandom_seed"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/urandom-seed.control 'Version: 3' (Source: package/system/urandom-seed; packages urandom-seed)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:78:urngd",
+      "name": "urngd",
+      "version": "2020-01-21-c7f7b6b6",
+      "purl": "pkg:generic/urngd@2020-01-21-c7f7b6b6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/urngd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/urngd.control 'Version: 2020-01-21-c7f7b6b6-1' (Source: package/system/urngd; packages urngd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2020-01-21-c7f7b6b6-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:79:usign",
+      "name": "usign",
+      "version": "2020-05-23-f1f65026",
+      "purl": "pkg:generic/usign@2020-05-23-f1f65026",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/usign"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/usign.control 'Version: 2020-05-23-f1f65026-1' (Source: package/system/usign; packages usign)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2020-05-23-f1f65026-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:80:wifi-scripts",
+      "name": "wifi-scripts",
+      "version": "1.0",
+      "purl": "pkg:generic/wifi-scripts@1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/wifi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/wifi-scripts.control 'Version: 1.0-8' (Source: package/network/config/wifi-scripts; packages wifi-scripts)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0-8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:81:wireguard-tools",
+      "name": "wireguard-tools",
+      "version": "1.0.20210223",
+      "purl": "pkg:generic/wireguard-tools@1.0.20210223",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/wg,usr/bin/wireguard_watchdog"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/wireguard-tools.control 'Version: 1.0.20210223-12' (Source: package/network/utils/wireguard-tools; packages wireguard-tools)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.20210223-12"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:82:wireless-regdb",
+      "name": "wireless-regdb",
+      "version": "2026.05.30",
+      "purl": "pkg:generic/wireless-regdb@2026.05.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/firmware/regulatory.db"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/wireless-regdb.control 'Version: 2026.05.30-1' (Source: package/firmware/wireless-regdb; packages wireless-regdb)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2026.05.30-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:83:wwan",
+      "name": "wwan",
+      "version": "2019-04-29",
+      "purl": "pkg:generic/wwan@2019-04-29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/wwan_up.sh,usr/local/usr/lib/netifd/proto/wwan.sh,lib/functions/modem.sh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/wwan.control 'Version: 2019-04-29-8' (Source: package/network/utils/wwan; packages wwan)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2019-04-29-8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:84:xfrm",
+      "name": "xfrm",
+      "version": "4",
+      "purl": "pkg:generic/xfrm@4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/local/usr/lib/netifd/proto/xfrm.sh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/xfrm.control 'Version: 4' (Source: package/network/config/xfrm; packages xfrm)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:85:xl2tpd",
+      "name": "xl2tpd",
+      "version": "1.3.16",
+      "purl": "pkg:generic/xl2tpd@1.3.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/l2tp-down,usr/sbin/xl2tpd,lib/netifd/l2tp-up,usr/sbin/xl2tpd-control"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/xl2tpd.control 'Version: 1.3.16-24' (Source: package/network/services/xl2tpd; packages xl2tpd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.3.16-24"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:86:zlib",
+      "name": "zlib",
+      "version": "1.2.11",
+      "purl": "pkg:generic/zlib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libz.so.1.2.11"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/zlib.control 'Version: 1.2.11-4' (Source: package/libs/zlib; packages zlib); 'deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly and Mark Adler' in usr/lib/libz.so.1.2.11"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.11-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "teltonika-rut241:87:gcc",
+      "name": "gcc",
+      "version": "8.4.0",
+      "purl": "pkg:generic/gcc@8.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgcc_s.so.1,lib/libatomic.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libgcc.control 'Version: 8.4.0-3' (Source: package/libs/toolchain); 'GCC: (OpenWrt GCC 8.4.0 r16279-5cc0535800) 8.4.0' comments"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgcc,libatomic"
+        }
+      ]
+    }
+  ]
+}

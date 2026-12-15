@@ -5,7 +5,12 @@ the truth was built. Same method and format as `bench/closed-source` and `bench/
 truth with `truth:*` properties, scored by `bench/closed-source/evaluate.py`). It replaces the first held-out set,
 whose five images became tuned-on on 2026-12-13 (see `bench/closed-source-heldout/README.md`).
 
-**Status: unpacking-tuned since 2026-12-13.** After the first scoring run, unpackers were written for the five
+**Status: tuned-on since 2026-12-14.** By the maintainer's decision, detection was then fixed from these images'
+misses (signatures, kernel module naming, web libraries, RTOS SDKs, salvage of a file system decoded from a
+damaged stream). They are no longer held-out evidence for anything. The held-out role passed to
+`bench/closed-source-heldout3`. See `RESULTS.md` (fourth run) and `NOTES.md`.
+
+**Earlier status: unpacking-tuned since 2026-12-13.** After the first scoring run, unpackers were written for the five
 containers firmbom could not open (script header + appended tar, embedded ELF in a vendor wrapper, repeating-key XOR,
 DrayTek LZ4 chunks and PFS, Zigbee OTA/EBL, and a gzip stream whose trailer check fails). No signature, naming or
 version change was made from these images, so the misses behind those containers are still held-out evidence for

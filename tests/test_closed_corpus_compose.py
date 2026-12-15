@@ -63,6 +63,17 @@ def test_driver_signature_in_a_module_the_kernel_tree_builds_is_the_kernel(tmp_p
     assert not [c for c in r.components if "wireguard" in c.name], [(c.name, c.version) for c in r.components]
 
 
+def test_driver_signature_built_into_a_kernel_image_is_the_kernel():
+    """Teltonika RUTOS: WireGuard built into a 5.15 kernel image ("WireGuard 1.0.0 loaded" beside "Linux version
+    5.15.200") is mainline WireGuard; inside a 4.9 kernel it is the out-of-tree build."""
+    from firmbom.analyze.detectors.signature_scan import _built_in_tree_driver
+    from firmbom.analyze.rules.index import get_database
+    sig = get_database().signatures["wireguard_linux"]
+    assert _built_in_tree_driver(sig, "5.15.200")
+    assert not _built_in_tree_driver(sig, "4.9.337")
+    assert not _built_in_tree_driver(get_database().signatures["openssl"], "5.15.200")
+
+
 def test_release_file_beside_the_programs(tmp_path: Path):
     """Netgear's Bitdefender bundle states its vulnerability-assessment release only in va/bin/version.txt."""
     main = _ELF + b"\0./cveclq.so\0Failed to initialize cveclq\0Unitializing cveclq\0" + bytes(64)
@@ -229,3 +240,57 @@ def test_whole_unknown_blob_is_reported_unexplained_not_a_crash(tmp_path: Path):
     r = scan(blob, tmp_path / "w", isolate=False)
     (img,) = [i for i in r.images if i["path"] == "blob.bin"]
     assert img["unexplained_bytes"] == 300000 and [tuple(g) for g in img["gaps"]] == [(0, 300000)]
+
+
+def _modinfo_module(info: str, extra: bytes = b"") -> bytes:
+    from test_i8_evidence import _elf
+    return _elf({".modinfo": info.replace("\n", "\0").encode() + b"\0", ".gnu.linkonce.this_module": bytes(64),
+                 ".rodata": extra})
+
+
+def test_realtek_out_of_tree_wifi_modules_are_named_by_their_driver_project(tmp_path: Path):
+    """ASUSTOR: Realtek's USB Wi-Fi drivers ship as 8188eu.ko, 88x2bu.ko: the projects rtl8188eu, rtl88x2bu at the
+    driver's full release (the 88x2bu release is longer than 40 characters); other modules keep "kmod-"."""
+    rtk = "author=Realtek Semiconductor Corp.\ndescription=Realtek Wireless Lan Driver\nlicense=GPL\n"
+    vm = "vermagic=5.15.0 SMP mod_unload x86_64\n"
+    img = tmp_path / "fw.tar"
+    _tar(img, {
+        "/lib/modules/5.15.0/8188eu.ko": _modinfo_module(f"version=v5.3.9_28540.20180627\n{rtk}{vm}name=8188eu"),
+        "/lib/modules/5.15.0/88x2bu.ko": _modinfo_module(
+            f"version=v5.13.1-20-gbd7c7eb9d.20210702_COEX20210316-18317b7b\n{rtk}{vm}name=88x2bu"),
+        "/lib/modules/5.15.0/acme.ko": _modinfo_module(f"version=1.2.3\nauthor=Acme\nlicense=GPL\n{vm}name=acme"),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    named = {(c.name, c.version) for c in r.components}
+    assert {("rtl8188eu", "5.3.9_28540.20180627"),
+            # (the "_COEX..." tail is the Bluetooth coexistence module's version, not the driver's release)
+            ("rtl88x2bu", "5.13.1-20-gbd7c7eb9d.20210702"),
+            ("kmod-acme", "1.2.3")} <= named, named
+    assert not [n for n, _ in named if n in ("kmod-8188eu", "kmod-88x2bu")]
+
+
+def test_scst_modules_are_one_project():
+    from firmbom.analyze.detectors.binary_meta import module_project
+    for name in ("scst", "iscsi_scst", "scst_vdisk"):
+        assert module_project(name, {"version": ["3.8.0"]})[0] == "scst"
+    assert module_project("8188eu", {"version": ["v5.3.9"], "author": ["Acme"]}) is None
+    assert module_project("r8169soc", {"version": ["1.3.5"]}) is None
+
+
+def test_backported_driver_module_keeps_its_project(tmp_path: Path):
+    """FRITZ!Box: AVM builds wireguard-linux-compat into its 4.9 tree (intree=Y) - the kernel gained WireGuard only
+    in 5.6, so the module's "WireGuard 1.0.20211208 loaded" names the compat project, not the kernel."""
+    from firmbom.core.kernel import backported
+    assert backported("wireguard", "4.9.337") and not backported("wireguard", "5.10.0")
+    # (MikroTik RouterOS) 5.6.3 lies between the table's 4.14 (no wireguard) and 5.10: unknown, so not a backport -
+    # mainline gained WireGuard in 5.6
+    assert not backported("wireguard", "5.6.3")
+    assert not backported("tun", "4.9.337")
+    ko = _modinfo_module("version=1.0.20211208\nintree=Y\nlicense=GPL v2\nvermagic=4.9.337 SMP mod_unload MIPS32_R2 "
+                         "32BIT\nname=wireguard",
+                         b"\0wireguard: WireGuard 1.0.20211208 loaded. See www.wireguard.com for information.\0")
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/modules/4.9.337/extra/wireguard.ko": ko})
+    r = scan(img, tmp_path / "w", isolate=False)
+    wg = [(c.name, c.version) for c in r.components if "wireguard" in c.name]
+    assert ("wireguard-linux-compat", "1.0.20211208") in wg, [(c.name, c.version) for c in r.components]

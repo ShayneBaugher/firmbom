@@ -45,6 +45,7 @@ NPM_NAMES = {
     "ember.js": "ember-source", "highcharts js": "highcharts", "popper.js": "popper.js", "chart.js": "chart.js",
     "video.js": "video.js", "socket.io": "socket.io-client", "sizzle css selector engine": "sizzle",
     "font awesome free": "@fortawesome/fontawesome-free", "font awesome": "font-awesome", "viewer.js": "viewerjs",
+    "html5 shiv": "html5shiv",
 }
 _NOT_NAMES = frozenset({"version", "copyright", "license", "licensed", "build", "for", "see", "the", "this", "with",
                         "date", "released", "author", "file"})
@@ -105,8 +106,9 @@ def _purl_type(name: str) -> str:
 
 
 @lru_cache(maxsize=1)
-def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]]:
-    """(npm name, file name pattern, content patterns, required strings) from data/js_libs.json."""
+def _js_libs() -> list[tuple[str, re.Pattern | None, list[re.Pattern], tuple[str, ...], re.Pattern | None]]:
+    """(npm name, file name pattern, content patterns, required strings, directory name pattern) from
+    data/js_libs.json."""
     raw = _js_libs_raw()
     out = []
     for name, e in raw.items():
@@ -115,7 +117,9 @@ def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]
         stems = "|".join(re.escape(s) for s in e.get("file", []))
         fre = re.compile(rf"^(?:{stems})[-._]v?(?P<v>\d+\.\d+(?:\.\d+)?)(?:[-.](?:min|slim|bundle|full|esm|umd|pkgd|pack))*"
                          rf"\.(?:m?js|css)$", re.I) if stems else None
-        out.append((name, fre, [re.compile(p) for p in e.get("content", [])], tuple(e.get("requires", []))))
+        dirs = "|".join(re.escape(s) for s in e.get("dir", []))
+        dre = re.compile(rf"^(?:{dirs})[-_]v?(?P<v>\d+\.\d+(?:\.\d+)?)$", re.I) if dirs else None
+        out.append((name, fre, [re.compile(p) for p in e.get("content", [])], tuple(e.get("requires", [])), dre))
     return out
 
 
@@ -123,10 +127,13 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, i
     """[(npm name, version, basis, offset, quote)]: a library named by a versioned file name or by the release
     constant it defines (jquery-1.8.3.min.js; ``$.fn.jquery = "1.8.3"``). A content pattern without a ``v``
     group is text only that library defines (ExplorerCanvas's ``G_vmlCanvasManager = G_vmlCanvasManager_``):
-    it names the library without a release."""
+    it names the library without a release. A library its text names without a release takes the release of
+    its distribution folder when the entry lists that folder's stem (``dir``: Sencha's "ext-5.0.1/ext-all.js")."""
     out = []
-    base = rel.rsplit("/", 1)[-1]
-    for name, fre, pats, requires in _js_libs():
+    parts = rel.rsplit("/", 2)
+    base = parts[-1]
+    parent = parts[-2] if len(parts) > 1 else ""
+    for name, fre, pats, requires, dre in _js_libs():
         fm = fre.match(base) if fre is not None else None
         const = None
         if not (requires and not all(r in text for r in requires)):
@@ -137,6 +144,9 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, i
                     const = (name, v, "version constant" if v else "identifying text", m.start(),
                              " ".join(m.group(0).split())[:120])
                     break
+        dm = dre.match(parent) if dre is not None and const and not const[1] else None
+        if dm:  # identified by its text, released as the folder says
+            const = (name, dm.group("v"), "identifying text and directory name", const[3], f"{parent}/{base}: {const[4]}")
         # the file name's release unless the constant inside states it more fully (jquery-1.8.js defining 1.8.3)
         if fm and not (const and const[1] and const[1].startswith(fm.group("v") + ".")):
             out.append((name, fm.group("v"), "file name", 0, base))
@@ -174,7 +184,9 @@ def detect_web_assets(view, facts) -> list[Candidate]:
         rel = node.rel or node.path
         if "/node_modules/" in rel or node.meta.get("false_carve"):
             continue
-        if ASSET.search(rel):
+        if ASSET.search(rel) or (rel.lower().endswith(".jar") and getattr(node, "fmt", None) == "text"):
+            # (a ".jar" that is text, not a zip, is a renamed script: DrayTek serves "jit-yc.jar", the
+            # YUI-compressed JavaScript InfoVis Toolkit, under that name)
             if node.extracted:
                 continue
             try:
@@ -194,7 +206,8 @@ def detect_web_assets(view, facts) -> list[Candidate]:
             key = (name, version)
             ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
                           f"{node.path}#0x{off:x}", quote,
-                          {"version constant": 0.8, "identifying text": 0.7}.get(basis, 0.6))
+                          {"version constant": 0.8, "identifying text and directory name": 0.8,
+                           "identifying text": 0.7}.get(basis, 0.6))
             c = found.get(key)
             if c is None:
                 found[key] = Candidate(

@@ -936,6 +936,15 @@ def _manifest(view, node: Node, jar: str | None, index: dict[str, Node]) -> Cand
             version = fver
             if name == stem:
                 name = fname
+    namespace = None
+    if bsn and name == bsn and "." in bsn:
+        # an OSGi symbolic name that is the root package of a library the class table knows ("com.google.gson" in
+        # gson-2.1.jar) names that library's Maven artifact, as its classes do (java_classes: gson)
+        from .java_classes import _table
+        entries, index = _table()
+        i = index.get(bsn.replace(".", "/") + "/")
+        if i is not None and entries[i].get("artifact"):
+            name, namespace = entries[i]["artifact"], entries[i].get("group") or None
     if not (bsn or title or version or head.get("Implementation-Vendor")):
         return None  # a bare manifest (Manifest-Version, Created-By) says nothing the file name does not
     files = [jar] if jar and jar in index else []
@@ -943,7 +952,7 @@ def _manifest(view, node: Node, jar: str | None, index: dict[str, Node]) -> Cand
                               "Bundle-SymbolicName", "Bundle-Version") if head.get(k)]
     quote = "\n".join(f"{k}: {head[k]}" for k in quote_keys)
     return _candidate(
-        name=name, version=version, purl_type="maven", namespace=None,
+        name=name, version=version, purl_type="maven", namespace=namespace,
         supplier=head.get("Implementation-Vendor") or None, licenses=[],
         method="package-metadata:jar-manifest", location=node.path, quote=quote,
         files=files, owns=bool(files), ctype="library", confidence=0.8,

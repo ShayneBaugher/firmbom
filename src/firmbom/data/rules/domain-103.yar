@@ -141,10 +141,12 @@ rule fb_l103_ssdeep {
 
 rule fb_l103_sstp_client {
   meta:
+    version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\x00{1,2}sstp-client\\x00%s version %s"
     name = "sstp-client"
     license = "GPL-2.0-or-later"
     origin = "open-source"
   strings:
+    $ver = /[0-9]+\.[0-9]+\.[0-9]+\x00sstp-client\x00%s version %s/ ascii
     $s1 = "https://gitlab.com/eivnaes/sstp-client" ascii
     $s2 = "SSTP session was established for %s" ascii
     $s3 = "Waiting for sstp-plugin to connect on: %s" ascii
@@ -152,7 +154,7 @@ rule fb_l103_sstp_client {
     $s5 = "SSTP_DUPLEX_POST %s HTTP/1.1" ascii
     $s6 = "Available sstp options:" ascii
   condition:
-    3 of them
+    3 of ($s*) and ($ver or true)
 }
 
 

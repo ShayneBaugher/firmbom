@@ -264,8 +264,11 @@ rule fb_l122_libgme {
     name = "game-music-emu"
     license = "LGPL-2.1"
     origin = "open-source"
+    version = "game-music-emu-(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
+    version_strings = "$ver"
   strings:
     $n1 = "./gme/Music_Emu.cpp" ascii
+    $ver = /game-music-emu-[0-9]+\.[0-9]+\.[0-9]+/ ascii
     $s1 = "./gme/Gme_File.cpp" ascii
     $s2 = "./gme/M3u_Playlist.cpp" ascii
     $s3 = "Use full emulator for playback" ascii
@@ -273,7 +276,7 @@ rule fb_l122_libgme {
     $s5 = "unsupported for this emulator type" ascii
     $s6 = "./gme/Classic_Emu.cpp" ascii
   condition:
-    $n1 and 3 of ($s*)
+    $n1 and 3 of ($s*) and ($ver or true)
 }
 
 rule fb_l122_libpciaccess {

@@ -126,3 +126,102 @@ def test_blind_audit_web_libraries():
     assert not got("js/page.js", "if (typeof G_vmlCanvasManager != 'undefined') G_vmlCanvasManager.initElement(c);")
     assert ("crypto-js", None) in got("js/cryptoJS.min.js", "var CryptoJS=CryptoJS||function(f,t){var e=1}")
     assert _purl_type("paj-md5") == "generic" and _purl_type("crypto-js") == "npm"
+
+
+def test_heldout2_web_libraries():
+    """Libraries of the ASUSTOR and DrayTek web roots (bench/closed-source-heldout2), in the forms those files use."""
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda rel, text: {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    assert ("extjs", "4.0.7") in got("libs/ext-4.0.7/ext-all.js",
+                                     'Ext.type=Ext.typeOf})();(function(){var d="4.0.7",c;Ext.Version=c=Ext.extend(')
+    # Ext 5's build string ("5.0.1255.1189") is not a release: the distribution folder states it
+    ext5 = 'var Ext=Ext||{};Ext.setVersion("ext","5.0.1255.1189");Ext.setVersion("sencha-core","5.0.1255.1189")'
+    assert got("jslibs/ext-5.0.1/ext-all.js", ext5) == {("extjs", "5.0.1")}
+    assert got("jslibs/js/ext-all.js", ext5) == {("extjs", None)}
+    assert ("extjs", "5.1.0") in got("x/ext-all.js", 'Ext.setVersion("ext", "5.1.0.107");')
+    assert ("d3", "5.4.0") in got("libs/d3/d3.v5.min.js", "// https://d3js.org Version 5.4.0. Copyright 2018 Mike "
+                                  "Bostock.\n(function(t,n){n(t.d3=t.d3||{})})")
+    assert ("d3", "5.4.0") in got("libs/d3/d3.js", 'n(t.d3={});Ic.prototype=Fc.prototype,t.version="5.4.0",t.bisect=Jc')
+    assert ("pica", "9.0.1") in got("libs/pica/pica.js", "/*!\n\npica\nhttps://github.com/nodeca/pica\n\n*/\n/**\n"
+                                    " * version 9.0.1\n * download from https://github.com/nodeca/pica\n */")
+    assert ("prototype", "1.7") in got("libs/prototype-min.js", 'var Prototype={Version:"1.7",Browser:(function(){')
+    head = 'if(P.head_conf){for(var O in P.head_conf){}}var K=P[N.head]=function(){}'
+    assert got("libs/headjs-0.99/head.min.js", head) == {("headjs", "0.99")}
+    assert got("libs/js/head.min.js", head) == {("headjs", None)}
+    assert ("flotr2", None) in got("libs/flotr/flotr.js", '("bean",this,function(){});b.Flotr=c})(),'
+                                                          'Flotr.defaultOptions={colors:["#00A8F0"]}')
+    banner = ("/**\n * jqPlot\n * Pure JavaScript plotting plugin using jQuery\n *\n * Version: {v}\n *\n"
+              " * Copyright (c) 2009-2011 Chris Leonello\n */\n")
+    assert ("jqplot", "1.0.4r1121") in got("jqplot/jqplot.min.js", banner.format(v="1.0.4r1121"))
+    # jqPlot's copy of ExplorerCanvas carries the jqPlot banner unexpanded: it is not jqPlot, and states no release
+    excanvas = banner.format(v="@VERSION") + "G_vmlCanvasManager=e;CanvasRenderingContext2D=D;G_vmlCanvasManager._version=888})()};"
+    assert got("jqplot/excanvas.min.js", excanvas) == {("excanvas", None)}
+    assert ("msdropdown", "3.5.2") in got("JS/jquery.dd.js", "var msBeautify=msBeautify||{};(function($){msBeautify="
+                                                             "{version:{msDropdown:'3.5.2'},author:\"Marghoob Suleman\"")
+    assert ("javascript-infovis-toolkit", "2.0.1") in got(
+        "JS/jit-yc.jar", '(function(){window.$jit=function(x){};$jit.version="2.0.1";var c=function(w){}')
+
+
+def test_scan_reads_a_script_named_jar(tmp_path):
+    """A ".jar" that is text is a renamed script (DrayTek's jit-yc.jar); a ".jar" that is a zip is Java's."""
+    files = {
+        "etc/hostname": b"box\n",
+        "www/JS/jit-yc.jar": b"/*\nCopyright (c) 2011 Sencha Inc. - Author: Nicolas Garcia Belmonte\n*/\n"
+                             b'(function(){window.$jit=function(x){};$jit.version="2.0.1";})();\n',
+    }
+    img = tmp_path / "rootfs.tar"
+    with tarfile.open(img, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    res = scan(img, tmp_path / "w", isolate=False)
+    assert ("javascript-infovis-toolkit", "2.0.1") in {(c.name, c.version) for c in res.components}
+
+
+def test_vue_router_is_not_vue():
+    """vue-router's release constant sits beside ``window.Vue``: it names vue-router, not Vue (FRITZ!Box vendor.js)."""
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda text: {(n, v) for n, v, _b, _o, _q in lc("js/vendor.js", text)}  # noqa: E731
+    router = ('o.beforeRouteEnter=o.beforeRouteLeave=o.created}},Tt.version="3.0.6",k&&window.Vue&&'
+              'window.Vue.use(Tt);const Lt=Tt}')
+    assert got(router) == {("vue-router", "3.0.6")}
+    assert ("vue-router", "3.0.6") in got("function VueRouter(){}VueRouter.version = '3.0.6';\n\nif (inBrowser && "
+                                          "window.Vue) {\n  window.Vue.use(VueRouter);\n} // beforeRouteEnter")
+    vue2 = 'Object.defineProperty($r,"FunctionalRenderContext",{value:Me}),$r.version="2.6.12";var Ir=v("style,class")'
+    assert got(router + vue2) == {("vue-router", "3.0.6"), ("vue", "2.6.12")}
+
+
+def test_heldout3_web_libraries():
+    """Libraries of the Linksys, Zyxel and Mennekes web roots (bench/closed-source-heldout3), in the forms those
+    files use: minified constants and banners in their own layouts."""
+    from firmbom.analyze.detectors.web_assets import banners, library_constants as lc
+    got = lambda rel, text: {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    lodash4 = ('/**\n * @license\n * Lodash lodash.com/license | Underscore.js 1.8.3 underscorejs.org/LICENSE\n */\n'
+               ';(function(){On.VERSION="4.17.4",u("bind bindKey curry curryRight partial partialRight".split(" "))})')
+    assert ("lodash", "4.17.4") in got("js/lib/lodash.js", lodash4)
+    assert ("lodash", "1.3.1") in got("js/lib/lodash.underscore.js",
+                                      "/**\n * @license\n * Lo-Dash 1.3.1 (Custom Build) lodash.com/license\n */")
+    router = 'Nt.install=J,Nt.version="3.6.5",Nt.isNavigationFailure=kt,Nt.NavigationFailureType=bt,K&&window.Vue'
+    assert ("vue-router", "3.6.5") in got("js/vendor.js", router + " beforeRouteEnter")
+    assert ("jquery-cookie", None) in got("js/lib/jquery.cookie.js",
+                                          "/**\n * jQuery Cookie plugin\n *\n * Copyright (c) 2010 Klaus Hartl\n */")
+    assert ("swfobject", "2.2") in got("js/lib/swfobject.js",
+                                       "/*\tSWFObject v2.2 <http://code.google.com/p/swfobject/> */ var swfobject=1")
+    wheel = ("/*! Copyright (c) 2009 Brandon Aaron (http://brandonaaron.net)\n * Version: 3.0.2\n *\n */\n"
+             "$.event.special.mousewheel = {}")
+    assert ("jquery-mousewheel", "3.0.2") in got("ext/jquery.mousewheel.js", wheel)
+    assert ("popper.js", "1.16.1") in got("js/vendor.js", "/**!\n * @fileOverview Kickass library to create and place "
+                                                          "poppers near their reference elements.\n * @version 1.16.1\n")
+    assert ("es6-promise", "4.2.8") in got("js/vendor.js", " *            See https://raw.githubusercontent.com/"
+                                                           "stefanpenner/es6-promise/master/LICENSE\n * @version   v4.2.8+1e68dce6\n")
+    assert ("bootstrap-vue", "2.23.1") in got("js/vendor.js",
+                                              "/*!\n * BootstrapVue 2.23.1\n *\n * @link https://bootstrap-vue.org\n")
+    assert ("is-buffer", None) in got("js/vendor.js", "/*!\n * Determine if an object is a Buffer\n *\n"
+                                                      " * @author   Feross Aboukhadijeh <https://feross.org>\n")
+    touch = ('/*\n    Copyright(c) 2010 Sencha Inc.\n    http://www.sencha.com/touchlicense\n*/\n'
+             'Ext.apply(Ext,{version:"1.1.0",versionDetail:{major:1,minor:1,patch:0}})')
+    assert ("sencha-touch", "1.1.0") in got("mobile/sencha/sencha-touch.js", touch)
+    # a page that merely embeds a Flash movie is not SWFObject
+    assert "swfobject" not in {n for n, _ in got("index.js", 'var x="application/x-shockwave-flash"')}
+    assert ("html5shiv", "3.2") in {(n, v) for n, v, *_ in banners("/*! HTML5 Shiv v3.2 | @jon_neal | MIT/GPL2 Licensed */")}

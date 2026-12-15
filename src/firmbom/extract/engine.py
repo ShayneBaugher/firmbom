@@ -37,6 +37,8 @@ log = logging.getLogger("firmbom.extract")
 
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
+SALVAGE_ELF_LIMIT = 1024  # ELF programs carved from one file system decoded from a damaged stream
+SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
 CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
@@ -490,6 +492,7 @@ class Extractor:
                         and any(o + ln > consumed for o, ln in node.meta.get("gaps", []))):
                     # the stream ended before the file did and what follows is not padding: carve it
                     self._carve_children(node, path, depth, queue, start=consumed)
+                self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
@@ -622,6 +625,48 @@ class Extractor:
         node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
+
+    def _salvage_damaged_fs(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
+        """A file system decoded from a damaged stream (a compressed rootfs whose check failed: its blocks are
+        shifted in places, so directory blocks past a damaged point do not parse and their files are never
+        listed): the ELF programs in its bytes are carved as well, so the libraries behind broken directories
+        are still analysed. A carved copy identical to a file the reader did list is not added twice."""
+        if not node.meta.get("is_root") or not self._from_damaged_stream(node):
+            return
+        listed = {n.sha256 for n in self.tree.under_root(node.id) if n.kind == "file" and n.sha256}
+        with open(path, "rb") as f:
+            elves = unmask.embedded_elves(f, node.size, node.size, limit=SALVAGE_ELF_LIMIT, min_len=SALVAGE_ELF_MIN)
+        added = 0
+        for off, n in elves:
+            try:
+                sha, got = self.store.put_region(path, off, n,
+                                                 limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
+            except LimitExceeded:
+                break
+            if sha in listed or not self.budget.within("nodes", 1, used=len(self.tree.nodes)):
+                continue
+            listed.add(sha)
+            self.total_bytes += got
+            # a file of that file system (the same root), so it is placed and merged with the rest of its tree;
+            # its name is its offset, as no directory entry names it
+            child = self.tree.add(path=f"{node.path}/@{off:#x}.elf", kind="file", parent=node.id, size=got,
+                                  sha256=sha, root=node.id, rel=f"/@{off:#x}.elf",
+                                  meta={"carved_from": node.path, "offset": off, "format_hint": "elf",
+                                        "salvaged": True})
+            queue.append((child.id, depth + 1))
+            added += 1
+        if added:
+            node.meta["salvaged_elves"] = added
+            node.meta.setdefault("warnings", []).append(
+                f"file system decoded from a damaged stream: {added} ELF program(s) its directories do not list "
+                "were carved from its bytes (their paths are unknown)")
+
+    def _from_damaged_stream(self, node: Node) -> bool:
+        """The node, or the compression layer it was decoded from, reported a failed integrity check."""
+        for n in (node, self.tree.nodes[node.parent] if node.parent is not None else None):
+            if n is not None and any(str(w).startswith("damaged stream") for w in n.meta.get("warnings", [])):
+                return True
+        return False
 
     def _unmasked_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """A firmware-level blob in which no magic was found: ELF programs inside a vendor wrapper become
