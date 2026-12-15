@@ -122,3 +122,11 @@ in JDK 14). Without an oracle a re-implementation could not be verified, so the 
 * `legacy_archives.py` (LZH) emits a member even when its CRC-16 fails (only a warning). Per "accept only verified results" it should
   record `lzh-bad-crc` and not emit; left as is because it changes existing behaviour and tests; a one-line change.
 * The split-archive and OSTree hooks need `engine.py` (see sections 1 and 4c).
+
+## Fuzzing
+
+`python -m bench fuzz <handler> --seconds 60 --seed 1` (120 s for lrzip) ran for lrzip, android_backup, rauc_bundle, bsdiff40, bsdiff43, vcdiff,
+casync_index, zucchini, catar, zoo and the named-only handlers; output under `D:\firmbom-work\ux\dl\archive\fuzz`. Findings: catar raised
+OverflowError on a huge mode field (fixed, regression test `test_huge_mode_field_is_not_an_exception`); lrzip reported one "hang" (2073-byte
+input) that, replayed alone, finishes in 2.4 s (harness contention while other processes ran), so not a defect. A run of `arc_split` was
+not completed (the seed scan of corpus G is very slow); the handler only matches a first part read from disk by name.

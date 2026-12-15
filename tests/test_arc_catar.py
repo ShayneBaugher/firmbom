@@ -66,3 +66,13 @@ def test_random_body_after_the_magic_yields_nothing(tmp_path):
     tree = scan(tmp_path, blob)
     assert not [n for n in tree.nodes if n.kind == "file" and n.parent is not None and n.fmt == "casync-catar"]
     assert len([n for n in tree.nodes if n.kind in ("file", "dir") and n.parent is not None]) == 0
+
+
+def test_huge_mode_field_is_not_an_exception(tmp_path):
+    d = bytearray((FIX / "acme.catar").read_bytes())
+    d[32 + 8 + 8 + 8 - 8 + 8:32 + 8 + 8 + 8 - 8 + 16] = b"\xff" * 8  # ENTRY.mode (offset 24) = 2**64 - 1
+    d[24:32] = b"\xff" * 8
+    scan(tmp_path, bytes(d))
+    from firmbom.extract.engine import Extractor  # noqa: F401 - the probe must also tolerate it
+    import io
+    assert cc.Catar().probe(io.BytesIO(bytes(d)), 0, len(d)) is None

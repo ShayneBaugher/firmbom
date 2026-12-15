@@ -77,6 +77,7 @@ def _node(r: _Reader, path: str, depth: int) -> None:
     r.f.seek(r.pos + 16)
     _flags, mode, _cflags, _uid, _gid, _mtime = struct.unpack("<6Q", r.f.read(48))
     r.pos += size
+    mode &= 0xFFFF  # a u64 field; only the low 16 bits are file type and permissions
     kind = stat.S_IFMT(mode)
     while True:
         size, typ = r.header()
@@ -142,6 +143,7 @@ class Catar(Handler):
         if len(h) < 80:
             return None
         s0, t0, flags, mode = struct.unpack_from("<QQQQ", h)
+        mode &= 0xFFFF
         if s0 != 64 or t0 != ENTRY or stat.S_IFMT(mode) not in (stat.S_IFDIR, stat.S_IFREG, stat.S_IFLNK):
             return None
         s1, t1 = struct.unpack_from("<QQ", h, 64)
