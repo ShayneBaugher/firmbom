@@ -7,6 +7,8 @@ import json
 import tarfile
 from pathlib import Path
 
+import pytest
+
 from firmbom.scan import scan
 
 
@@ -212,3 +214,37 @@ def test_pkg_config_module_owns_its_own_libraries(tmp_path: Path):
     assert any(f.endswith("/usr/lib/libacmex.so.1.1.0") for f in c.files), c.files
     # what the module links with is another project's (libm), or not named by the module (libacmezip)
     assert not any(f.endswith(("/libm.so.6", "/libacmezip.so.1")) for f in c.files), c.files
+
+def test_a_pkg_config_module_whose_header_names_its_project_is_that_projects(tmp_path: Path):
+    """systemd's udev.pc (Fedora 40): "This file is part of systemd.", Name udev, Version 255 -- systemd 255,
+    not a release 255 of udev. A header naming a phrase, not one project, names nothing."""
+    udev = (b"#  SPDX-License-Identifier: LGPL-2.1-or-later\n#\n#  This file is part of systemd.\n#\n"
+            b"Name: udev\nDescription: udev\nVersion: 255\n\nudev_dir=/usr/lib/udev\n")
+    gnu = b"# This file is part of the GNU Acme Library.\nName: acmeglue\nVersion: 2.1\n"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/share/pkgconfig/udev.pc": udev, "/usr/lib/pkgconfig/acmeglue.pc": gnu})
+    res = scan(img, tmp_path / "w", isolate=False)
+    got = {(c.name, c.version) for c in res.components}
+    assert ("systemd", "255") in got and not any(n == "udev" for n, _ in got), got
+    assert ("acmeglue", "2.1") in got, got
+
+
+@pytest.mark.parametrize("path, project", [
+    # Fedora 40 files the A bench found unowned and named after themselves
+    ("/usr/lib64/gconv/ANSI_X3.110.so", "glibc"),  # a gconv module named with a dot
+    ("/usr/lib64/gconv/T.61.so", "glibc"),
+    ("/usr/lib64/liblber.so.2.0.200", "openldap"),
+    ("/usr/lib64/libslapi.so.2.0.200", "openldap"),
+    ("/usr/lib/x86_64-linux-gnu/liblber-2.5.so.0", "openldap"),
+    ("/usr/lib64/bfd-plugins/libdep.so", "binutils"),
+    ("/usr/libexec/gcc/x86_64-redhat-linux/14/collect2", "gcc"),
+    ("/usr/libexec/gcc/x86_64-redhat-linux/14/liblto_plugin.so", "gcc"),
+    ("/usr/lib/gcc/x86_64-redhat-linux/14/libhwasan_preinit.o", "gcc"),
+    ("/usr/lib/gcc/x86_64-linux-gnu/12/lto1", "gcc"),
+])
+def test_a_projects_member_files_name_the_project(path: str, project: str):
+    from firmbom.analyze.rules.index import load_database
+    parts = path.split("/")
+    hits = {s.name for s in load_database().signatures.values()
+            if any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in s.members)}
+    assert hits == {project}, hits
