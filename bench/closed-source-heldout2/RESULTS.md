@@ -1,5 +1,33 @@
 # Held-out set 2 results
 
+## Fourth run: detection fixed from these images (2026-12-14, branch detect/ho2-integ)
+
+This run makes the set tuned-on. Before it, the misses were sorted by cause on main 17b1d729 (291/388 found):
+- 57 had their files in the tree but no rule.
+- 37 were never extracted: 32 were UniFi files behind damaged directory blocks, and 5 were DrayFS web files whose
+  truth path offset differs from the tree's.
+- 3 were candidates lost in labeling.
+
+Fixes: Realtek and SCST kernel module projects; about 40 new or tightened signatures (Samba private libraries,
+putty, ntp, NetX Duo, WICED, HomeKit ADK, EmberZNet, emlib, Lantiq drivers, qca-wifi, sqlcipher, ...); Ext JS, d3,
+pica, Prototype, head.js, jqPlot, msDropdown and JIT; vue-router told apart from vue; systemd no longer named from
+eudev's LIBUDEV; ELF programs salvaged from a file system decoded from a damaged stream.
+
+```
+image                         recall  version falseID  vendor
+asustor-adm             220/220  100%      93%      28     96%
+draytek-vigor2862         28/31   90%      93%       7    100%
+fritzbox-7590             56/56  100%      95%      19     93%
+tradfri-bulb-cws            2/3   67%     100%       0    100%
+tradfri-gateway             5/7   71%     100%       0    100%
+unifi-protect-cv22        65/71   92%      88%      15     15%
+TOTAL third-party 376/388, version errors 28, false identities 69, vendor files uncovered 14/82
+```
+
+Many of the false identities are truth gaps (see NOTES.md). Left: lz4/lzo inside DrayOS (no library string),
+tightvnc-java-viewer, rail, threadx and mbedtls on the IKEA images (no identifying text), and UniFi files whose
+bytes lie past the damaged stream's decoded end.
+
 ## Third run: merged stack with main 54a75758 (2026-12-13, integrate/stack-20261213 at 3b28133a)
 
 No change made from these images. Since the second run, main added the format-coverage round (new handlers) and
