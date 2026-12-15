@@ -58,3 +58,10 @@ None can be applied without a base, so each is **named** (one `other` entry, met
   Chromium `components/zucchini/patch_utils.h`).
 * ENDSLEY/BSDIFF43: magic + new size only; **not verified on a real sample**.
 * Courgette: not named (no public header description was found; Chromium moved/removed `courgette/ensemble.h`).
+
+## 4b. casync archives (`handlers/arc_catar.py`)
+
+**Opened**: `.catar` (a `casync make x.catar dir` tree or single file): ENTRY/metadata/PAYLOAD/SYMLINK/FILENAME/GOODBYE items
+walked with size, ordering and GOODBYE-tail checks; file contents hash-equal to the tree casync serialized (casync from the
+Ubuntu archive). The format carries no per-file checksum, so contents are verified only through the framing. Damaged
+archives keep what was read and warn. Layout read from casync's `caformat.h`.
