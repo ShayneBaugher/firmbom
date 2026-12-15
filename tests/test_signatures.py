@@ -438,6 +438,59 @@ def test_versionless_radvd_and_newer_ssdk_shell():
     assert ("qca_ssdk", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(ssdk)))}
 
 
+def _sig_hits(strings: list[str]) -> list[tuple[str, str | None]]:
+    return [(h.sig, h.version) for h in S.scan_strings(list(enumerate(strings)))]
+
+
+def test_mcu_sdks_without_a_release_are_named_by_several_own_strings():
+    # strings of a statically linked WICED/ThreadX gateway image and of an EFR32 Zigbee bulb image: no SDK states
+    # its release, so each is named by several distinct strings of its own (each one a piece of evidence)
+    gateway = ["NetX IP", "WICEDsock", "Wiced Config", "wiced_ssdp/1.0", "WICED-Acc-WAC",
+               "libraries/mfi/apple_homekit_adk/HAP/../../apple_homekit_adk/HAP/HAPAccessoryServer.c",
+               "libraries/mfi/apple_homekit_adk/PAL/../../apple_homekit_adk/PAL/HAPPlatformClock.c",
+               "ezspSetManufacturerCode(): sendCommand() failed with status 0x%x",
+               "ezspZllSetDataToken(): sendCommand() failed with status 0x%x",
+               "Copyright (c) 1996-2020 Express Logic Inc. * NetX Duo Cortex-M3/GNU Version G5.12.5.2 SN: 4712-108-0515 *"]
+    hits = _sig_hits(gateway)
+    assert ("netx_duo", "5.12.5.2") in hits and not any(s == "netx" for s, _ in hits)
+    assert hits.count(("wiced_sdk", None)) == 4
+    assert hits.count(("apple_homekit_adk", None)) == 2
+    assert hits.count(("emberznet", None)) == 2
+    bulb = [" zigbee-stack.c", "sim-eeprom2-internal.c", " lower-mac-efr32.c", "af-main-soc.c", "EMBER_NETWORK_UP",
+            "EMBER_JOINED_NETWORK_NO_PARENT", "?C:\\cygwin64\\home\\u\\iar\\emlib\\src\\em_crypto.c",
+            "C:\\cygwin64\\home\\u\\iar\\emlib\\src\\em_cmu.c"]
+    hits = _sig_hits(bulb)
+    assert hits.count(("emberznet", None)) == 5
+    assert hits.count(("emlib", None)) == 2
+    # a source file merely named like one, or a lone status name, names nothing
+    assert not _sig_hits(["my-zigbee-stack.c", "EMBER_NETWORK_UP", "HAP/hap_main.c", "WICED is a Wi-Fi platform"])
+
+
+def test_drayos_rtos_drivers_and_libraries(tmp_path):
+    strings = ["@(#)DSL CPE API V4.16.6.5", "../dsl_cpe_control-4.16.6.5/dsl_cpe_debug_dray.c",
+               "@(#)Lantiq (VRX) DSL CPE MEI driver, version 1.4.8.5", "@(#)TAPI, Version 4.10.7.5",
+               "@(#)Lantiq VMMC device driver, version 1.15.1.6", "6LTQ ETH SWITCH API, Version %s.", "2.0.1",
+               "xway-gsw2xapi", "6Lantiq DEU driver version %s ", "2.0.0", "3Device tree settings are not compatible",
+               "cipher_provider_version", "cipher_version", "3.4.0", "PRAGMA cipher command is deprecated",
+               "/home/u/drayos/wireless/drivers/rtl8192cd_20150511-3.3/v2862.O/../OUTSRC/phydm_RaInfo.c",
+               "LibTomCrypt: Too short padding", "LibTomCrypt: Invalid signature EB structure",
+               "../mpz/iset_ui.c", "../mpn/divrem.c", "osip_nist_execute", "osip_message_parse",
+               "hostapd_config_read_eap_user", "radius_server_read_clients", "../net/lantiq_ppa/ppa_api/ppa_api_core.c"]
+    hits = set(_sig_hits(strings))
+    for want in [("drv_dsl_cpe_api", "4.16.6.5"), ("dsl_cpe_control", "4.16.6.5"), ("drv_mei_cpe", "1.4.8.5"),
+                 ("drv_tapi", "4.10.7.5"), ("drv_vmmc", "1.15.1.6"), ("ltq_ethsw_api", "2.0.1"), ("ltq_deu", "2.0.0"),
+                 ("sqlcipher", "3.4.0"), ("rtl8192cd", "3.3"), ("libtomcrypt", None), ("gmp", None), ("osip2", None),
+                 ("hostapd", None), ("lantiq_ppa", None)]:
+        assert want in hits, want
+    # the qca-wifi 10.x build path names the driver and its release; the LSDK driver's markers it keeps are its own
+    blob = (b"\x00(Atheros/multi-bss)\x00Atheros 2315 WiSoC\x00Atheros 5312 WiSoC\x00usage: wlanconfig athX destroy\x00"
+            b"/home/u/drayos/wireless/drivers/qca11ac_10.4-2.4.3.1008.673/v2862.O/../qca-wifi/offload/wlan/"
+            b"lmac_offload_if/ol_if_ath.c\x00" + b"\x00" * 64)
+    view = FakeView([_node(1, "fw/rtos.bin", "sha-q")], {"sha-q": _write(tmp_path, "q.bin", blob)})
+    found = {(c.name, c.version) for c in SS.detect_signatures(view, FakeFacts(view))}
+    assert ("qca-wifi", "10.4-2.4.3.1008.673") in found and not any(n == "qca-lsdk-wlan" for n, _ in found)
+
+
 def test_libksba_release_banner_and_gettext_hint_names():
     # libksba.so's only bare release literal is "001.6.3" (its check-version blurb); the banner names it
     banner = ["This is Libksba 1.6.3 - An X.509 and CMS library", "BUG: ksba_asn_delete_structure called"]
