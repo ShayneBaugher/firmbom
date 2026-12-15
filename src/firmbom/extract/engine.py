@@ -26,7 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
-from .salvage import header as vendor_header, startonly, steps as salvage_steps
+from .salvage import header as vendor_header, magics as salvage_magics, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -598,6 +598,9 @@ class Extractor:
             extra = startonly.find(self, path, node.size, matches, start)
             if extra:
                 matches = startonly.merge(matches, extra, node.size)
+            altered = salvage_magics.find(self, path, node.size, matches, start)
+            if altered:
+                matches = salvage_magics.supersede(matches, altered, node.size)
         if matches and start == 0 and node.fmt in (None, "data") and self._salvageable(node):
             if matches[0].offset > 0:
                 covered = salvage_steps.try_streams(self, node, path, depth, queue, before=matches[0].offset)
@@ -627,8 +630,11 @@ class Extractor:
             if end <= m.offset:
                 continue
             try:
-                sha, n = self.store.put_region(path, m.offset, end - m.offset,
-                                               limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
+                lim = min(self.limits.max_file_bytes, self.budget.room("scan"))
+                if "_patches" in m.info:  # an altered magic put back: the copy differs from the file at those bytes
+                    sha, n = salvage_magics.materialize(self, path, m, end, lim)
+                else:
+                    sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=lim)
             except LimitExceeded:
                 reason = f"carved region at {m.offset:#x} exceeds the extraction budget"
                 self.tree.stats.limits_hit.append(f"{node.path}: {reason}")
