@@ -43,6 +43,7 @@ from dataclasses import dataclass
 
 from ...core.textscan import strip_c_comments
 from ..base import CHUNK, Handler, NotThisFormat, read_at
+from ..flashimage import Segment, emit_images
 
 MAGIC = b"vbf_version"
 MAX_HEADER = 1 << 20
@@ -311,11 +312,29 @@ class Vbf(Handler):
         if closed is not None or not lay.blocks:
             self._closed(ctx, lay, meta, closed)
             return
-        for b in lay.blocks:
-            ctx.check()
-            f.seek(b.pos)
-            ctx.add_file(f"block_{b.addr:08x}.bin", f, length=b.length,
-                         meta={**meta, "load_address": f"{b.addr:#x}"})
+        self._images(ctx, f, lay, meta)
+
+    @staticmethod
+    def _images(ctx, f, lay: Layout, meta: dict) -> None:
+        """Blocks of one contiguous address range are joined into one ``image_<start>-<end>.bin`` (end exclusive,
+        gaps erased 0xFF): a file system or string that crosses a block boundary is only whole there, and the
+        same bytes are not also emitted per block. A block with no neighbour stays ``block_<address>.bin``."""
+        by_pos = {b.pos: b for b in lay.blocks}
+
+        def name(g, members):
+            return (f"block_{g.start:08x}.bin" if len(members) == 1 else f"image_{g.start:08x}-{g.end:08x}.bin")
+
+        def member_meta(g, members):
+            bad = [by_pos[s.pos] for s in members if by_pos[s.pos].ok is False]
+            m = {**meta, "load_address": f"{g.start:#x}",
+                 "vbf_block_crc": "verified" if not bad else f"mismatch ({len(bad)} of {len(members)} blocks)"}
+            if len(members) > 1:
+                shown = ",".join(f"{s.addr:#x}+{s.length}" for s in members[:64])
+                m["vbf_segments"] = shown + (",..." if len(members) > 64 else "")
+            return m
+
+        emit_images(ctx, [Segment(b.addr, b.length, pos=b.pos) for b in lay.blocks], f, namer=name,
+                    meta=member_meta)
 
     @staticmethod
     def _closed(ctx, lay: Layout, meta: dict, reason: str | None) -> None:

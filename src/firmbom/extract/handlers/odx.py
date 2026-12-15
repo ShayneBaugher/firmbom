@@ -17,6 +17,7 @@ import re
 
 from ...core.textscan import blocks
 from ..base import Handler, NotThisFormat, read_at
+from ..flashimage import Segment, emit_images
 
 MAX_ODX = 256 << 20
 _SN = re.compile(r"<SHORT-NAME>\s*([^<]{1,200}?)\s*</SHORT-NAME>")
@@ -93,6 +94,24 @@ def parse_flash(text: str) -> dict | None:
     return out if out["ecu_mems"] else None
 
 
+def _hex(text: str | None) -> int | None:
+    try:
+        return int(text, 16) if text else None
+    except ValueError:
+        return None
+
+
+def closed_reason(method: str | None) -> str | None:
+    """ENCRYPT-COMPRESS-METHOD is a byte in the ISO 14229 dataFormatIdentifier layout: high nibble compression,
+    low nibble encryption. A non-zero value names data that is not emitted as code."""
+    v = _hex(re.sub(r"[\s_]", "", method or "").removeprefix("0x"))
+    if not v or v > 0xFF:
+        return None
+    if v & 0xF:
+        return f"encrypted (method {v & 0xF}): the key and method are not public"
+    return f"compressed (method {v >> 4}): no public description of the method"
+
+
 def decode(fd: dict) -> bytes | None:
     data = fd.get("data")
     if data is None:
@@ -130,6 +149,7 @@ class OdxFlash(Handler):
         seen: set[str] = set()
         for mem in info["ecu_mems"]:
             starts = {db["flashdata"]: db["start"] for db in mem["datablocks"].values() if db.get("flashdata")}
+            placed: list[tuple[Segment, str, dict]] = []  # binary payloads with a start address: joined by address
             for fid, fd in sorted(mem["flashdatas"].items()):
                 payload = decode(fd) if fd["intern"] else None
                 if not payload:
@@ -141,9 +161,36 @@ class OdxFlash(Handler):
                 meta = {"odx_flashdata": fd["short"], "odx_data_format": fd["format"] or "unknown"}
                 if fd.get("encrypt_compress") and fd["encrypt_compress"].strip("0 "):
                     meta["odx_encrypt_compress"] = fd["encrypt_compress"]
-                if fd["format"] == "BINARY" and starts.get(fid):
-                    meta["load_address"] = f"0x{int(starts[fid], 16):08x}"
+                closed = closed_reason(fd.get("encrypt_compress"))
+                if closed:
+                    # ISO 14229 dataFormatIdentifier: the stored bytes are not code, so no file is emitted for them
+                    ctx.add_other(f"{name}.{closed.split()[0]}", closed.split()[0])
+                    ctx.warn(f"odx: {fd['short']}: {closed}; not extracted")
+                    continue
+                start = _hex(starts.get(fid)) if fd["format"] == "BINARY" else None
+                if start is not None:
+                    meta["load_address"] = f"0x{start:08x}"
+                    placed.append((Segment(start, len(payload), data=payload), name, meta))
+                    continue
                 ctx.add_file(name, payload, meta=meta)
+            self._emit_placed(ctx, placed)
+
+    @staticmethod
+    def _emit_placed(ctx, placed: list[tuple[Segment, str, dict]]) -> None:
+        """Binary payloads of one memory that touch each other become one ``image_<start>-<end>.bin``; the others keep
+        their own file."""
+        info = {id(s): (n, m) for s, n, m in placed}
+
+        def name(g, members):
+            return info[id(members[0])][0] if len(members) == 1 else f"image_{g.start:08x}-{g.end:08x}.bin"
+
+        def meta(g, members):
+            if len(members) == 1:
+                return info[id(members[0])][1]
+            return {"odx_flashdata": ",".join(info[id(s)][1]["odx_flashdata"] for s in members),
+                    "odx_data_format": "BINARY", "load_address": f"0x{g.start:08x}"}
+
+        emit_images(ctx, [s for s, _n, _m in placed], namer=name, meta=meta)
 
 
 HANDLERS = [OdxFlash]

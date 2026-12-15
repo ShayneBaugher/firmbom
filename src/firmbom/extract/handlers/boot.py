@@ -21,6 +21,7 @@ import zlib
 from typing import Any, Iterator
 
 from ..base import ExtractContext, Handler, LimitExceeded, NotThisFormat, read_at
+from ..flashimage import Segment, emit_images
 from .partitions import budget, copy_region, file_end, region_pieces, safe_name
 
 MAX_LINE = 1024
@@ -73,30 +74,9 @@ def _emit_segments(ctx: ExtractContext, records: list[tuple[int, bytes]]) -> Non
     A segment's filler may not outgrow its data: one byte every 64 KiB, 4,000 times, once chained into a
     250 MiB segment from a 120 KB file. A gap is filled only while the segment's filler stays within
     FILL_SLACK or FILL_RATIO times its data; otherwise a new segment starts."""
-    order = sorted(range(len(records)), key=lambda i: records[i][0])
-    groups: list[list[Any]] = []  # [start, end, members, data bytes]
-    for i in order:
-        addr, data = records[i]
-        end = addr + len(data)
-        if groups and addr <= groups[-1][1] + MERGE_GAP:
-            g = groups[-1]
-            fill = (max(g[1], end) - g[0]) - (g[3] + len(data))
-            if fill <= max(FILL_SLACK, FILL_RATIO * (g[3] + len(data))):
-                g[1] = max(g[1], end)
-                g[2].append(i)
-                g[3] += len(data)
-                continue
-        groups.append([addr, end, [i], len(data)])
-    total = sum(g[1] - g[0] for g in groups)
-    if total > budget(ctx):
-        raise LimitExceeded(f"text image expands to {total} bytes, beyond the output budget")
-    for start, end, members, _n in groups:
-        ctx.check()
-        buf = bytearray(b"\xff") * (end - start)
-        for i in sorted(members):
-            addr, data = records[i]
-            buf[addr - start: addr - start + len(data)] = data
-        ctx.add_file(f"seg_{start:08x}.bin", buf)
+    emit_images(ctx, [Segment(a, len(d), data=d) for a, d in records],
+                namer=lambda g, _members: f"seg_{g.start:08x}.bin", merge_gap=MERGE_GAP, fill_slack=FILL_SLACK,
+                fill_ratio=FILL_RATIO)
 
 
 # ----------------------------------------------------------------------- uImage
