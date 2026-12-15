@@ -1,0 +1,12 @@
+FMAP REGION: COREBOOT
+arm.rom: 128 kB, bootblocksize 0, romsize 131072, offset 0x40
+alignment: 64 bytes, architecture: arm
+
+Name                           Offset     Type           Size   Comp
+config                         0x40       raw              1500 none
+logo.bin                       0x640      raw               899 LZMA (6000 decompressed)
+logo-lz4.bin                   0xa00      raw              1530 LZ4  (6000 decompressed)
+pci8086,0102.rom               0x1040     optionrom         900 none
+fallback/notes                 0x1400     raw                23 none
+fallback/ramstage              0x1480     stage             697 LZMA (3150312 decompressed)
+(empty)                        0x17c0     null           124900 none
