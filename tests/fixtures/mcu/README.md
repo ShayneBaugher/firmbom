@@ -53,3 +53,9 @@ for the five non-stage files; the `*.print.txt` files are `cbfstool print`.
 `region<n>-acme-`; there is no vendor image involved) laid out after ifdtool.c / ifdtool.h: signature at 0x10 (v1, v2) or 0
 (sig0), 5 regions (v1) or 16 (v2, with PDR and EC). `*.regions.sha256.txt` is `sha256sum` of `ifdtool -x` of coreboot's
 ifdtool (`-p ifd2` for v2), `*.dump.txt` is its `-d` output. Real vendor descriptors were not available.
+
+## vxworks/
+
+`vxdos_fat12.img` (256 KiB): `mkfs.fat -C -F 12` plus mtools `mcopy` of a small tree (`startup.cmd`, `acme.cfg`,
+`image.bin`, `logs/boot.log`), with the OEM name bytes 3-10 set to `VXDOS3.0` by hand. It is a model of a dosFs volume, not a
+dump of a real VxWorks device (none was available); `files.sha256.txt` is `sha256sum` of the input files.
