@@ -1,0 +1,142 @@
+File ifd_v2.rom is 262144 bytes
+PCH Revision: 500 series Tiger Point/ 600 series Alder Point
+FLMAP0:    0x0f040103
+  FRBA:    0x40
+  NC:      2
+  FCBA:    0x30
+FLMAP1:    0x00100209
+  PSL:     0x00
+  FPSBA:   0x100
+  NM:      2
+  FMBA:    0x90
+FLMAP3:    0x00000000
+  Minor Revision ID:     0x0000
+  Major Revision ID:     0x0000
+FLUMAP1:   0x00000000
+  Intel ME VSCC Table Length (VTL):        0
+  Intel ME VSCC Table Base Address (VTBA): 0x000000
+
+ME VSCC table:
+
+OEM Section:
+00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+10: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+20: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+30: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+Found Region Section
+FLREG0:    0x00000000
+  Flash Region 0 (Flash Descriptor): 00000000 - 00000fff 
+FLREG1:    0x003f0020
+  Flash Region 1 (BIOS): 00020000 - 0003ffff 
+FLREG2:    0x000b0003
+  Flash Region 2 (Intel ME): 00003000 - 0000bfff 
+FLREG3:    0x000c000c
+  Flash Region 3 (GbE): 0000c000 - 0000cfff 
+FLREG4:    0x000f000d
+  Flash Region 4 (Platform Data): 0000d000 - 0000ffff 
+FLREG5:    0x00007fff
+  Flash Region 5 (Device Exp1): 07fff000 - 00000fff (unused)
+FLREG6:    0x00007fff
+  Flash Region 6 (Secondary BIOS): 07fff000 - 00000fff (unused)
+FLREG8:    0x001f0010
+  Flash Region 8 (EC): 00010000 - 0001ffff 
+FLREG9:    0x00007fff
+  Flash Region 9 (Device Exp2): 07fff000 - 00000fff (unused)
+FLREG10:    0x00007fff
+  Flash Region 10 (IE): 07fff000 - 00000fff (unused)
+FLREG11:    0x00007fff
+  Flash Region 11 (10GbE_0): 07fff000 - 00000fff (unused)
+FLREG12:    0x00007fff
+  Flash Region 12 (10GbE_1): 07fff000 - 00000fff (unused)
+FLREG15:    0x00007fff
+  Flash Region 15 (PTT): 07fff000 - 00000fff (unused)
+
+Found Component Section
+FLCOMP     0x20000000
+  Dual Output Fast Read Support:       not supported
+  Read ID/Read Status Clock Frequency: 25MHz
+  Write/Erase Clock Frequency:         100MHz
+  Fast Read Clock Frequency:           100MHz
+  Fast Read Support:                   not supported
+  Read eSPI/EC Bus Frequency:          20MHz
+  Quad I/O Read:                       disabled
+  Quad Output Read:                    disabled
+  Dual I/O Read:                       disabled
+  Dual Output Read:                    disabled
+  Component 2 Density:                 512KB
+  Component 1 Density:                 512KB
+FLILL      0x00000000
+  Invalid Instruction 3: 0x00
+  Invalid Instruction 2: 0x00
+  Invalid Instruction 1: 0x00
+  Invalid Instruction 0: 0x00
+FLILL1     0x00000000
+  Invalid Instruction 7: 0x00
+  Invalid Instruction 6: 0x00
+  Invalid Instruction 5: 0x00
+  Invalid Instruction 4: 0x00
+Found PCH Strap Section
+
+Found Master Section
+FLMSTR1:   0x0a0b0c0d (Host CPU/BIOS)
+  EC Region Write Access:            disabled
+  Platform Data Region Write Access: disabled
+  GbE Region Write Access:           disabled
+  Intel ME Region Write Access:      disabled
+  Host CPU/BIOS Region Write Access: disabled
+  Flash Descriptor Write Access:     disabled
+  EC Region Read Access:             enabled
+  Platform Data Region Read Access:  disabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  disabled
+  Flash Descriptor Read Access:      disabled
+FLMSTR2:   0xffffffff (Intel ME)
+  EC Region Write Access:            enabled
+  Platform Data Region Write Access: enabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      enabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     enabled
+  EC Region Read Access:             enabled
+  Platform Data Region Read Access:  enabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+FLMSTR3:   0xffffffff (GbE)
+  EC Region Write Access:            enabled
+  Platform Data Region Write Access: enabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      enabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     enabled
+  EC Region Read Access:             enabled
+  Platform Data Region Read Access:  enabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+FLMSTR5:   0xffffffff (EC)
+  EC Region Write Access:            enabled
+  Platform Data Region Write Access: enabled
+  GbE Region Write Access:           enabled
+  Intel ME Region Write Access:      enabled
+  Host CPU/BIOS Region Write Access: enabled
+  Flash Descriptor Write Access:     enabled
+  EC Region Read Access:             enabled
+  Platform Data Region Read Access:  enabled
+  GbE Region Read Access:            enabled
+  Intel ME Region Read Access:       enabled
+  Host CPU/BIOS Region Read Access:  enabled
+  Flash Descriptor Read Access:      enabled
+Found Processor Strap Section
+????:      0x00000000
+????:      0x00000000
+????:      0x00000000
+????:      0x00000000
+????:      0x0ff0a55a
+????:      0x0f040103
+????:      0x00100209
+????:      0x00000000
