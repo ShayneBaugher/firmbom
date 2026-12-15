@@ -133,3 +133,10 @@ Layout taken from the pve-qemu patch that adds `vma.h` and the reader/writer (do
 masks of 4 KiB blocks per 64 KiB cluster; each device becomes `<name>.raw`. Fixtures come from `build/mkvma.py` (own
 writer from the same source); no `vma` tool is available here. VMA has no data checksums, so a flipped data byte
 is not noticed. `.vma.lzo` and `.vma.zst` need the generic decompressors (lzo is not supported by them here).
+### NRG and MDS (`handlers/fs_optical.py`): named only
+
+NRG (tail signature `NER5` / `NERO`, chunk list with ETN2/ETNF track entries) and MDS (`MEDIA DESCRIPTOR`) are named
+with their facts (track count, first track mode, medium, sessions) and not expanded. NRG layout is from public notes
+(nrg2iso/libmirage); no Nero-written image was available (`nrg2iso` exists in apt but only converts, it does not
+write), and the pre-gap offset of the first data track could not be verified, so a shifted file system would be the
+risk of opening. Tests use hand-built NRG bytes. MDS needs its companion `.mdf` (raw sectors without a signature).
