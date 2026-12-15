@@ -108,3 +108,17 @@ without the content check (the owner and mode live on the host file system, not 
 The file-object checksum rule (SHA-256 of `u32be len, u32 0`, the `(uuuusa(ayay))` header, then the content) was derived and confirmed
 against objects written by `ostree` 2024. **Needs the same engine hook as the split archives** (call it from `_attach`, append its
 entries); `tests/test_arc_ostree.py::_OstreeExtractor` is the wiring. Static deltas, summary files and remote-only objects are not read.
+
+## 3. Pack200 (stays reported; `handlers/compress_extra.py` unchanged)
+
+Decision: not feasible to do verifiably here. The JSR 200 unpacker is a band-coded format (BHSD integer codings, ~60 bands, adaptive
+band-header coding, constant-pool, bytecode and attribute-layout reconstruction) that rebuilds Java class files; Apache Harmony's
+pure-Java implementation alone is on the order of 10k lines. It has no checksum of its own: correctness is defined by
+byte-identity with `unpack200` output, and no reference unpacker exists on the build machine (OpenJDK 21 removed `pack200`/`unpack200`
+in JDK 14). Without an oracle a re-implementation could not be verified, so the handler keeps naming the archive with its version.
+
+## Findings outside this lane
+
+* `legacy_archives.py` (LZH) emits a member even when its CRC-16 fails (only a warning). Per "accept only verified results" it should
+  record `lzh-bad-crc` and not emit; left as is because it changes existing behaviour and tests; a one-line change.
+* The split-archive and OSTree hooks need `engine.py` (see sections 1 and 4c).

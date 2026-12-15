@@ -280,8 +280,22 @@ def join_entries(entries: list[Entry], blob_path: Callable[[str], Path], store, 
 
 
 # --------------------------------------------------------------------------------------------------- handler
+def _first_part_name(name: str) -> bool:
+    """Whether a file name is the first part of some convention (checked before the directory is listed)."""
+    m = _NUM.match(name)
+    if m and int(m["n"]) == 1:
+        return True
+    m = _ALPHA_PART.match(name) or _ALPHA_EXT.match(name)
+    if m and _alpha_index(m["s"]) == 0:
+        return True
+    m = _ZIPPART.match(name)
+    return bool(m and int(m["n"]) == 1)
+
+
 def _first_part_set(path: Path, siblings: Iterable[str] | None = None) -> PartSet | None:
     """The part set ``path`` begins, when it is that set's first part and the set is complete on disk."""
+    if not _first_part_name(path.name):
+        return None
     if siblings is None:
         prefix = path.name[:1].lower()
         names = []
