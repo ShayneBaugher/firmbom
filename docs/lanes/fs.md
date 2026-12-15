@@ -120,3 +120,9 @@ uncompressed CHDs, so none is checked there). Named closed (`chd-unsupported`): 
 images), CHDs needing a parent, and any CHD whose codec list I could not decode: the default `createhd` set includes
 flac, so default-compressed CHDs are named, not opened. Version 1-4 CHDs are not detected. Hunks that cannot be decoded
 are emitted as zeros with a warning.
+### CSO / ZSO (`handlers/disk_cso.py`): opened, NOT verified against another tool's files
+
+CISO header, index with the plain-block bit and `align` shift, raw deflate (CSO) and LZ4 blocks (ZSO, own decoder).
+No reference writer (ciso, maxcso) was available, so the fixtures come from `fixtures/fs2/build/mkcso.py`, written from
+the format description; the ZSO blocks it writes were decoded independently with the `lz4` library, and CSO blocks are
+plain deflate. Output `disc.iso`. Damaged or missing blocks are zeroed and reported.
