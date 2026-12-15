@@ -63,6 +63,21 @@ def test_worker_recycles_after_max_jobs(tmp_path: Path, src: Path):
         pool.close()
 
 
+def test_a_worker_log_still_held_open_does_not_fail_the_close(tmp_path: Path, src: Path, monkeypatch):
+    """ubuntu2204-armv7: a tool the worker started still held its log on Windows, and the finished scan failed."""
+    pool = WorkerPool(tmp_path, 0)
+    pool.run(_job(tmp_path, "gzip", src), 120)
+    log = pool.log
+
+    def held(self, missing_ok=False):
+        raise PermissionError(32, "The process cannot access the file because it is being used by another process")
+
+    monkeypatch.setattr(Path, "unlink", held)
+    pool.close()
+    monkeypatch.undo()
+    assert pool.proc is None and log.exists()
+
+
 def test_handler_output_on_stdout_does_not_break_the_protocol(tmp_path: Path, src: Path):
     """A library printing to stdout inside a handler: the worker sends it to stderr, the result still arrives."""
     import firmbom.extract.worker as w
