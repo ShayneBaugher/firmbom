@@ -5,7 +5,9 @@ the truth was built. Same method and format as `bench/closed-source`, `bench/clo
 `bench/closed-source-heldout2` (CycloneDX truth with `truth:*` properties, scored by
 `bench/closed-source/evaluate.py`). No vendor or product line overlaps the earlier sets.
 
-**Status: held-out.** Truth for every image was committed before firmbom was run on it.
+**Status: tuned-on since 2026-12-15** (the set 3 detection round; see RESULTS.md). Truth for every image was
+committed before firmbom was run on it. Its first run (357 on main, 358 with the set 2 round, of 432) is the
+held-out measure.
 
 ## The held-out rule
 

@@ -49,6 +49,17 @@ def backported(name: str, kernel_release: str | None) -> bool:
         key not in v for s, v in series.items() if s >= rel[:len(s)])
 
 
+def built_by_tree(name: str, kernel_release: str | None) -> bool:
+    """Whether the kernel's Makefiles build a module of this name in this release's series or an earlier one in the
+    table, and it is no backport of a later driver: inside that kernel image the driver is the kernel's own code."""
+    series = _module_series()
+    rel = release_key(kernel_release or "")
+    if not series or not rel or backported(name, kernel_release):
+        return False
+    key = name.replace("-", "_")
+    return any(key in v for s, v in series.items() if s <= rel)
+
+
 def in_kernel_tree(name: str, kernel_release: str | None, intree_flag: bool) -> bool:
     """Whether a module of this name, built for this kernel release (from its vermagic), is the kernel tree's
     own. On kernels that mark their own modules, a marked module whose name the kernel's Makefiles build in

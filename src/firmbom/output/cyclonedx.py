@@ -67,6 +67,7 @@ TECHNIQUE = {
     "odx-f": "manifest-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
+    "python": "source-code-analysis",  # a site-packages package without metadata: its module code and constants
     "firmware-layout": "filename",
     "filename": "filename",
     "filename-version": "filename",
