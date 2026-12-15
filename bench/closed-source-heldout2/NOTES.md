@@ -18,3 +18,7 @@ against the image bytes. They are recorded here and not yet applied to the truth
 - draytek-vigor2862: openssl 0.9.7m (five "OpenSSL 0.9.7m" strings) and zlib 1.1.3 ("inflate 1.1.3 Copyright")
   inside DraySSLTunnel.exe; javascript-infovis-toolkit states `$jit.version="2.0.1"` (truth: not stated). The
   DraySSLTunnel and driver-installer entries are DrayTek's own Windows programs (vendor class).
+
+- draytek-vigor2862, likely truth error: libtomcrypt rests on 'LibTomCrypt: Too short padding' and the EB/PS
+  signature messages, which hostap's internal TLS (src/tls/pkcs1.c) also carries; DrayOS ships hostapd. The rule
+  that read them was removed after it named hostap code in dlink-dir859's libwpa_common.so.

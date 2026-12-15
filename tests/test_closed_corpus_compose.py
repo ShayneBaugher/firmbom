@@ -271,6 +271,9 @@ def test_backported_driver_module_keeps_its_project(tmp_path: Path):
     in 5.6, so the module's "WireGuard 1.0.20211208 loaded" names the compat project, not the kernel."""
     from firmbom.core.kernel import backported
     assert backported("wireguard", "4.9.337") and not backported("wireguard", "5.10.0")
+    # (MikroTik RouterOS) 5.6.3 lies between the table's 4.14 (no wireguard) and 5.10: unknown, so not a backport -
+    # mainline gained WireGuard in 5.6
+    assert not backported("wireguard", "5.6.3")
     assert not backported("tun", "4.9.337")
     ko = _modinfo_module("version=1.0.20211208\nintree=Y\nlicense=GPL v2\nvermagic=4.9.337 SMP mod_unload MIPS32_R2 "
                          "32BIT\nname=wireguard",

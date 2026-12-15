@@ -479,9 +479,12 @@ def test_drayos_rtos_drivers_and_libraries(tmp_path):
     hits = set(_sig_hits(strings))
     for want in [("drv_dsl_cpe_api", "4.16.6.5"), ("dsl_cpe_control", "4.16.6.5"), ("drv_mei_cpe", "1.4.8.5"),
                  ("drv_tapi", "4.10.7.5"), ("drv_vmmc", "1.15.1.6"), ("ltq_ethsw_api", "2.0.1"), ("ltq_deu", "2.0.0"),
-                 ("sqlcipher", "3.4.0"), ("rtl8192cd", "3.3"), ("libtomcrypt", None), ("gmp", None), ("osip2", None),
+                 ("sqlcipher", "3.4.0"), ("rtl8192cd", "3.3"), ("gmp", None), ("osip2", None),
                  ("hostapd", None), ("lantiq_ppa", None)]:
         assert want in hits, want
+    # LibTomCrypt's padding messages live on in hostap's internal TLS (src/tls/pkcs1.c, in every wpa_supplicant
+    # built with CONFIG_TLS=internal): they name hostap code, not libtomcrypt
+    assert not any(sig == "libtomcrypt" for sig, _ in hits)
     # the qca-wifi 10.x build path names the driver and its release; the LSDK driver's markers it keeps are its own
     blob = (b"\x00(Atheros/multi-bss)\x00Atheros 2315 WiSoC\x00Atheros 5312 WiSoC\x00usage: wlanconfig athX destroy\x00"
             b"/home/u/drayos/wireless/drivers/qca11ac_10.4-2.4.3.1008.673/v2862.O/../qca-wifi/offload/wlan/"

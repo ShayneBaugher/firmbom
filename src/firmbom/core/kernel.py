@@ -41,8 +41,12 @@ def backported(name: str, kernel_release: str | None) -> bool:
         return False
     key = name.replace("-", "_")
     below = [s for s in series if s <= rel]
+    # the table holds a few series only: a release between the last series without the driver and the first with
+    # it (5.6.3 between 4.14 and 5.10, for wireguard, which mainline gained in 5.6) is unknown, so not a backport;
+    # one at or below a series that still lacks it is
     return bool(below) and not any(key in series[s] for s in below) and any(
-        key in v for s, v in series.items() if s > rel)
+        key in v for s, v in series.items() if s > rel) and any(
+        key not in v for s, v in series.items() if s >= rel[:len(s)])
 
 
 def in_kernel_tree(name: str, kernel_release: str | None, intree_flag: bool) -> bool:
