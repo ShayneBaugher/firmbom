@@ -135,4 +135,9 @@ class WorkerPool:
             self._kill()
         self.proc = None
         if self.log is not None:
-            self.log.unlink(missing_ok=True)
+            try:
+                self.log.unlink(missing_ok=True)
+            except OSError:
+                # on Windows a tool the worker started can outlive it and still hold the log as its stderr; the
+                # log is scratch in the scan's work dir, so leaving it must not fail a scan that has finished
+                pass
