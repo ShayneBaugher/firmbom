@@ -26,7 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
-from .salvage import header as vendor_header, magics as salvage_magics, startonly, steps as salvage_steps
+from .salvage import header as vendor_header, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -622,6 +622,8 @@ class Extractor:
                     and self._firmware_level(node)):
                 node.meta["unknown_blob"] = True
                 self._record_gaps(node, [(0, node.size)])
+            elif start == 0 and node.size >= SALVAGE_MIN and "unknown_regions" not in node.meta:
+                self._unknown_regions(node, [(0, node.size)])  # too small to be a blob: still not left silent
             return
         covered: list[tuple[int, int]] = []
         for m in matches:
@@ -988,6 +990,17 @@ class Extractor:
             node.meta["gaps"] = kept[:4096]
             node.meta["gap_bytes"] = unexplained
             self._gap_entropy(node, kept)
+            self._unknown_regions(node, kept)
+
+    def _unknown_regions(self, node: Node, regions: list[tuple[int, int]]) -> None:
+        """Where the bytes nothing explained are, what they look like, and the closest guesses with why each failed
+        (firmware-level files; descriptive only)."""
+        if (node.kind != "file" or not node.sha256 or "false_carve" in node.meta
+                or not self._firmware_level(node)):
+            return
+        info = salvage_report.build(self, node, self.tree.blob_path(node), regions, node.meta.get("stream_attempts"))
+        if info:
+            node.meta["unknown_regions"] = info
 
     FILL_CHUNK = 4096
 
