@@ -31,3 +31,27 @@ each, covering btree-format files (60 extents), node-format directories (2,500 e
 Closed or not read: realtime volumes and files (reported), external log devices, directory v1 (pre-1996, not detected),
 extended attributes, reflink sharing (shared extents read normally), `metadir` hidden trees. Metadata CRCs other than
 the superblock's are not checked; the v3 inode's stored inode number must match.
+
+## Minix (`handlers/fs_minix.py`): opened
+
+v1 (14 and 30 character names), v2 (14, 30) and v3 (60), little endian; direct, indirect, double and (v2/v3) triple
+indirect zones; holes; devices / FIFOs as `other`; symlinks. Layout: Linux `include/uapi/linux/minix_fs.h`
+structures (read, not copied). Probe validates the magic, bitmap sizes against inode / zone counts, and that the
+first data zone follows the inode table; `carvable = False` (two-byte magics). Big-endian volumes (byte-swapped
+superblock that passes the same checks) are named and reported closed (`minix-big-endian`), not read. A file whose size
+exceeds what its pointer levels can address is reported (`bad-size`), not zero-filled.
+
+Verified: `minix-v1-n14`, `minix-v2-n30`, `minix-v3-n60` (kernel-written) match the source tree (124 entries, 0
+differences each); empty `mkfs.minix` images of all five variants probe and list. Not verified on a real sample:
+big-endian (no tool writes it), log_zone_size > 0 (mkfs.minix cannot make it).
+
+## ReiserFS 3.5 / 3.6 (`handlers/fs_reiserfs.py`): opened
+
+Whole-tree walk (internal and leaf nodes), stat items v1 and v2, directory items (visible entries), direct and indirect
+items, tails, holes, symlinks, devices. Superblock at 64 KiB or 8 KiB; `ReIsErFs` / `ReIsEr2Fs` / `ReIsEr3Fs`. The
+journal is not replayed. A damaged non-root node is skipped with a warning; the rest is still extracted.
+
+Verified: `reiserfs-3.6` (kernel-written, 524 entries incl. a 450-file directory and 840-byte symlinks) matches the source tree, 0 differences. 3.5 format: opened on an empty mkreiserfs volume only; the Ubuntu 6.8
+driver refused to mount the mkreiserfs 3.5 image, so v1 stat data, v1 keys and old directory items on real files are
+**not verified on a real sample**. Does not read: 3.5 journal relocation (`ReIsEr3Fs` volumes with an external journal
+are read as far as the data device allows), extended attributes (`.reiserfs_priv` is listed as an ordinary directory).

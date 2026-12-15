@@ -107,7 +107,7 @@ def direct(tmp_path: Path, handler, img: SparseImage, monkeypatch, module):
     from firmbom.extract.base import BlobStore, ExtractContext, Limits
 
     monkeypatch.setattr(module, "open", lambda *a, **k: img.copy(img.size), raising=False)
-    ctx = ExtractContext(BlobStore(tmp_path / "bs"), Limits(), tmp_path / "tmp")
+    ctx = ExtractContext(BlobStore(tmp_path / "bs"), Limits(), tmp_path / "tmp", budget_bytes=256 << 20)
     m = handler.probe(img.copy(img.size), 0, img.size)
     assert m is not None, "probe rejected the image"
     handler.extract(tmp_path / "unused.img", 0, m.length, ctx, m)
