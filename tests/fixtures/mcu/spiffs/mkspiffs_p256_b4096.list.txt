@@ -1,0 +1,6 @@
+4992	/big.dat
+720	/index.html
+1	/sub/one.txt
+1492	/sub/logo.bin
+15	/a-longer-file-name-ok.txt
+27	/config.json

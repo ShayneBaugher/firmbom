@@ -22,6 +22,7 @@ import struct
 
 from ... import esp_image
 from ..base import Handler, NotThisFormat, read_at
+from . import mcu_spiffs, mcu_wl
 
 # ---------------------------------------------------------------- ESP-IDF partition table
 
@@ -81,6 +82,19 @@ def _esp_base(f, table_pos: int, file_size: int, parts) -> int | None:
     return fallback
 
 
+def _open_data_partition(ctx, f, start: int, n: int, sub: int, safe: str) -> None:
+    """The engine finds file systems by magic numbers, and SPIFFS and the wear-levelling layer under ESP-IDF's FAT
+    have none: the partition table's subtype says what they are, so they are opened here (``<label>.files/`` for
+    SPIFFS, ``<label>.fat.img`` for a FAT volume unwrapped from the wear-levelling layer)."""
+    try:
+        if sub == 0x82:
+            mcu_spiffs.extract_region(f, start, n, ctx, f"{safe}.files/")
+        elif sub == 0x81:
+            mcu_wl.extract_region(f, start, n, ctx, f"{safe}.fat.img", f"{safe}.files/")
+    except (NotThisFormat, ValueError, struct.error, OSError) as ex:
+        ctx.warn(f"partition {safe}: not opened: {ex}")
+
+
 class EspPartitionTable(Handler):
     name = "esp-partition-table"
     magics = [(0, ESP_PT_MAGIC)]
@@ -137,6 +151,8 @@ class EspPartitionTable(Handler):
                     "esp_partition_type": kind, "esp_partition_subtype": sub_name,
                     "flash_offset": f"{off:#x}", "esp_partition_encrypted": bool(flags & 1),
                     "partition_size": psize, "truncated": n < psize})
+                if ptype == 1 and sub in (0x81, 0x82) and not flags & 1:
+                    _open_data_partition(ctx, f, start, n, sub, safe)
             if absent:
                 ctx.meta["partitions_absent"] = absent
 

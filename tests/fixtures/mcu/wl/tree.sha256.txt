@@ -1,0 +1,6 @@
+7d3b18f56df46eebfc128542b11aa38e22cf35e2fbafbdfa551f398259bbf3c7  ./a-longer-file-name-ok.txt
+c5e4917554eb123f00b0b123da4f30ea4eb7d55025e2f7b5ba54a484e7d06efb  ./big.dat
+2dd978dc6805abc8da6de5c58713a694b47f5d134eedbec1bf86dd2514573b6b  ./config.json
+4ccfdefe33829de66e66863954f37ebf27701fbfc5f2683984d4cedf645437ab  ./index.html
+1c558f5e7354ecd66ae74dc6fd88ccdbeb505037d645896cb3305208609d8eae  ./sub/logo.bin
+6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b  ./sub/one.txt
