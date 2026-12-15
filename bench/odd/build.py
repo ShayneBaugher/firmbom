@@ -7,7 +7,7 @@ in every variant listed in VARIANTS. The base images are made by the format's ow
 (mksquashfs, mke2fs, mkfs.jffs2, mkfs.ubifs + ubinize, mkfs.vfat + mcopy, mkfs.cramfs) or in Python (cpio, tar, zip,
 gzip, uImage, FIT). Everything after the base image is Python and deterministic: same base image, same files.
 
-Output: <out>/base/<fmt>.bin, <out>/files/<fmt>__<variant>.bin (pairs: <fmt>__ilv/<fmt>_hi.bin + <fmt>_lo.bin) and
+Output: <out>/base/<fmt>.bin, <out>/files/<fmt>__<variant>.bin (pairs: <fmt>__ilv.zip holding <fmt>_hi.bin and <fmt>_lo.bin) and
 <out>/manifest.json, which bench/odd/measure.py reads. Control files (random data, compressed random data) have no
 expected format: any container found in them is a false find.
 """
@@ -355,12 +355,14 @@ def main() -> None:
         base = (base_dir / f"{fmt}.bin").read_bytes()
         for var, data in make_variants(fmt, base, rng).items():
             if var == "ilv_pair":
-                d = fdir / f"{fmt}__ilv"
-                d.mkdir(exist_ok=True)
-                (d / f"{fmt}_hi.bin").write_bytes(data[0])
-                (d / f"{fmt}_lo.bin").write_bytes(data[1])
                 key = f"{fmt}__ilv"
-                manifest[key] = {"fmt": fmt, "variant": var, "path": f"files/{key}", "kind": "dir"}
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:  # a vendor zip of two ROM dumps
+                    for nm, part in ((f"{fmt}_hi.bin", data[0]), (f"{fmt}_lo.bin", data[1])):
+                        zi = zipfile.ZipInfo(nm, (2023, 11, 14, 22, 13, 20))
+                        z.writestr(zi, part)
+                (fdir / f"{key}.zip").write_bytes(buf.getvalue())
+                manifest[key] = {"fmt": fmt, "variant": var, "path": f"files/{key}.zip", "kind": "file"}
             else:
                 key = f"{fmt}__{var}"
                 (fdir / f"{key}.bin").write_bytes(data)

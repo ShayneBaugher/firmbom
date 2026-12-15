@@ -5,8 +5,8 @@ unknown bytes (a 1-byte Intel HEX colon, an MBR's 0x55AA, a UDF anchor). Found o
 unknown vendor header in front hides them. This step looks for their magics in the first part of a region that nothing
 explained, at the offsets a header could end on, and accepts a hit only when the handler's own probe validates it.
 
-Bounds: the window of header sizes (64 KiB), a candidate rule per magic length (short magics only at multiples of
-512, longer ones at multiples of 4), a probe cap per call, and a regions cap. A cap that is hit is recorded.
+Bounds: the window of header sizes (64 KiB), a candidate rule per magic length (short magics only at the common header
+sizes, longer ones at multiples of 4), a probe cap per call, and a regions cap. A cap that is hit is recorded.
 """
 
 from __future__ import annotations
@@ -17,8 +17,8 @@ from ..base import LimitExceeded, Match
 from ..registry import by_name
 
 HEADER_WINDOW = 64 << 10  # a header up to this size may precede the format
-SHORT_MAGIC = 4  # magics shorter than this are tried only at multiples of SHORT_ALIGN
-SHORT_ALIGN = 512
+SHORT_MAGIC = 4  # magics shorter than this are tried only where a header could end (COMMON_STARTS)
+COMMON_STARTS = tuple(sorted({0} | {k << e for k in (1, 3) for e in range(4, 16)}))  # 0, 16, 32, 48, 64, 96, 128 ...
 LONG_ALIGN = 4
 MAX_HITS_PER_MAGIC = 2000
 MAX_PROBES = 2048  # probes spent by one call (one file's regions)
@@ -44,7 +44,9 @@ def candidates(buf: bytes, idx: list[tuple[bytes, int, Any]], allow_zero: bool) 
         if n < SHORT_MAGIC and len(set(magic)) == 1:
             continue  # a run of one byte value (00 00, FF FF) is padding, not a signature
         if n < SHORT_MAGIC:
-            for s in range(0 if allow_zero else SHORT_ALIGN, HEADER_WINDOW + 1, SHORT_ALIGN):
+            for s in COMMON_STARTS:
+                if (s == 0 and not allow_zero) or s > HEADER_WINDOW:
+                    continue
                 if buf[s + moff:s + moff + n] == magic:
                     cands.setdefault(s, []).append(h)
             continue

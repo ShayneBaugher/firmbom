@@ -112,23 +112,35 @@ XOR_MIN_REPEATS = 32
 XOR_MIN_ENTROPY = 7.0  # bits per byte over the sample: an obfuscated firmware body is mostly compressed data
 
 
-def xor_keys(sample: bytes) -> list[bytes]:
+XOR_EXT_PERIODS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
+PAD_RUN = 4  # blocks in a row that mark padding
+CRIB_MAX_PERIOD = 6
+
+
+def xor_keys(sample: bytes, periods: tuple[int, ...] = XOR_PERIODS, min_entropy: float = XOR_MIN_ENTROPY,
+             min_repeats: int = XOR_MIN_REPEATS, *, dedupe: bool = True) -> list[bytes]:
     """Key candidates (aligned to file offset 0) for a body XORed with a repeating key, most likely first: for each
     period, the most frequent aligned block that is not plain padding, and that block XOR 0xFF (for padding of
-    0xFF bytes in the plain data)."""
+    0xFF bytes in the plain data). The defaults are the strict form the engine uses on a whole blob (a body that
+    is mostly compressed data); the caller of the extended form (``xor_candidates``) validates every key."""
     from .entropy import byte_entropy
 
     out: list[bytes] = []
-    if byte_entropy(sample) < XOR_MIN_ENTROPY:
+    if byte_entropy(sample) < min_entropy:
         return out  # plain data (code, tables): repeated blocks there are the data's own
-    for n in XOR_PERIODS:
-        blocks = Counter(sample[i:i + n] for i in range(0, len(sample) - n + 1, n))
+    for n in periods:
+        if n == 1:
+            blocks = Counter({bytes([v]): c for v, c in Counter(sample).items()})
+        else:
+            blocks = Counter([sample[i:i + n] for i in range(0, len(sample) - n + 1, n)])
+        if max(blocks.values(), default=0) < min_repeats:
+            continue  # no block repeats often enough to be a key (the usual case in compressed data)
         for block, count in blocks.most_common(4):
-            if count < XOR_MIN_REPEATS:
+            if count < min_repeats:
                 break
             if len(set(block)) == 1 and block[0] in (0, 0xFF):
                 continue  # plain zero or 0xFF padding: not obfuscated
-            if any(block == k[:n] * (n // len(k)) for k in out if n % len(k) == 0):
+            if dedupe and any(block == k[:n] * (n // len(k)) for k in out if n % len(k) == 0):
                 continue  # a shorter key already found repeats into this block
             for k in (block, bytes(b ^ 0xFF for b in block)):
                 if k not in out:
@@ -166,3 +178,55 @@ class XorReader(io.RawIOBase):
         b[:len(out)] = out
         self.pos += len(out)
         return len(out)
+
+
+def pad_keys(sample: bytes, periods: tuple[int, ...] = XOR_EXT_PERIODS) -> list[bytes]:
+    """Keys for each period given away by padding: zero (or 0xFF) padding XORed with a repeating key is the key
+    itself. A stretch where the sample equals itself shifted by the period (at least ``PAD_RUN`` blocks long) holds
+    the key at its own alignment; the two longest stretches give at most two candidates, each also XOR 0xFF.
+    Done with whole-buffer integer XOR and one regular-expression pass per period, so compressed data (no
+    stretches) costs a few milliseconds."""
+    import re
+
+    out: list[bytes] = []
+    for n in periods:
+        if len(sample) < (PAD_RUN + 1) * n:
+            continue
+        shifted = (int.from_bytes(sample[:-n], "big") ^ int.from_bytes(sample[n:], "big")).to_bytes(len(sample) - n, "big")
+        runs = sorted(((m.end() - m.start(), m.start()) for m in re.finditer(b"\0{%d,}" % ((PAD_RUN - 1) * n), shifted)),
+                      reverse=True)
+        blocks: list[bytes] = []
+        for _ln, i in runs[:16]:
+            s = i + (-i % n)  # the first block at the key's alignment (offset 0 mod n)
+            block = sample[s:s + n]
+            if len(block) == n and block not in blocks and not (len(set(block)) == 1 and block[0] in (0, 0xFF)):
+                blocks.append(block)
+            if len(blocks) == 2:
+                break
+        for block in blocks:
+            for k in (block, bytes(b ^ 0xFF for b in block)):
+                if k not in out:
+                    out.append(k)
+    return out
+
+
+def xor_candidates(sample: bytes, cribs: list[bytes]) -> list[bytes]:
+    """More keys than ``xor_keys``, for the salvage step that checks each one against a validated format.
+
+    - a known-plaintext key: the file starts with one of ``cribs`` (the magics of formats that begin at offset 0)
+      XORed with a key of up to ``CRIB_MAX_PERIOD`` bytes: the key is what the first bytes need, and the rest of the
+      magic must agree with its repetition (so a magic two bytes longer than the key tests it);
+    - a padding key (``pad_keys``): periods up to 256, no entropy floor (an image that is mostly zeros has a low one).
+    """
+    out: list[bytes] = []
+    for p in range(1, CRIB_MAX_PERIOD + 1):
+        for magic in cribs:
+            if len(magic) < p + 2 or len(sample) < len(magic):
+                continue
+            key = bytes(sample[j] ^ magic[j] for j in range(p))
+            if any(key) and key not in out and all(sample[j] ^ key[j % p] == magic[j] for j in range(p, len(magic))):
+                out.append(key)
+    for key in pad_keys(sample):
+        if key not in out:
+            out.append(key)
+    return out
