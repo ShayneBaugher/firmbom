@@ -59,3 +59,11 @@ ifdtool (`-p ifd2` for v2), `*.dump.txt` is its `-d` output. Real vendor descrip
 `vxdos_fat12.img` (256 KiB): `mkfs.fat -C -F 12` plus mtools `mcopy` of a small tree (`startup.cmd`, `acme.cfg`,
 `image.bin`, `logs/boot.log`), with the OEM name bytes 3-10 set to `VXDOS3.0` by hand. It is a model of a dosFs volume, not a
 dump of a real VxWorks device (none was available); `files.sha256.txt` is `sha256sum` of the input files.
+
+## nand/
+
+`base.jffs2` (64 KiB): `mkfs.jffs2 -r tree -e 0x10000 -s 2048 -n -p -l` (mtd-utils 2.2.0); `base.squashfs` (12 KiB):
+`mksquashfs tree base.squashfs -noappend -b 4096 -comp gzip -all-root` (squashfs-tools 4.6); both of one invented tree
+(`etc/passwd`, `etc/hostname`, `data/log.txt`, `data/blob.bin`) whose SHA-256 list is `files.sha256.txt`. The tests add
+the OOB area (pseudo-random bytes after every page, for 512+16, 2048+64/128 and 4096+128) themselves, so only the plain
+images are stored. The WSL kernel has no `nandsim` module, so no simulated-flash dump exists.
