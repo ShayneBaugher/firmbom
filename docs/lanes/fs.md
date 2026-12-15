@@ -140,3 +140,16 @@ with their facts (track count, first track mode, medium, sessions) and not expan
 (nrg2iso/libmirage); no Nero-written image was available (`nrg2iso` exists in apt but only converts, it does not
 write), and the pre-gap offset of the first data track could not be verified, so a shifted file system would be the
 risk of opening. Tests use hand-built NRG bytes. MDS needs its companion `.mdf` (raw sectors without a signature).
+## Fuzzing and what is left
+
+`python -m bench fuzz <handler>` finds no seeds for these formats (its corpus is raw files, ours are xz-packed fixtures), so
+`fixtures/fs2/build/fuzzfs.py` mutates the committed fixtures in memory (1-3 blocks, half of them in the first 8 blocks,
+5% truncation) and probes and extracts with a 64 MiB budget; findings are any exception other than NotThisFormat /
+LimitExceeded, runs over 20 s, and unsafe paths. 100 s (reiserfs 70 s, fs_named 25 s per format), seed 1: xfs, minix
+(earlier runs), reiserfs 32 runs, fs_named 55k to 72k runs per format, partclone 403, qed 285, parallels 434, ewf 275,
+chd multi 223 and huff 30 (pure-Python Huffman is slow), cso 47 / 146, vma 856 runs: 0 findings. `bench fuzz xfs` itself ran
+374,646 executions with no finding but matched 0 seeds, so it proves little.
+
+Not done: the WIM LZMS decoder (needs the adaptive range-coder probability tables and slot tables of the LZMS format;
+they are not in a public spec I could read here and I did not take them from wimlib's source), JFS and NILFS2 readers
+(both only named in `fs_named.py`), AXFS (named, synthetic only), MDF (no signature), CHD flac/zstd.
