@@ -4,7 +4,7 @@ For the coordinator to fold into `docs/FORMATS.md`. Fixtures: `tests/fixtures/au
 
 ## VBF (`handlers/vbf.py`)
 
-Layout sources (no vendor specification is public): the mk4 wiki VBF page <https://mk4-wiki.denkdose.de/artikel/vbf/start>,
+Layout sources (no vendor specification is public): public community documentation,
 the `vbf-tool` writer <https://github.com/EWYan/vbf-tool> (its generator computes `file_checksum`), `vbftool`
 (PyPI 1.0a0: version values 2.2 - 3.0 and a letter-prefixed one, key names), `vbfdecode`
 <https://github.com/consp/vbfdecode>. Downloaded to `D:\firmbom-work\ux\dl\auto\`.
@@ -19,7 +19,7 @@ the `vbf-tool` writer <https://github.com/EWYan/vbf-tool> (its generator compute
 | BOM, blank lines, `//` or `/* */` comments before the keyword | found at offset 0 (second handler `vbf-loose`, not carvable, same format `vbf`); wrapped files are still carved at the keyword |
 | header with no data blocks | VBF node: `vbf_header.txt` (carries the `vbf_*` fields) + "other" `no_data_blocks` + warning |
 | last block cut off, or an absurd length at the end | whole blocks kept; `vbf_incomplete_block` = "0xADDR: declares N bytes, M present" + warning (padding of 0x00/0xFF is not reported) |
-| `file_checksum` | CRC-32 (zlib) over the binary part = all blocks including their CRC-16 trailers, not the text header (mk4 wiki + vbf-tool generator). `vbf_file_checksum` = `verified` / `verified (includes trailing bytes)` / `mismatch (header ..., computed ...)` / `absent` / `not checked (incomplete last block)` |
+| `file_checksum` | CRC-32 (zlib) over the binary part = all blocks including their CRC-16 trailers, not the text header (community documentation + vbf-tool generator). `vbf_file_checksum` = `verified` / `verified (includes trailing bytes)` / `mismatch (header ..., computed ...)` / `absent` / `not checked (incomplete last block)` |
 | block CRC-16 | `vbf_block_crc` = `verified` / `mismatch (n of m blocks)`; each mismatching block warns and is kept |
 
 Why `vbf_block_crc` read `None` in the coordinator's probe: `ctx.meta` goes to `node.meta["format_info"]` of the VBF

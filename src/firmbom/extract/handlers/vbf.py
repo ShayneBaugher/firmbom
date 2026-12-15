@@ -3,8 +3,7 @@
 Public descriptions this handler follows (no vendor specification is public; these are community write-ups and
 open-source tools, cross-checked against each other):
 
-* the VBF page of the mk4 wiki, https://mk4-wiki.denkdose.de/artikel/vbf/start (header keys, block layout,
-  checksums), and
+* public community documentation of the format (header keys, block layout, checksums), and
 * the ``vbf-tool`` writer, https://github.com/EWYan/vbf-tool (``file_checksum`` = CRC-32 over the whole binary part,
   per-block CRC-16, data_format_identifier comment ``0x00 = Uncompressed, 0x10 = Compressed``), and the ``vbftool``
   and ``vbfdecode`` projects (version values 2.2 - 3.0 and a letter-prefixed variant; keys ``sw_part_type``,
