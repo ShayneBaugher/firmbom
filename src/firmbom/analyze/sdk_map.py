@@ -334,6 +334,40 @@ def _implied(view, cands, rel: dict[str, Any]) -> list[tuple[str, str, str, str,
 # driver function tables the library is given at start-up): a library named by its own features in an image is
 # evidence that its host component's code is in the image too.
 LIBRARY_HOST_CONFIDENCE = 0.8
+# A component whose code references another component's code unconditionally, so that the second is linked wherever
+# the first is: (component, linked component, first release it was read in, what references it). ESP-IDF 5.4.5:
+# esp_wifi/<chip>/esp_adapter.c fills its OS function table (g_wifi_osi_funcs) with esp_coex_common_*_wrapper entries
+# outside any #if, and esp_coex/CMakeLists.txt compiles <chip>/esp_coex_adapter.c whenever CONFIG_ESP_WIFI_ENABLED; so
+# a Wi-Fi image holds esp_coex's adapter even with no Bluetooth (coexist.c and libcoexist are not, without BT).
+IDF_LINKED_WITH = (("esp_wifi", "esp_coex", "5.4.0",
+                    "esp_wifi's OS adapter table references esp_coex's adapter functions unconditionally"),)
+
+
+# ESP_ERROR_CHECK(x) keeps the text of its expression for the failure message (esp_err.h, _esp_error_check_failed's
+# expression argument), so a checked call "esp_console_init(&console_config)" is a string of the image whose code
+# calls that function: the component that defines it is linked. Only a whole string of that form, whose function is a
+# symbol of exactly one component of the release.
+_CHECKED_CALL = re.compile(rb"^([A-Za-z_][A-Za-z0-9_]{3,63})\((?:[^()]|\([^()]*\))*\)$")
+CHECKED_CALL_CONFIDENCE = 0.85
+
+
+def _checked_calls(strs: set[bytes], rel: dict[str, Any]) -> dict[str, tuple[str, str]]:
+    """{component: (function, call text)} for the checked calls of the image whose function one component defines."""
+    owners: dict[str, set[str]] = {}
+    for comp, feats in rel["components"].items():
+        for kind, value in feats:
+            if kind == "symbol":
+                owners.setdefault(value, set()).add(comp)
+    out: dict[str, tuple[str, str]] = {}
+    for s in sorted(strs):
+        m = _CHECKED_CALL.match(s)
+        if m is None:
+            continue
+        fn = m.group(1).decode("ascii")
+        comps = owners.get(fn) or set()
+        if len(comps) == 1:
+            out.setdefault(next(iter(comps)), (fn, s.decode("ascii", "replace")))
+    return out
 
 
 def _library_hosts(named: dict[str, list[tuple[str, str]]], rel: dict[str, Any]) -> list[tuple[str, str]]:
@@ -351,6 +385,45 @@ def _library_hosts(named: dict[str, list[tuple[str, str]]], rel: dict[str, Any])
         host = next(iter(hosts))
         if host in rel["components"] and host not in named:
             out.append((host, lib))
+    return out
+
+
+def _idf_linked(cands, rel: dict[str, Any], named: dict[str, list[tuple[str, str]]], implied: set[str],
+                strs: set[bytes], where: dict[bytes, list[str]], label: str) -> list[tuple[str, list, Evidence]]:
+    """The ESP-IDF components the image's other components or code link (IDF_LINKED_WITH, checked calls, prebuilt
+    library hosts), as (component, [], evidence), each once and none already named or implied."""
+    out: list[tuple[str, list, Evidence]] = []
+    implied = set(implied)
+    present = set(named) | implied | {(c.group_key or "").split(":", 1)[1] for c in cands
+                                      if (c.group_key or "").startswith("idf-component:")}
+    for comp, linked, since, why in IDF_LINKED_WITH:
+        if (comp in present and linked in rel["components"] and linked not in named and linked not in implied
+                and _version_key(rel["release"]) >= _version_key(since)):
+            implied.add(linked)
+            src = next((c for c in cands if c.group_key == f"idf-component:{comp}"), None)
+            hits = named.get(comp) or []
+            loc = (sorted({p for _, v in hits for p in where.get(_ascii(v), [])}) or
+                   ([src.evidence[0].location] if src is not None and src.evidence else [""]))[0]
+            out.append((linked, [], Evidence(
+                method="sdk-map-implied", detail=f"{linked} of {label}: the image carries {comp}; {why}",
+                location=loc, quote=comp, confidence=LIBRARY_HOST_CONFIDENCE)))
+    for comp, (fn, call) in sorted(_checked_calls(strs, rel).items()):
+        if comp in named or comp in implied:
+            continue
+        implied.add(comp)
+        out.append((comp, [], Evidence(
+            method="sdk-map-implied", detail=f"{comp} of {label}: the image's code calls {fn}, which {comp} defines "
+            "(the checked call's text)", location=(where.get(call.encode("ascii", "replace")) or [""])[0],
+            quote=call[:120], confidence=CHECKED_CALL_CONFIDENCE)))
+    for host, lib in _library_hosts(named, rel):
+        if host in implied:
+            continue
+        implied.add(host)
+        lib_paths = sorted({p for _, v in named[lib] for p in where.get(_ascii(v), [])})
+        out.append((host, [], Evidence(
+            method="sdk-map-implied", detail=f"{host} of {label}: the image carries {lib}, the prebuilt library {host} "
+            "links and adapts", location=lib_paths[0] if lib_paths else "", quote=named[lib][0][1][:120],
+            confidence=LIBRARY_HOST_CONFIDENCE)))
     return out
 
 
@@ -428,16 +501,8 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                 todo.append((comp, [], Evidence(method="sdk-map-implied", detail=f"{comp} of {family} "
                                                 f"{established or stated}: {why}", location=loc, quote=quote[:120],
                                                 confidence=conf)))
-        implied = {c for c, _h, _e in todo}
-        for host, lib in _library_hosts(named, pack["releases"][key]):
-            if host in implied:
-                continue
-            implied.add(host)
-            lib_paths = sorted({p for _, v in named[lib] for p in where.get(_ascii(v), [])})
-            todo.append((host, [], Evidence(
-                method="sdk-map-implied", detail=f"{host} of {family} {established or stated}: the image carries "
-                f"{lib}, the prebuilt library {host} links and adapts", location=lib_paths[0] if lib_paths else "",
-                quote=named[lib][0][1][:120], confidence=LIBRARY_HOST_CONFIDENCE)))
+        todo.extend(_idf_linked(cands, pack["releases"][key], named, {c for c, _h, _e in todo}, strs, where,
+                                f"{family} {established or stated}"))
     if family == "zephyr" and (established is not None or stated_key is not None):
         for pattern, module in ZEPHYR_DRIVER_MODULES:
             names = sorted(s for s in strs if pattern.match(s))
