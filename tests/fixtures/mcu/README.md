@@ -29,3 +29,11 @@ of `single.uf2` gave the same 9,216 bytes whose SHA-256 the test holds.
 (https://github.com/espressif/esp-idf, master 2026-12, sparse checkout `5b795ce6`); `tree.sha256.txt` the digests of
 the input tree. The wear-levelling layout itself was read from `components/wear_levelling/WL_Flash.cpp`; rotated partitions
 in the tests are produced by a model of `updateWL()` written from that source, not by Espressif's code.
+
+## littlefs1/
+
+`lfs1_bs512.img` (128 blocks) and `lfs1_bs1024.img` (64 blocks): written by the reference library, littlefs v1.7.2
+(https://github.com/littlefs-project/littlefs, tag v1.7.2, `lfs.c`) through a 40-line driver (`lfs_format`, `lfs_mkdir`,
+`lfs_file_write`; 16-byte read/prog size) over a file, from one manifest: `hello.txt` (14 bytes), `etc/config.cfg`,
+`etc/long-file-name-in-v1.txt`, `data/blob.bin` (3,000), `data/deep/big.bin` (9,000, a multi-block CTZ list) and an
+empty file. `files.sha256.txt` is `sha256sum` of the bytes the driver wrote, so it is independent of the reader.
