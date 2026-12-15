@@ -65,3 +65,15 @@ None can be applied without a base, so each is **named** (one `other` entry, met
 walked with size, ordering and GOODBYE-tail checks; file contents hash-equal to the tree casync serialized (casync from the
 Ubuntu archive). The format carries no per-file checksum, so contents are verified only through the framing. Damaged
 archives keep what was read and warn. Layout read from casync's `caformat.h`.
+
+## 2b. Named, not opened (`handlers/arc_named.py`)
+
+| Format | Identified by | Why closed |
+|---|---|---|
+| ACE | `**ACE**` at 7, header CRC (low 16 bits of CRC-32) checked, version, flags (solid, multi-volume, SFX, locked...) | ACE 1.x/2.0 LZ77 decoder needs a verifiable reference; `acefile` is not installable offline here and no ACE encoder exists on Linux. **Not verified on a real sample.** |
+| StuffIt (classic `SIT!`... with `rLau` at 10; v5 text header) | length field <= file size, entry count | methods 13/15 and encryption; **not verified on a real sample** |
+| ALZ | `ALZ\x01` + `BLZ\x01`/`CLZ\x01` | no tool/sample; **not verified on a real sample** |
+| EGG | `EGGA`, version 0x0100, header id | same; **not verified on a real sample** |
+| ZPAQ | block locator tag + `zPQ`, level 1/2 | ZPAQL bytecode models; **verified on a zpaq 7.15 archive (level 2)** |
+
+Probes are strict (CRC, lengths, reserved fields); random data behind the magic does not match (tests).
