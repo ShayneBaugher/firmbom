@@ -29,3 +29,17 @@ The result of a join is checked by the format that opens it (zip CRC, 7z CRC, gz
 tar is emitted and opened by the tar handler. **Named, closed**: `AES-256` backups (version, PBKDF2 rounds in the
 warning; the password is not known). Verified on a backup made by android-backup-extractor 1.2.0 (independent
 implementation): the extracted tar is byte-identical to the one packed. Not verified on a backup produced by a phone.
+
+## 5. Nested update packages (`handlers/arc_rauc.py`, `tests/test_arc_updates.py`)
+
+Built with the official tools (Ubuntu archive): `cpio` for SWUpdate, `mender-artifact` 4.x, `rauc` 1.x. End to end through
+`Extractor.scan`: **SWUpdate .swu** (cpio: `sw-description` + the squashfs image -> its files), **Mender .mender** (tar ->
+`header.tar.gz` -> `header.tar`, `data/0000.tar.gz` -> `0000.tar` -> `rootfs.ext4` -> files) and **RAUC .raucb** already
+opened; the file `etc/acme-release` is reached with the right SHA-256 in all three.
+
+Gap found and fixed: a RAUC bundle is a squashfs followed by a CMS signature and an 8-byte size; the squashfs reader
+left those 1299 bytes as an unexplained gap. `arc_rauc` (priority 65, start-of-file only) splits payload
+(`<name>.squashfs`) and signature (`<name>.p7s`), the signature is recorded, not verified (no keyring). The verity
+format (hash tree between payload and signature) is split the same way, the tree stays in the payload member (not
+verified on a real verity bundle). Crypt-format bundles (encrypted payload) are not recognised.
+SWUpdate signature files (`sw-description.sig`) and encrypted payloads are not examined.
