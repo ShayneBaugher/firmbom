@@ -126,3 +126,67 @@ def test_blind_audit_web_libraries():
     assert not got("js/page.js", "if (typeof G_vmlCanvasManager != 'undefined') G_vmlCanvasManager.initElement(c);")
     assert ("crypto-js", None) in got("js/cryptoJS.min.js", "var CryptoJS=CryptoJS||function(f,t){var e=1}")
     assert _purl_type("paj-md5") == "generic" and _purl_type("crypto-js") == "npm"
+
+
+def test_heldout2_web_libraries():
+    """Libraries of the ASUSTOR and DrayTek web roots (bench/closed-source-heldout2), in the forms those files use."""
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda rel, text: {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    assert ("extjs", "4.0.7") in got("libs/ext-4.0.7/ext-all.js",
+                                     'Ext.type=Ext.typeOf})();(function(){var d="4.0.7",c;Ext.Version=c=Ext.extend(')
+    # Ext 5's build string ("5.0.1255.1189") is not a release: the distribution folder states it
+    ext5 = 'var Ext=Ext||{};Ext.setVersion("ext","5.0.1255.1189");Ext.setVersion("sencha-core","5.0.1255.1189")'
+    assert got("jslibs/ext-5.0.1/ext-all.js", ext5) == {("extjs", "5.0.1")}
+    assert got("jslibs/js/ext-all.js", ext5) == {("extjs", None)}
+    assert ("extjs", "5.1.0") in got("x/ext-all.js", 'Ext.setVersion("ext", "5.1.0.107");')
+    assert ("d3", "5.4.0") in got("libs/d3/d3.v5.min.js", "// https://d3js.org Version 5.4.0. Copyright 2018 Mike "
+                                  "Bostock.\n(function(t,n){n(t.d3=t.d3||{})})")
+    assert ("d3", "5.4.0") in got("libs/d3/d3.js", 'n(t.d3={});Ic.prototype=Fc.prototype,t.version="5.4.0",t.bisect=Jc')
+    assert ("pica", "9.0.1") in got("libs/pica/pica.js", "/*!\n\npica\nhttps://github.com/nodeca/pica\n\n*/\n/**\n"
+                                    " * version 9.0.1\n * download from https://github.com/nodeca/pica\n */")
+    assert ("prototype", "1.7") in got("libs/prototype-min.js", 'var Prototype={Version:"1.7",Browser:(function(){')
+    head = 'if(P.head_conf){for(var O in P.head_conf){}}var K=P[N.head]=function(){}'
+    assert got("libs/headjs-0.99/head.min.js", head) == {("headjs", "0.99")}
+    assert got("libs/js/head.min.js", head) == {("headjs", None)}
+    assert ("flotr2", None) in got("libs/flotr/flotr.js", '("bean",this,function(){});b.Flotr=c})(),'
+                                                          'Flotr.defaultOptions={colors:["#00A8F0"]}')
+    banner = ("/**\n * jqPlot\n * Pure JavaScript plotting plugin using jQuery\n *\n * Version: {v}\n *\n"
+              " * Copyright (c) 2009-2011 Chris Leonello\n */\n")
+    assert ("jqplot", "1.0.4r1121") in got("jqplot/jqplot.min.js", banner.format(v="1.0.4r1121"))
+    # jqPlot's copy of ExplorerCanvas carries the jqPlot banner unexpanded: it is not jqPlot, and states no release
+    excanvas = banner.format(v="@VERSION") + "G_vmlCanvasManager=e;CanvasRenderingContext2D=D;G_vmlCanvasManager._version=888})()};"
+    assert got("jqplot/excanvas.min.js", excanvas) == {("excanvas", None)}
+    assert ("msdropdown", "3.5.2") in got("JS/jquery.dd.js", "var msBeautify=msBeautify||{};(function($){msBeautify="
+                                                             "{version:{msDropdown:'3.5.2'},author:\"Marghoob Suleman\"")
+    assert ("javascript-infovis-toolkit", "2.0.1") in got(
+        "JS/jit-yc.jar", '(function(){window.$jit=function(x){};$jit.version="2.0.1";var c=function(w){}')
+
+
+def test_scan_reads_a_script_named_jar(tmp_path):
+    """A ".jar" that is text is a renamed script (DrayTek's jit-yc.jar); a ".jar" that is a zip is Java's."""
+    files = {
+        "etc/hostname": b"box\n",
+        "www/JS/jit-yc.jar": b"/*\nCopyright (c) 2011 Sencha Inc. - Author: Nicolas Garcia Belmonte\n*/\n"
+                             b'(function(){window.$jit=function(x){};$jit.version="2.0.1";})();\n',
+    }
+    img = tmp_path / "rootfs.tar"
+    with tarfile.open(img, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    res = scan(img, tmp_path / "w", isolate=False)
+    assert ("javascript-infovis-toolkit", "2.0.1") in {(c.name, c.version) for c in res.components}
+
+
+def test_vue_router_is_not_vue():
+    """vue-router's release constant sits beside ``window.Vue``: it names vue-router, not Vue (FRITZ!Box vendor.js)."""
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda text: {(n, v) for n, v, _b, _o, _q in lc("js/vendor.js", text)}  # noqa: E731
+    router = ('o.beforeRouteEnter=o.beforeRouteLeave=o.created}},Tt.version="3.0.6",k&&window.Vue&&'
+              'window.Vue.use(Tt);const Lt=Tt}')
+    assert got(router) == {("vue-router", "3.0.6")}
+    assert ("vue-router", "3.0.6") in got("function VueRouter(){}VueRouter.version = '3.0.6';\n\nif (inBrowser && "
+                                          "window.Vue) {\n  window.Vue.use(VueRouter);\n} // beforeRouteEnter")
+    vue2 = 'Object.defineProperty($r,"FunctionalRenderContext",{value:Me}),$r.version="2.6.12";var Ir=v("style,class")'
+    assert got(router + vue2) == {("vue-router", "3.0.6"), ("vue", "2.6.12")}

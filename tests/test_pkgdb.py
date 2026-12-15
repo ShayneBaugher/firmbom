@@ -452,6 +452,18 @@ def test_python_npm_maven(tmp_path):
     assert cio.version == "2.11.0"
 
 
+def test_jar_manifest_bundle_name_of_a_known_library(tmp_path):
+    """An OSGi symbolic name that is a known library's root package names its Maven artifact (ASUSTOR's
+    gson-2.1.jar: "com.google.gson" is gson, as its classes say), not a second component."""
+    tree = scan_dir(tmp_path, {
+        "usr/share/java/gson-2.1.jar": make_jar({
+            "META-INF/MANIFEST.MF": "Manifest-Version: 1.0\nBundle-SymbolicName: com.google.gson\nBundle-Version: 2.1\n",
+        }),
+    })
+    maven = [x for x in run(pkg_lang, tree) if x.purl_type == "maven"]
+    assert [(x.namespace, x.name, x.version) for x in maven] == [("com.google.code.gson", "gson", "2.1")]
+
+
 # --- OS identity -----------------------------------------------------------------------
 
 def test_os_release_debian_with_weak_evidence(tmp_path):
