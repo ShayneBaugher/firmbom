@@ -190,3 +190,38 @@ def test_vue_router_is_not_vue():
                                           "window.Vue) {\n  window.Vue.use(VueRouter);\n} // beforeRouteEnter")
     vue2 = 'Object.defineProperty($r,"FunctionalRenderContext",{value:Me}),$r.version="2.6.12";var Ir=v("style,class")'
     assert got(router + vue2) == {("vue-router", "3.0.6"), ("vue", "2.6.12")}
+
+
+def test_heldout3_web_libraries():
+    """Libraries of the Linksys, Zyxel and Mennekes web roots (bench/closed-source-heldout3), in the forms those
+    files use: minified constants and banners in their own layouts."""
+    from firmbom.analyze.detectors.web_assets import banners, library_constants as lc
+    got = lambda rel, text: {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    lodash4 = ('/**\n * @license\n * Lodash lodash.com/license | Underscore.js 1.8.3 underscorejs.org/LICENSE\n */\n'
+               ';(function(){On.VERSION="4.17.4",u("bind bindKey curry curryRight partial partialRight".split(" "))})')
+    assert ("lodash", "4.17.4") in got("js/lib/lodash.js", lodash4)
+    assert ("lodash", "1.3.1") in got("js/lib/lodash.underscore.js",
+                                      "/**\n * @license\n * Lo-Dash 1.3.1 (Custom Build) lodash.com/license\n */")
+    router = 'Nt.install=J,Nt.version="3.6.5",Nt.isNavigationFailure=kt,Nt.NavigationFailureType=bt,K&&window.Vue'
+    assert ("vue-router", "3.6.5") in got("js/vendor.js", router + " beforeRouteEnter")
+    assert ("jquery-cookie", None) in got("js/lib/jquery.cookie.js",
+                                          "/**\n * jQuery Cookie plugin\n *\n * Copyright (c) 2010 Klaus Hartl\n */")
+    assert ("swfobject", "2.2") in got("js/lib/swfobject.js",
+                                       "/*\tSWFObject v2.2 <http://code.google.com/p/swfobject/> */ var swfobject=1")
+    wheel = ("/*! Copyright (c) 2009 Brandon Aaron (http://brandonaaron.net)\n * Version: 3.0.2\n *\n */\n"
+             "$.event.special.mousewheel = {}")
+    assert ("jquery-mousewheel", "3.0.2") in got("ext/jquery.mousewheel.js", wheel)
+    assert ("popper.js", "1.16.1") in got("js/vendor.js", "/**!\n * @fileOverview Kickass library to create and place "
+                                                          "poppers near their reference elements.\n * @version 1.16.1\n")
+    assert ("es6-promise", "4.2.8") in got("js/vendor.js", " *            See https://raw.githubusercontent.com/"
+                                                           "stefanpenner/es6-promise/master/LICENSE\n * @version   v4.2.8+1e68dce6\n")
+    assert ("bootstrap-vue", "2.23.1") in got("js/vendor.js",
+                                              "/*!\n * BootstrapVue 2.23.1\n *\n * @link https://bootstrap-vue.org\n")
+    assert ("is-buffer", None) in got("js/vendor.js", "/*!\n * Determine if an object is a Buffer\n *\n"
+                                                      " * @author   Feross Aboukhadijeh <https://feross.org>\n")
+    touch = ('/*\n    Copyright(c) 2010 Sencha Inc.\n    http://www.sencha.com/touchlicense\n*/\n'
+             'Ext.apply(Ext,{version:"1.1.0",versionDetail:{major:1,minor:1,patch:0}})')
+    assert ("sencha-touch", "1.1.0") in got("mobile/sencha/sencha-touch.js", touch)
+    # a page that merely embeds a Flash movie is not SWFObject
+    assert "swfobject" not in {n for n, _ in got("index.js", 'var x="application/x-shockwave-flash"')}
+    assert ("html5shiv", "3.2") in {(n, v) for n, v, *_ in banners("/*! HTML5 Shiv v3.2 | @jon_neal | MIT/GPL2 Licensed */")}

@@ -63,6 +63,17 @@ def test_driver_signature_in_a_module_the_kernel_tree_builds_is_the_kernel(tmp_p
     assert not [c for c in r.components if "wireguard" in c.name], [(c.name, c.version) for c in r.components]
 
 
+def test_driver_signature_built_into_a_kernel_image_is_the_kernel():
+    """Teltonika RUTOS: WireGuard built into a 5.15 kernel image ("WireGuard 1.0.0 loaded" beside "Linux version
+    5.15.200") is mainline WireGuard; inside a 4.9 kernel it is the out-of-tree build."""
+    from firmbom.analyze.detectors.signature_scan import _built_in_tree_driver
+    from firmbom.analyze.rules.index import get_database
+    sig = get_database().signatures["wireguard_linux"]
+    assert _built_in_tree_driver(sig, "5.15.200")
+    assert not _built_in_tree_driver(sig, "4.9.337")
+    assert not _built_in_tree_driver(get_database().signatures["openssl"], "5.15.200")
+
+
 def test_release_file_beside_the_programs(tmp_path: Path):
     """Netgear's Bitdefender bundle states its vulnerability-assessment release only in va/bin/version.txt."""
     main = _ELF + b"\0./cveclq.so\0Failed to initialize cveclq\0Unitializing cveclq\0" + bytes(64)

@@ -312,6 +312,11 @@ def _settle_hits(facts, db, node: Node, regions: list[Region] | None, hits: list
     # the signature of the out-of-tree build of that driver ("WireGuard 1.0.0 loaded") names no other project
     if regions is None and node.fmt == "elf" and hits and _kernel_tree_module(facts, node):
         hits = [h for h in hits if not _module_signature(db.signatures[h.sig])]
+    # ... and so is that driver compiled into a kernel image whose banner states a release the tree builds it in
+    # (RUTOS's 5.15 kernel says "WireGuard 1.0.0 loaded": mainline WireGuard, not wireguard-linux-compat)
+    kernel_rel = next((h.version for h in hits if h.sig == "linux_kernel" and h.version), None)
+    if kernel_rel:
+        hits = [h for h in hits if not _built_in_tree_driver(db.signatures[h.sig], kernel_rel)]
     # ... and the release its parent's banner states there is the fork's (Redict keeps Redis's server strings)
     if base_rel:
         import dataclasses
@@ -401,6 +406,21 @@ def _kernel_tree_module(facts, node) -> bool:
     from ...core.kernel import backported
     release = (_first(ef.get("modinfo") or {}, "vermagic") or "").split(" ")[0] or None
     return not backported(_module_name(ef, node.path), release)
+
+
+def _built_in_tree_driver(sig: Signature, kernel_release: str) -> bool:
+    """A module-project signature (wireguard_linux) whose module the kernel tree builds in this release's series
+    or an earlier one in the table: inside that kernel image it is the kernel's code. A release the table cannot
+    place (between a series without the driver and one with it) keeps the hit."""
+    if not _module_signature(sig):
+        return False
+    from ...core.kernel import _module_series, backported, release_key
+    series, rel = _module_series(), release_key(kernel_release)
+    if not series or not rel:
+        return False
+    mods = {h[:-3] for h in sig.file_hints if h.endswith(".ko")}
+    return any(not backported(m, kernel_release) and any(m.replace("-", "_") in v for s, v in series.items() if s <= rel)
+               for m in mods)
 
 
 def _module_signature(sig: Signature) -> bool:

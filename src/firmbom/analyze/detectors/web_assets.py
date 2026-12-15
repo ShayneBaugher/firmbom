@@ -45,6 +45,7 @@ NPM_NAMES = {
     "ember.js": "ember-source", "highcharts js": "highcharts", "popper.js": "popper.js", "chart.js": "chart.js",
     "video.js": "video.js", "socket.io": "socket.io-client", "sizzle css selector engine": "sizzle",
     "font awesome free": "@fortawesome/fontawesome-free", "font awesome": "font-awesome", "viewer.js": "viewerjs",
+    "html5 shiv": "html5shiv",
 }
 _NOT_NAMES = frozenset({"version", "copyright", "license", "licensed", "build", "for", "see", "the", "this", "with",
                         "date", "released", "author", "file"})
