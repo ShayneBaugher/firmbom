@@ -1,0 +1,69 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:30f7c21c-89f9-5cd2-88d9-00dab346f3d7",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "mennekes-amtron-4you:image",
+      "name": "MENNEKES AMTRON 4You 100/300 and AMTRON Compact 2.0(s) wallbox controller (Kostal-built EVSE, Cortex-M MCU), firmware 2023.21.11528 (MENNEKES download page: 2.22)",
+      "version": "2023.21.11528",
+      "supplier": {
+        "name": "MENNEKES / KOSTAL"
+      },
+      "description": "2023.21.11528-RELEASE.bin = two raw Cortex-M (Thumb-2) images, each starting with a 'Kostal EVSE Update [01.00]' / '2023.21.11528' header followed by a Cortex-M vector table: a small image at 0x0 and the main application at 0x18200. No compression, no file system, 971 printable strings of 5+ characters. No third-party name, banner, version or source path is present: any RTOS, HAL or library code inside cannot be attributed from the bytes, so the truth holds the vendor firmware only."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "mennekes-amtron-4you:0:kostal-evse-firmware",
+      "name": "kostal-evse-firmware",
+      "supplier": {
+        "name": "KOSTAL / MENNEKES"
+      },
+      "version": "2023.21.11528",
+      "purl": "pkg:generic/kostal-evse-firmware@2023.21.11528",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "2023.21.11528-RELEASE.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header 'Kostal EVSE Update [01.00]' with '2023.21.11528' at 0x0 and 0x18200; build tag '2023.21.11528-2025-11-12-13:23:00-RELEASE' (0x55bec), 'Nov 12 2025' (0x49eb0); event log table text '| event |   additional info   | time-stamp |', 'NO SW VERSION WAS RECEIVED, POWERSTACK TIMED OUT' (0x6734f)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "amtron-4you,amtron-compact,mennekes-amtron"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2023.21.11528-RELEASE"
+        }
+      ]
+    }
+  ]
+}
