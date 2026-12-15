@@ -50,6 +50,36 @@ The extractor (`src/firmbom/extract`) and what it opens. `firmbom formats` print
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 
+## Added in the unpack round of 2026-12-15
+
+What each format does, how it was checked, and what stays closed are in the lane notes under
+[docs/lanes/](lanes/). "Opened" formats were checked against a reference tool's output unless the lane notes say
+"not verified on a real sample"; "named" formats are identified and reported with the reason they stay closed.
+
+- **Automotive and text flash** ([auto](lanes/auto.md)): VBF compressed or encrypted blocks are named, not
+  emitted as code; zero-length blocks, any keyword case, header-only files, a cut last block, leading BOM or
+  comments, and the `file_checksum` (CRC-32) check. VBF, Intel HEX, S-record, TI-TXT and ODX-F segments are joined
+  by address into flash images (gaps up to 64 KiB filled with 0xFF; overlaps reported). Tektronix hex (standard and
+  extended) is opened. Caesar CBF/CFF containers are named.
+- **MCU, RTOS and boot flash** ([mcu](lanes/mcu.md)): UF2, SPIFFS (layout found from the data), ESP-IDF
+  wear-levelled FAT, LittleFS v1, coreboot CBFS, Intel flash descriptor regions, qpress and LZF block files are
+  opened; VxWorks dosFs is named and read as FAT; JFFS2 and squashfs behind NAND spare (OOB) bytes, besides UBI.
+  Decoders in `extract/codecs/`: heatshrink, FastLZ, LZF, LZJB, QuickLZ, LZSS, LZ4 block.
+- **File systems and disk images** ([fs](lanes/fs.md)): XFS v4/v5, Minix v1-v3 and ReiserFS 3.6 are read;
+  Partclone, QED, Parallels, EWF/E01, CHD v5 (zlib, lzma, huff), CSO/ZSO and Proxmox VMA are opened into their
+  disks. LUKS, bcachefs, ZFS, JFS, NILFS2, AXFS, NRG and MDS are named with their header facts.
+- **Archives and updates** ([archive](lanes/archive.md)): split and multi-part archives (`.001`, `.part-aa`,
+  spanned zip) are joined wherever their parts are found; Android backups (unencrypted), lrzip, ZOO and casync
+  `.catar` are opened; OSTree repositories are checked out into their commit trees; RAUC bundles are split into
+  the file system and its CMS signature. ACE, StuffIt, ALZ, EGG, ZPAQ, encrypted Android backups and delta
+  updates (bsdiff, VCDIFF, Zucchini, casync index, with the base each needs) are named.
+- **Odd headers and salvage** ([salvage](lanes/salvage.md)): formats found only at the start of a file are also
+  tried behind unknown headers and in gaps; unknown vendor headers are described (size, length field, checksum);
+  byte-swapped, bit-reversed, interleaved (one file or hi/lo pairs) and XOR-masked data, header-less LZMA and
+  deflate streams, and squashfs/cramfs/JFFS2/uImage/UBI with altered magics are opened when the result validates
+  with the format's own handler. Every region nothing explains is listed with its entropy and up to three closest
+  guesses (`unknown_regions`).
+
 ## Deep extraction
 
 ```sh

@@ -17,7 +17,7 @@
 | `measure/packs-vendor` | agent round of 2026-12-13 | closed-source bench scanned with every pack installed | measurement only |
 | `kb/scale` | knowledge-base build | fully merged; its worktree `D:\firmbom-work\kb` stays while the `packs\kb2` build started from it runs | merged |
 | `refactor/architecture` | architecture session | the architecture rework (`docs/plans/ARCHITECTURE_PLAN.md`): `core/`, layers, labeler split, rule shards | in progress; pushes small steps to `main` |
-| `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | in progress (2026-12-15) |
+| `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | merged to `main` 2026-12-15 |
 
 ## Scopes
 
