@@ -96,3 +96,15 @@ entries skipped; every member accepted only when its CRC-16 matches. Layout from
 XADZooParser (read for the layout). Checked against an independent reader: the fixtures (assembled by
 `tests/fixtures/arc/zoo/make_zoo.py`, the -lh5- stream is LHA's) are listed and extracted byte-identically by `unar`/`lsar`.
 **Named, unread**: method 1 (LZW, recorded as `zoo-unread`). **Not verified on a real sample**: no archive made by `zoo` itself.
+
+## 4c. OSTree (`handlers/arc_ostree.py`, engine hook needed)
+
+An OSTree repository is a directory of objects, so nothing in firmbom opened it (every `.filez`, `.dirtree`, `.commit` shows as
+`data`). `checkout_entries(entries, blob_path, store)` rebuilds each commit's tree (refs under `refs/heads`, else every commit)
+into `<repo>-checkout/<ref>/...` with modes, symlinks and directories. **Archive repositories are verified object by object**: commit,
+dirtree and dirmeta must hash to their file names, and each `.filez` must hash (header + content, rule below) to its name; a
+mismatch or a missing object is reported and that file is not emitted. Bare and bare-user repositories (`.file` objects) are opened
+without the content check (the owner and mode live on the host file system, not in the blob) and the warning says so.
+The file-object checksum rule (SHA-256 of `u32be len, u32 0`, the `(uuuusa(ayay))` header, then the content) was derived and confirmed
+against objects written by `ostree` 2024. **Needs the same engine hook as the split archives** (call it from `_attach`, append its
+entries); `tests/test_arc_ostree.py::_OstreeExtractor` is the wiring. Static deltas, summary files and remote-only objects are not read.
