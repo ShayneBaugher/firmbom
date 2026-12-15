@@ -43,3 +43,18 @@ left those 1299 bytes as an unexplained gap. `arc_rauc` (priority 65, start-of-f
 format (hash tree between payload and signature) is split the same way, the tree stays in the payload member (not
 verified on a real verity bundle). Crypt-format bundles (encrypted payload) are not recognised.
 SWUpdate signature files (`sw-description.sig`) and encrypted payloads are not examined.
+
+## 4a. Delta and index files (`handlers/arc_delta.py`)
+
+None can be applied without a base, so each is **named** (one `other` entry, metadata and a warning stating the base).
+
+* bsdiff 4.0: control block (bzip2) decoded; add+copy lengths must sum to the new size (checked), least base size derived
+  from the largest old offset. Verified against `bsdiff` 4.3: derived base size == the real base size (30000).
+* VCDIFF (RFC 3284): window chain walked to exactly the end of the file; target size, base requirement, app header,
+  secondary compressor. Verified against xdelta3 3.0.11 (target size and base size equal the real files').
+* casync index (.caibx/.caidx): header, table tail marker/sizes checked; chunk count, chunk sizes, described size.
+  Verified against casync (described size == tar size). The chunk store is separate, so contents are not read.
+* Zucchini: header only (base size + CRC-32 of old/new); **not verified on a real sample** (no encoder built; layout from
+  Chromium `components/zucchini/patch_utils.h`).
+* ENDSLEY/BSDIFF43: magic + new size only; **not verified on a real sample**.
+* Courgette: not named (no public header description was found; Chromium moved/removed `courgette/ensemble.h`).
