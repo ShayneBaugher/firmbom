@@ -74,18 +74,20 @@ rule fb_l112_babeld {
 
 rule fb_l112_batctl {
   meta:
+    version = "(?P<version>[0-9]{4}\\.[0-9]{1,2})"
     id = "yara:fb_l112_batctl"
     name = "batctl"
     license = "GPL-2.0-only"
     origin = "open-source"
   strings:
+    $ver = /[0-9]{4}\.[0-9]{1,2}[^\x00]{0,8}\x00batctl %s \[batman-adv: / ascii
     $s1 = "Error - the batman adv kernel module version (%d) differs from ours (%d)" ascii
     $s2 = "The option you called seems not to be compiled into your batman-adv kernel module." ascii
     $s3 = "Consult the README if you wish to learn more about compiling options into batman-adv." ascii
     $s4 = "Warning: %s has no interfaces and can be destroyed with: batctl meshif %s interface destroy" ascii
     $s5 = "Error - interface %s is not present or not a batman-adv interface" ascii
   condition:
-    2 of them
+    2 of ($s*) and ($ver or true)
 }
 
 rule fb_l112_bmon {

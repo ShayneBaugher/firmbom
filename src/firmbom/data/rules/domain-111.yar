@@ -45,7 +45,10 @@ rule fb_l111_janus_gateway {
     origin = "open-source"
     upstream = "https://github.com/meetecho/janus-gateway"
     id = "yara:fb_l111_janus_gateway"
+    version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\x00"
+    version_strings = "$ver"
   strings:
+    $ver = /[0-9]\.[0-9]\.[0-9]{1,2}\x00+[A-Za-z]{3} [A-Za-z]{3} [ 0-9]{2} [0-9:]{8} UTC [0-9]{4}\x00+not-a-git-repo/
     $n  = "Janus WebRTC Server" ascii
     $s1 = "Janus version: %d (%s)" ascii
     $s2 = "Running Janus as a daemon" ascii
@@ -54,7 +57,7 @@ rule fb_l111_janus_gateway {
     $s5 = "Public name of this Janus instance (default=MyJanusInstance)" ascii
     $s6 = "Error launching Janus (error code %d), check the logs for more details" ascii
   condition:
-    $n and 2 of ($s*)
+    $n and 2 of ($s*) and ($ver or true)
 }
 
 

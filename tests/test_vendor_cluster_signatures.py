@@ -11,14 +11,24 @@ from firmbom.analyze.rules import index as S
 
 from test_closed_corpus_signatures import _found
 
+QCA_WIFI_TOOLS = [
+    ("usr/sbin/wifitool", b"usage: wifitool athX cmd args\x00usage: wifitool athX acsreport\x00"),
+    ("usr/sbin/wlanconfig", b"usage: wlanconfig athX create wlandev wifiX\x00usage: wlanconfig athX destroy\x00"),
+    ("usr/sbin/apstats", b"apstats v0.1: Display Access Point Statistics.\x00-i wifiX or --ifname=wifiX\x00"),
+    ("usr/sbin/pktlogdump", b":::: PKTLOG START ::::\x00:::: PKTLOG END ::::\x00"),
+]
+
+
+@pytest.mark.parametrize("path,blob", QCA_WIFI_TOOLS, ids=[p[0] for p in QCA_WIFI_TOOLS])
+def test_qca_wifi_tools_alone_name_no_driver(tmp_path, path, blob):
+    """The Wi-Fi tools ship with both QCA driver stacks (LSDK's qca-lsdk-wlan and QSDK's qca-wifi; Linksys MX4200 is
+    QSDK), so their texts alone name neither; the tools join whichever driver the image's other evidence names
+    (``members``)."""
+    assert not {n for n, _ in _found(tmp_path, blob, "fw/" + path)} & {"qca-lsdk-wlan", "qca-wifi"}
+
+
 PROGRAMS = [
     # (component, path, strings of the program's own)
-    ("qca-lsdk-wlan", "usr/sbin/wifitool", b"usage: wifitool athX cmd args\x00usage: wifitool athX acsreport\x00"),
-    ("qca-lsdk-wlan", "usr/sbin/wlanconfig",
-     b"usage: wlanconfig athX create wlandev wifiX\x00usage: wlanconfig athX destroy\x00"),
-    ("qca-lsdk-wlan", "usr/sbin/apstats",
-     b"apstats v0.1: Display Access Point Statistics.\x00-i wifiX or --ifname=wifiX\x00"),
-    ("qca-lsdk-wlan", "usr/sbin/pktlogdump", b":::: PKTLOG START ::::\x00:::: PKTLOG END ::::\x00"),
     ("qca-ssdk", "usr/sbin/ssdk_sh", b" Welcome to SSDK Shell version: %s, at %s.\x00 SSDK Init OK!\x00"),
     ("netifd", "sbin/netifd", b"Failed to load network config\x00/lib/netifd\x00Path to resolv.conf\x00"),
     ("opkg", "bin/opkg", b"list-changed-conffiles\x00compare-versions <v1> <op> <v2>\x00"),
@@ -61,8 +71,6 @@ LIBRARIES = [
     ("osip2", ["osip_message_parse", "osip_message_init", "osip_message_free", "osip_via_parse", "osip_from_parse",
                "osip_to_parse"]),
     ("neon", ["ne_session_create", "ne_request_create", "ne_request_dispatch", "ne_set_server_auth", "ne_get_status"]),
-    ("qca-lsdk-wlan", ["wlan_vap_create", "wlan_vap_delete", "wlan_mlme_start_bss", "wlan_mlme_stop_bss",
-                       "wlan_set_chanswitch"]),
 ]
 
 

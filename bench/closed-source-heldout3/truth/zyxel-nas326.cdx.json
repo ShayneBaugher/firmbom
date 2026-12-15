@@ -1,0 +1,4849 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:bfa0b81d-84c4-55a4-a3ce-9c6cbad466b9",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "zyxel-nas326:image",
+      "name": "Zyxel NAS326 (Marvell Armada 380, ARMv7) firmware V5.21(AAZF.18)C0",
+      "version": "5.21(AAZF.18)C0",
+      "supplier": {
+        "name": "Zyxel"
+      },
+      "description": "NAS326_V5.21(AAZF.18)C0.zip holds 521AAZF18C0.bin (scanned; plus release note and FOSS PDFs). 521AAZF18C0.bin = 'SIG' header with version 'V5.21(AAZF.18)', build 51288, model 'B303' and MD5 sums; zImage whose gzip payload at 0x68db (to 0x7345df) is the kernel with a built-in newc initramfs at 0x845958 of the decompressed kernel (223 files: busybox, glibc 2.20, util-linux, mtd-utils, mdadm, firmware tools); gzip at 0x73764a (to 0x3ba5b82) = 'sysdisk' ext2 image (6188 files: samba, apache, netatalk, python 2.7, cups, twonky, web UI); then pre-/post-install shell scripts. Paths: 'kernel' = decompressed kernel, 'initramfs!/<path>' = cpio member, 'sysdisk!/<path>' = ext2 file. Web UI folders are literally named 'desktop,' and 'playzone,' in the ext2 image."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "zyxel-nas326:0:zyxel-nas326-firmware",
+      "name": "zyxel-nas326-firmware",
+      "version": "5.21(AAZF.18)C0",
+      "purl": "pkg:generic/zyxel-nas326-firmware@5.21(AAZF.18)C0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "521AAZF18C0.bin,initramfs!/bin/zyfw_downloader,sysdisk!/usr/sbin/zylogd,sysdisk!/usr/lib/libzydb.so,sysdisk!/usr/local/apache/cgi-bin/weblogin.cgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "image header 'V5.21(AAZF.18)' with build '51288' and model id 'B303' at 0x40..0x80; ZyXEL programs (zyfw_*, zylog*, zysync, zydar, libzy*, cgi-bin, web UI); 'C0' from the download name"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "zyxel-nas326,nas326-firmware"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.21(AAZF.18),V5.21(AAZF.18)C0"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "zyxel-nas326:1:linux",
+      "name": "linux",
+      "version": "3.10.39",
+      "purl": "pkg:generic/linux@3.10.39",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "kernel,sysdisk!/lib/modules/3.10.39"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "decompressed zImage (gzip at 0x68db): 'Linux version 3.10.39 (...) (gcc version 4.8.5 20150209 (prerelease) (crosstool-NG 1.21.0) ) #1 Thu Jun 6 16:47:41 CST 2024'; modules under lib/modules/3.10.39"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:2:busybox",
+      "name": "busybox",
+      "version": "1.19.4",
+      "purl": "pkg:generic/busybox@1.19.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.19.4', 'udhcp 1.19.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:3:glibc",
+      "name": "glibc",
+      "version": "2.20",
+      "purl": "pkg:generic/glibc@2.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libc-2.20-2014.11.so,initramfs!/lib/ld-2.20-2014.11.so,initramfs!/lib/libm-2.20-2014.11.so,sysdisk!/usr/lib/libpthread-2.20-2014.11.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libc-2.20-2014.11.so 'release version 2.20' (Linaro glibc 2.20-2014.11)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.20-2014.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:4:gcc",
+      "name": "gcc",
+      "version": "4.8.5",
+      "purl": "pkg:generic/gcc@4.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libstdc++.so.6.0.19,initramfs!/lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libstdc++.so.6.0.19, 'GCC: (crosstool-NG 1.21.0) 4.8.5'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:5:util-linux",
+      "name": "util-linux",
+      "version": "2.25.2",
+      "purl": "pkg:generic/util-linux@2.25.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/mount,initramfs!/bin/fdisk,initramfs!/sbin/blkid,initramfs!/lib/libblkid.so.1.1.0,initramfs!/lib/libmount.so.1.1.0,initramfs!/lib/libuuid.so.1.3.0,initramfs!/lib/libsmartcols.so.1.1.0,sysdisk!/usr/sbin/fallocate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'util-linux-2.25.2' (libblkid, libmount, fdisk, blkid), 'util-linux 2.25.2' (fallocate)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libuuid,libmount"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:6:mtd-utils",
+      "name": "mtd-utils",
+      "version": "1.5.1",
+      "purl": "pkg:generic/mtd-utils@1.5.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/ubiformat,initramfs!/sbin/ubinize,initramfs!/sbin/nanddump,initramfs!/sbin/nandwrite,initramfs!/sbin/flash_erase,sysdisk!/usr/lib/libmtd.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ubiformat version 1.5.1', 'ubiattach version 1.5.1', 'version 1.5.1' (flash_erase)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:7:mdadm",
+      "name": "mdadm",
+      "version": "3.2.6",
+      "purl": "pkg:generic/mdadm@3.2.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/mdadm"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'mdadm - v3.2.6 - 25th October 2012'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:8:iproute2",
+      "name": "iproute2",
+      "version": "3.18.0",
+      "purl": "pkg:generic/iproute2@3.18.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/ip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ip utility, iproute2-ss%s' with snapshot '141224' = iproute2 v3.18.0 (2014-12-24)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "ss141224"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:9:ethtool",
+      "name": "ethtool",
+      "version": "3.15",
+      "purl": "pkg:generic/ethtool@3.15",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ethtool version 3.15'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:10:dhcpcd",
+      "name": "dhcpcd",
+      "version": "1.3.22",
+      "purl": "pkg:generic/dhcpcd@1.3.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/dhcpcd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.3.22' in dhcpcd (old dhcpcd 1.3.22-pl4 line)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:11:quota-tools",
+      "name": "quota-tools",
+      "version": "4.01",
+      "purl": "pkg:generic/quota-tools@4.01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/quotacheck,initramfs!/sbin/quotaon,initramfs!/sbin/repquota"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.01' next to 'quota' strings in quotacheck"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "quota,linuxquota"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:12:i2c-tools",
+      "name": "i2c-tools",
+      "version": "3.1.1",
+      "purl": "pkg:generic/i2c-tools@3.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/i2cdetect,initramfs!/sbin/i2cget,initramfs!/sbin/i2cset"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.1.1' (i2cdetect)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:13:dpkg",
+      "name": "dpkg",
+      "version": "1.15.8",
+      "purl": "pkg:generic/dpkg@1.15.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/start-stop-daemon"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "start-stop-daemon from dpkg: '1.15.8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "start-stop-daemon"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:14:u-boot-tools",
+      "name": "u-boot-tools",
+      "purl": "pkg:generic/u-boot-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/firmware/sbin/fw_printenv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: fw_printenv / U-Boot environment tool strings; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "u-boot,fw_printenv"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:15:libcap",
+      "name": "libcap",
+      "version": "2.24",
+      "purl": "pkg:generic/libcap@2.24",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libcap.so.2.24"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libcap.so.2.24"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:16:libbsd",
+      "name": "libbsd",
+      "version": "0.6.0",
+      "purl": "pkg:generic/libbsd@0.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libbsd.so.0.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libbsd.so.0.6.0, symbol versions LIBBSD_0.0..0.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:17:samba",
+      "name": "samba",
+      "version": "4.1.7",
+      "purl": "pkg:generic/samba@4.1.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/smbd,sysdisk!/usr/sbin/nmbd,sysdisk!/usr/bin/smbpasswd,sysdisk!/usr/bin/smbstatus,sysdisk!/usr/lib/libsmbd_base.so,sysdisk!/usr/lib/libsmbclient.so.0.2.1,sysdisk!/usr/lib/libwbclient.so.0.11,sysdisk!/lib/security/pam_smbpass.so,sysdisk!/usr/sbin/mount.cifs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.1.7' in smbd and libsmbd_base.so; symbol versions 'SAMBA_4.1.7' throughout; bundled Heimdal libs (libkrb5-samba4, libgssapi-samba4, libhx509-samba4 ...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsmbclient,libwbclient"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:18:talloc",
+      "name": "talloc",
+      "version": "2.0.8",
+      "purl": "pkg:generic/talloc@2.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libtalloc.so.2.0.8,sysdisk!/usr/lib/python2.7/site-packages/talloc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libtalloc.so.2.0.8 (TALLOC_2.0.2..2.0.7 symbol versions)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:19:tdb",
+      "name": "tdb",
+      "version": "1.2.12",
+      "purl": "pkg:generic/tdb@1.2.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libtdb.so.1.2.12,initramfs!/bin/tdbbackup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libtdb.so.1.2.12 (TDB_1.2.1..)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:20:tevent",
+      "name": "tevent",
+      "version": "0.9.18",
+      "purl": "pkg:generic/tevent@0.9.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libtevent.so.0.9.18"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libtevent.so.0.9.18"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:21:ldb",
+      "name": "ldb",
+      "version": "1.1.16",
+      "purl": "pkg:generic/ldb@1.1.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libldb.so.1.1.16"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libldb.so.1.1.16 (LDB_0.9.10..1.1.16 symbol versions)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:22:heimdal",
+      "name": "heimdal",
+      "purl": "pkg:generic/heimdal",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libkrb5-samba4.so.26.0.0,sysdisk!/usr/lib/libgssapi-samba4.so.2.0.0,sysdisk!/usr/lib/libhx509-samba4.so.5.0.0,sysdisk!/usr/lib/libasn1-samba4.so.8.0.0,sysdisk!/usr/lib/libroken-samba4.so.19.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled Heimdal: HEIMDAL_KRB5_2.0, HEIMDAL_GSS_2.0, HEIMDAL_X509_1.2 symbol versions; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:23:openssl",
+      "name": "openssl",
+      "version": "1.0.2h",
+      "purl": "pkg:generic/openssl@1.0.2h",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libcrypto.so.1.0.0,sysdisk!/usr/lib/libssl.so.1.0.0,sysdisk!/usr/bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.0.2h' (libcrypto, libssl, stunnel)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:24:openssh",
+      "name": "openssh",
+      "version": "6.7p1",
+      "purl": "pkg:generic/openssh@6.7p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/sbin/ssh,sysdisk!/sbin/sshd,sysdisk!/sbin/ssh-keygen,sysdisk!/sbin/sftp-server"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSH_6.7p1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:25:curl",
+      "name": "curl",
+      "version": "7.40.0",
+      "purl": "pkg:generic/curl@7.40.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/bin/curl,sysdisk!/usr/lib/libcurl.so.4.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'curl 7.40.0', 'libcurl/7.40.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:26:zlib",
+      "name": "zlib",
+      "version": "1.2.8",
+      "purl": "pkg:generic/zlib@1.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libz.so.1.2.8,sysdisk!/usr/bin/zysync"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libz.so.1.2.8; zysync carries its own 'deflate 1.2.3' / 'inflate 1.2.3' copy"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:27:rsync",
+      "name": "rsync",
+      "version": "3.0.0",
+      "purl": "pkg:generic/rsync@3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/bin/zysync,sysdisk!/usr/local/bin/zysync"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ZyXEL zysync is built from rsync: 'rsync v3.0.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:28:apache",
+      "name": "apache",
+      "version": "2.2.27",
+      "purl": "pkg:generic/apache@2.2.27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/httpd,sysdisk!/sbin/DAV_httpd,sysdisk!/usr/local/apache/modules/mod_proxy_http.so,sysdisk!/usr/local/apache/modules/mod_rewrite.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Apache/2.2.27'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "httpd,apache-httpd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:29:apr",
+      "name": "apr",
+      "version": "1.5.1",
+      "purl": "pkg:generic/apr@1.5.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libapr-1.so.0.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libapr-1.so.0.5.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:30:apr-util",
+      "name": "apr-util",
+      "version": "1.5.4",
+      "purl": "pkg:generic/apr-util@1.5.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libaprutil-1.so.0.5.4,sysdisk!/usr/lib/apr_dbm_db-1.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libaprutil-1.so.0.5.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:31:mod_wsgi",
+      "name": "mod_wsgi",
+      "version": "4.2.5",
+      "purl": "pkg:generic/mod_wsgi@4.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/modules/mod_wsgi.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.2.5' in mod_wsgi.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:32:mod_authnz_external",
+      "name": "mod_authnz_external",
+      "purl": "pkg:generic/mod_authnz_external",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/modules/mod_authnz_external.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: module name; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:33:pwauth",
+      "name": "pwauth",
+      "purl": "pkg:generic/pwauth",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/pwauth"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: pwauth (authenticator for mod_authnz_external); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:34:berkeley-db",
+      "name": "berkeley-db",
+      "version": "6.1.23",
+      "purl": "pkg:generic/berkeley-db@6.1.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libdb-6.1.so,sysdisk!/usr/lib/libdb_cxx-6.1.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'DB 6.1.23', 'library version 12.1.6.1.23'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdb,bdb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:35:openldap",
+      "name": "openldap",
+      "version": "2.4.40",
+      "purl": "pkg:generic/openldap@2.4.40",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libldap-2.4.so.2.10.3,sysdisk!/usr/lib/liblber-2.4.so.2.10.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'openldap-2.4.40'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libldap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:36:netatalk",
+      "name": "netatalk",
+      "version": "3.1.13",
+      "purl": "pkg:generic/netatalk@3.1.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/netatalk,sysdisk!/usr/sbin/afpd,sysdisk!/usr/sbin/cnid_dbd,sysdisk!/usr/sbin/cnid_metad,sysdisk!/usr/lib/libatalk.so.18.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'netatalk-3.1.13'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:37:avahi",
+      "name": "avahi",
+      "version": "0.6.31",
+      "purl": "pkg:generic/avahi@0.6.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/avahi-daemon,sysdisk!/usr/lib/libavahi-core.so.7.0.2,sysdisk!/usr/lib/libavahi-common.so.3.5.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'avahi-0.6.31'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:38:libdaemon",
+      "name": "libdaemon",
+      "purl": "pkg:generic/libdaemon",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libdaemon.so.0.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libdaemon.so.0.5.0; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:39:cups",
+      "name": "cups",
+      "version": "1.1.23",
+      "purl": "pkg:generic/cups@1.1.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/cups/filter/texttops,sysdisk!/usr/lib/cups/cgi-bin/admin.cgi,sysdisk!/usr/lib/libcups.so.2,sysdisk!/usr/lib/libcupsimage.so.2,sysdisk!/usr/bin/lp,sysdisk!/usr/bin/lpstat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'CUPS v1.1.23'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:40:xpdf",
+      "name": "xpdf",
+      "purl": "pkg:generic/xpdf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/cups/filter/pdftops"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: CUPS pdftops built on Xpdf: 'Xpdf 0.9x'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:41:python",
+      "name": "python",
+      "version": "2.7.9",
+      "purl": "pkg:generic/python@2.7.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libpython2.7.so.1.0,sysdisk!/usr/lib/python2.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.7.9' in libpython2.7.so.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cpython,python2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:42:perl",
+      "name": "perl",
+      "version": "5.20.1",
+      "purl": "pkg:generic/perl@5.20.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/bin/bk_perl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'perl5/5.20.1', 'site_perl/5.20.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:43:imagemagick",
+      "name": "imagemagick",
+      "version": "6.9.0",
+      "purl": "pkg:generic/imagemagick@6.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libMagickCore-6.Q16.so.2.0.0,sysdisk!/usr/lib/libMagickWand-6.Q16.so.2.0.0,sysdisk!/usr/local/dmsf/binary/cgi-bin/convert"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'imagemagick-6.9.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:44:libjpeg",
+      "name": "libjpeg",
+      "version": "9a",
+      "purl": "pkg:generic/libjpeg@9a",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libjpeg.so.9.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'9a  19-Jan-2014'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjpeg-ijg,jpeg"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "9.1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:45:libpng",
+      "name": "libpng",
+      "version": "1.4.16",
+      "purl": "pkg:generic/libpng@1.4.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libpng14.so.14.16.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpng version 1.4.16'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:46:libtiff",
+      "name": "libtiff",
+      "version": "4.0.3",
+      "purl": "pkg:generic/libtiff@4.0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libtiff.so.5.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LIBTIFF, Version 4.0.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tiff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:47:freetype",
+      "name": "freetype",
+      "purl": "pkg:generic/freetype",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libfreetype.so.6.11.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfreetype.so.6.11.4, 'FreeType'; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:48:libexif",
+      "name": "libexif",
+      "purl": "pkg:generic/libexif",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libexif.so.12.3.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libexif.so.12.3.3; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:49:libid3tag",
+      "name": "libid3tag",
+      "version": "0.15.1",
+      "purl": "pkg:generic/libid3tag@0.15.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libid3tag.so.0.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Library 0.15.1' (libid3tag 0.15.1b)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.15.1b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:50:libxml2",
+      "name": "libxml2",
+      "version": "2.9.2",
+      "purl": "pkg:generic/libxml2@2.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libxml2.so.2.9.2,sysdisk!/usr/lib/python2.7/site-packages/libxml2mod.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libxml2.so.2.9.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:51:libxslt",
+      "name": "libxslt",
+      "version": "1.1.28",
+      "purl": "pkg:generic/libxslt@1.1.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libxslt.so.1.1.28,sysdisk!/usr/lib/libexslt.so.0.8.17,sysdisk!/usr/lib/python2.7/site-packages/libxsltmod.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libxslt-1.1.28'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:52:expat",
+      "name": "expat",
+      "version": "2.1.0",
+      "purl": "pkg:generic/expat@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libexpat.so.1.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.1.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:53:glib",
+      "name": "glib",
+      "version": "2.42.0",
+      "purl": "pkg:generic/glib@2.42.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libglib-2.0.so.0.4200.0,sysdisk!/usr/lib/libgio-2.0.so.0.4200.0,sysdisk!/usr/lib/libgobject-2.0.so.0.4200.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libglib2-2.42.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:54:libffi",
+      "name": "libffi",
+      "purl": "pkg:generic/libffi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libffi.so.6.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libffi.so.6.0.2; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:55:pcre",
+      "name": "pcre",
+      "version": "8.36",
+      "purl": "pkg:generic/pcre@8.36",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libpcre.so.1.2.4,sysdisk!/usr/lib/libpcreposix.so.0.0.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'8.36 2014-09-26'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:56:gnutls",
+      "name": "gnutls",
+      "version": "3.3.12",
+      "purl": "pkg:generic/gnutls@3.3.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgnutls.so.28.41.4,sysdisk!/usr/lib/libgnutls-openssl.so.27.0.2,sysdisk!/usr/lib/libgnutlsxx.so.28.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'gnutls-3.3.12'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:57:nettle",
+      "name": "nettle",
+      "purl": "pkg:generic/nettle",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libnettle.so.4.7,sysdisk!/usr/lib/libhogweed.so.2.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnettle.so.4.7 / libhogweed.so.2.5 (nettle 2.7 ABI); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:58:gmp",
+      "name": "gmp",
+      "version": "6.0.0",
+      "purl": "pkg:generic/gmp@6.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgmp.so.10.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'6.0.0' in libgmp.so.10.2.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:59:libgcrypt",
+      "name": "libgcrypt",
+      "version": "1.6.3",
+      "purl": "pkg:generic/libgcrypt@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgcrypt.so.20.0.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Libgcrypt 1.6.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:60:libgpg-error",
+      "name": "libgpg-error",
+      "version": "1.12",
+      "purl": "pkg:generic/libgpg-error@1.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgpg-error.so.0.10.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Libgpg-error 1.12'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:61:sqlite",
+      "name": "sqlite",
+      "version": "3.8.4.3",
+      "purl": "pkg:generic/sqlite@3.8.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libsqlite3.so.0.8.6,sysdisk!/usr/sbin/sqlite3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.8.4.3' and source id '2014-04-03 16:53:12 a611fa96c4a848614efe...'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:62:mysql",
+      "name": "mysql",
+      "version": "5.1.73",
+      "purl": "pkg:generic/mysql@5.1.73",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libmysqlclient.so.16.0.0,sysdisk!/usr/lib/libmysqlclient_r.so.16.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'5.1.73' in libmysqlclient.so.16"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmysqlclient,mysql-client"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:63:gdbm",
+      "name": "gdbm",
+      "version": "1.11",
+      "purl": "pkg:generic/gdbm@1.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgdbm.so.4.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GDBM version 1.11'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:64:ncurses",
+      "name": "ncurses",
+      "version": "5.9",
+      "purl": "pkg:generic/ncurses@5.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libncurses.so.5.9,sysdisk!/usr/lib/libform.so.5.9,sysdisk!/usr/lib/libmenu.so.5.9,sysdisk!/usr/lib/libpanel.so.5.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 5.9.20110404'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.9.20110404"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:65:readline",
+      "name": "readline",
+      "version": "6.3",
+      "purl": "pkg:generic/readline@6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libreadline.so.6.3,sysdisk!/usr/lib/libhistory.so.6.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libreadline.so.6.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:66:popt",
+      "name": "popt",
+      "purl": "pkg:generic/popt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libpopt.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libpopt.so.0.0.0; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:67:linux-pam",
+      "name": "linux-pam",
+      "version": "1.1.8",
+      "purl": "pkg:generic/linux-pam@1.1.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libpam.so.0.83.1,sysdisk!/usr/lib/libpam_misc.so.0.82.0,sysdisk!/lib/security/pam_nologin.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux-PAM-1.1.8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pam,libpam"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:68:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.42.12",
+      "purl": "pkg:generic/e2fsprogs@1.42.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libext2fs.so.2.4,sysdisk!/usr/lib/libe2p.so.2.3,sysdisk!/usr/lib/libcom_err.so.2.1,sysdisk!/usr/sbin/e2fsck,sysdisk!/usr/sbin/mke2fs,sysdisk!/usr/sbin/resize2fs,sysdisk!/usr/sbin/tune2fs,sysdisk!/usr/sbin/dumpe2fs,sysdisk!/usr/sbin/badblocks"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Library version 1.42.12' (libext2fs), '1.42.12' (resize2fs)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:69:dosfstools",
+      "name": "dosfstools",
+      "version": "3.0.26",
+      "purl": "pkg:generic/dosfstools@3.0.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/sbin/fsck.fat,sysdisk!/sbin/mkfs.fat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'fsck.fat 3.0.26', 'mkfs.fat 3.0.26'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:70:exfat",
+      "name": "exfat",
+      "purl": "pkg:generic/exfat",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/sbin/exfatfsck,sysdisk!/sbin/mkexfatfs,sysdisk!/sbin/mount.exfat-fuse"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: fuse-exfat/exfat-utils: 'exfatfsck %u.%u.%u', 'exFAT file system is not found'; version numbers formatted at run time"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "fuse-exfat,exfat-utils"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:71:hfsprogs",
+      "name": "hfsprogs",
+      "purl": "pkg:generic/hfsprogs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/sbin/fsck.hfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'fsck_hfs' (Apple diskdev_cmds port); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "diskdev_cmds"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:72:mtools",
+      "name": "mtools",
+      "version": "4.0.18",
+      "purl": "pkg:generic/mtools@4.0.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/sbin/mtools"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.0.18' (mtools multi-call binary)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:73:fuse",
+      "name": "fuse",
+      "version": "2.9.3",
+      "purl": "pkg:generic/fuse@2.9.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libfuse.so.2.9.3,sysdisk!/usr/lib/libulockmgr.so.1.0.1,sysdisk!/usr/bin/fusermount"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libfuse.so.2.9.3 (FUSE_2.2..2.9 symbol versions)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:74:lvm2",
+      "name": "lvm2",
+      "version": "2.02.113",
+      "purl": "pkg:generic/lvm2@2.02.113",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/lvm,sysdisk!/usr/sbin/dmsetup,sysdisk!/usr/lib/libdevmapper.so.1.02,sysdisk!/usr/lib/libdevmapper-event.so.1.02"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.02.113' (lvm), '1.02.92' (libdevmapper)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "device-mapper,libdevmapper"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.02.92"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:75:parted",
+      "name": "parted",
+      "version": "3.1",
+      "purl": "pkg:generic/parted@3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/bin/parted,sysdisk!/usr/lib/libparted.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'parted-3.1', 'Parted 3.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:76:elfutils",
+      "name": "elfutils",
+      "version": "0.161",
+      "purl": "pkg:generic/elfutils@0.161",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libelf-0.161.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libelf-0.161.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libelf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:77:binutils",
+      "name": "binutils",
+      "version": "2.24.0",
+      "purl": "pkg:generic/binutils@2.24.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libbfd-2.24.0.20141017.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'binutils-linaro-2.24.0-2014.11', libbfd-2.24.0.20141017"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbfd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.24"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:78:libtirpc",
+      "name": "libtirpc",
+      "purl": "pkg:generic/libtirpc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libtirpc.so.1.0.10"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libtirpc.so.1.0.10; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:79:libaio",
+      "name": "libaio",
+      "purl": "pkg:generic/libaio",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libaio.so.1.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libaio.so.1.0.1; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:80:attr",
+      "name": "attr",
+      "purl": "pkg:generic/attr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libattr.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libattr.so.1.1.0 (ATTR_1.0..1.2); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libattr"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:81:procps-ng",
+      "name": "procps-ng",
+      "version": "3.3.10",
+      "purl": "pkg:generic/procps-ng@3.3.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libprocps.so.4.0.0,sysdisk!/usr/sbin/pgrep"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'procps-ng version 3.3.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "procps"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:82:sg3_utils",
+      "name": "sg3_utils",
+      "version": "1.40",
+      "purl": "pkg:generic/sg3_utils@1.40",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libsgutils2.so.2.0.0,sysdisk!/bin/sg_map"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'sg3_utils-1.40'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:83:smartmontools",
+      "name": "smartmontools",
+      "version": "6.3",
+      "purl": "pkg:generic/smartmontools@6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/smartctl,sysdisk!/usr/sbin/smartd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'%s 6.3 2014-07-26 r3976 [%s] (local build)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:84:shadow",
+      "name": "shadow",
+      "purl": "pkg:generic/shadow",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/groupadd,sysdisk!/usr/sbin/usermod,sysdisk!/usr/sbin/groupmod,sysdisk!/usr/sbin/groupdel"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: shadow utilities (groupadd, usermod ...); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "shadow-utils"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:85:ppp",
+      "name": "ppp",
+      "version": "2.4.7",
+      "purl": "pkg:generic/ppp@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pppd/2.4.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:86:rp-pppoe",
+      "name": "rp-pppoe",
+      "version": "3.11",
+      "purl": "pkg:generic/rp-pppoe@3.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/pppoe"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Roaring Penguin', '3.11'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:87:lsof",
+      "name": "lsof",
+      "version": "4.88",
+      "purl": "pkg:generic/lsof@4.88",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/lsof"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.88' with 'revision: %s'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:88:msmtp",
+      "name": "msmtp",
+      "version": "1.6.2",
+      "purl": "pkg:generic/msmtp@1.6.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/msmtp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.6.2' (msmtp)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:89:syslog-ng",
+      "name": "syslog-ng",
+      "version": "2.0.10",
+      "purl": "pkg:generic/syslog-ng@2.0.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/syslog-ng"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'syslog-ng 2.0.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:90:eventlog",
+      "name": "eventlog",
+      "purl": "pkg:generic/eventlog",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libevtlog.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libevtlog (syslog-ng eventlog library); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:91:stunnel",
+      "name": "stunnel",
+      "version": "5.02",
+      "purl": "pkg:generic/stunnel@5.02",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/bin/stunnel"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'stunnel 5.02'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:92:pure-ftpd",
+      "name": "pure-ftpd",
+      "version": "1.0.45",
+      "purl": "pkg:generic/pure-ftpd@1.0.45",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/sbin/pure-ftpd,sysdisk!/usr/local/sbin/pure-ftpwho"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pure-ftpd v1.0.45'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:93:miniupnpc",
+      "name": "miniupnpc",
+      "version": "1.9",
+      "purl": "pkg:generic/miniupnpc@1.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/upnp/miniupnpc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'MiniUPnPc/1.9'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:94:libupnp",
+      "name": "libupnp",
+      "version": "1.6.21",
+      "purl": "pkg:generic/libupnp@1.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/upnp/upnpigdctrl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'devices/1.6.21' (Portable SDK for UPnP devices/1.6.21) in upnpigdctrl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pupnp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:95:inadyn",
+      "name": "inadyn",
+      "version": "1.99.9",
+      "purl": "pkg:generic/inadyn@1.99.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/inadyn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Inadyn version 1.99.9'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:96:ez-ipupdate",
+      "name": "ez-ipupdate",
+      "version": "3.0.10",
+      "purl": "pkg:generic/ez-ipupdate@3.0.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/ez-ipupdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.0.10' in ez-ipupdate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:97:ntp",
+      "name": "ntp",
+      "version": "4.1.2",
+      "purl": "pkg:generic/ntp@4.1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/ntpdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ntpdate 4.1.2@1.892'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ntpdate"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:98:apcupsd",
+      "name": "apcupsd",
+      "version": "3.14.13",
+      "purl": "pkg:generic/apcupsd@3.14.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/apcupsd,sysdisk!/usr/sbin/apcaccess"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'apcupsd 3.14.13'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:99:firefly-media-server",
+      "name": "firefly-media-server",
+      "purl": "pkg:generic/firefly-media-server",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/sbin/mt-daapd,sysdisk!/usr/local/lib/mt-daapd/plugins/rsp.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Firefly Media Server: Version %s' (mt-daapd); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mt-daapd,firefly"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:100:p7zip",
+      "name": "p7zip",
+      "version": "9.38.1",
+      "purl": "pkg:generic/p7zip@9.38.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/lib/p7zip/7z,sysdisk!/usr/local/lib/p7zip/7z.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Version 9.38.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "9.38"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:101:libtorrent-rasterbar",
+      "name": "libtorrent-rasterbar",
+      "version": "0.15.10",
+      "purl": "pkg:generic/libtorrent-rasterbar@0.15.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/dservice"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libtorrent/0.15.10.0' (ZyXEL download service)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.15.10.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:102:boost",
+      "name": "boost",
+      "version": "1.65.0",
+      "purl": "pkg:generic/boost@1.65.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libboost_regex.so.1.65.0,sysdisk!/usr/lib/libboost_system.so.1.65.0,sysdisk!/usr/lib/libboost_thread.so.1.65.0,sysdisk!/usr/lib/libboost_regex.so.1.47.0,sysdisk!/usr/lib/libboost_system.so.1.47.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libboost_*.so.1.65.0 (17 libraries) and an older set libboost_*.so.1.47.0 (6 libraries)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.47.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:103:json-c",
+      "name": "json-c",
+      "purl": "pkg:generic/json-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libjson-c.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libjson-c.so.2.0.1; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:104:libjson",
+      "name": "libjson",
+      "version": "7.6.1",
+      "purl": "pkg:generic/libjson@7.6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libjson.so.7.6.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libjson.so.7.6.1 with 'JSONNode' (C++ libjson)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:105:yajl",
+      "name": "yajl",
+      "version": "2.0.4",
+      "purl": "pkg:generic/yajl@2.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libyajl.so.2.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libyajl.so.2.0.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:106:libchardet",
+      "name": "libchardet",
+      "version": "1.0.4",
+      "purl": "pkg:generic/libchardet@1.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libchardet.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.4' in libchardet"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:107:ipkg",
+      "name": "ipkg",
+      "version": "0.99.163",
+      "purl": "pkg:generic/ipkg@0.99.163",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libipkg.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.99.163' in libipkg"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:108:gcgi",
+      "name": "gcgi",
+      "purl": "pkg:generic/gcgi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libgcgi.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libgcgi; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:109:libevent",
+      "name": "libevent",
+      "version": "2.0",
+      "purl": "pkg:generic/libevent@2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libevent-2.0.so.5.1.10,sysdisk!/usr/lib/libevent_core-2.0.so.5.1.10,sysdisk!/usr/lib/libevent_openssl-2.0.so.5.1.10"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libevent-2.0.so.5.1.10 (2.0.x branch; release not stated)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:110:dar",
+      "name": "dar",
+      "purl": "pkg:generic/dar",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/libdar.so.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libdar.so.4 ('dar-catalog-1.0'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdar"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:111:hd-idle",
+      "name": "hd-idle",
+      "purl": "pkg:generic/hd-idle",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/hd-idle"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'hd-idle'; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:112:quotatool",
+      "name": "quotatool",
+      "purl": "pkg:generic/quotatool",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/quotatool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'quotatool'; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:113:ifenslave",
+      "name": "ifenslave",
+      "version": "1.1",
+      "purl": "pkg:generic/ifenslave@1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/sbin/ifenslave"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ifenslave.c' 'v1.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:114:lld2d",
+      "name": "lld2d",
+      "version": "1.2",
+      "purl": "pkg:generic/lld2d@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/bin/lld2d"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "Microsoft LLTD responder 'RELEASE 1.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lltd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:115:targetcli",
+      "name": "targetcli",
+      "purl": "pkg:generic/targetcli",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/targetcli,sysdisk!/usr/lib/python2.7/site-packages/rtslib,sysdisk!/usr/lib/python2.7/site-packages/configshell,sysdisk!/sbin/targetcli"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: python packages targetcli / rtslib / configshell ('2.0'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "targetcli-fb,rtslib-fb"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:116:cherrypy",
+      "name": "cherrypy",
+      "version": "3.2.4",
+      "purl": "pkg:generic/cherrypy@3.2.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/cherrypy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.2.4' in cherrypy/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:117:eyed3",
+      "name": "eyed3",
+      "version": "0.6.18",
+      "purl": "pkg:generic/eyed3@0.6.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/eyeD3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.6.18' in eyeD3/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "eyeD3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:118:fallocate",
+      "name": "fallocate",
+      "version": "1.4.0",
+      "purl": "pkg:generic/fallocate@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/fallocate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.0' (python fallocate)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:119:flickrapi",
+      "name": "flickrapi",
+      "version": "1.1",
+      "purl": "pkg:generic/flickrapi@1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/flickrapi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.1' in flickrapi/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:120:google-api-python-client",
+      "name": "google-api-python-client",
+      "version": "1.5.3",
+      "purl": "pkg:generic/google-api-python-client@1.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/googleapiclient,sysdisk!/usr/lib/python2.7/site-packages/apiclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.5.3' in googleapiclient/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "googleapiclient"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:121:httplib2",
+      "name": "httplib2",
+      "version": "0.9.2",
+      "purl": "pkg:generic/httplib2@0.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/httplib2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.9.2' in httplib2/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:122:imdbpy",
+      "name": "imdbpy",
+      "version": "5.0",
+      "purl": "pkg:generic/imdbpy@5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/imdb"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'5.0' in imdb/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "imdb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:123:mechanize",
+      "name": "mechanize",
+      "version": "0.2.5",
+      "purl": "pkg:generic/mechanize@0.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/mechanize"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.2.5' (mechanize/_version.pyc)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:124:oauth2client",
+      "name": "oauth2client",
+      "version": "3.0.0",
+      "purl": "pkg:generic/oauth2client@3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/oauth2client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.0.0' in oauth2client/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:125:pyopenssl",
+      "name": "pyopenssl",
+      "version": "0.13.1",
+      "purl": "pkg:generic/pyopenssl@0.13.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/OpenSSL"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.13.1' in OpenSSL/version.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pyOpenSSL"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:126:psutil",
+      "name": "psutil",
+      "version": "2.1.3",
+      "purl": "pkg:generic/psutil@2.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/psutil,sysdisk!/usr/lib/python2.7/site-packages/_psutil_linux.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.3' in psutil/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:127:requests",
+      "name": "requests",
+      "version": "2.4.3",
+      "purl": "pkg:generic/requests@2.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/requests"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.4.3' in requests/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:128:requests-unixsocket",
+      "name": "requests-unixsocket",
+      "purl": "pkg:generic/requests-unixsocket",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/requests_unixsocket"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: package directory; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:129:uritemplate",
+      "name": "uritemplate",
+      "version": "3.0.0",
+      "purl": "pkg:generic/uritemplate@3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/uritemplate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.0.0' in uritemplate/__init__.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:130:six",
+      "name": "six",
+      "version": "1.9.0",
+      "purl": "pkg:generic/six@1.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/six.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.9.0' in six.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:131:pyparsing",
+      "name": "pyparsing",
+      "version": "2.0.3",
+      "purl": "pkg:generic/pyparsing@2.0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/pyparsing.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.0.3' in pyparsing.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:132:prettytable",
+      "name": "prettytable",
+      "version": "0.7.2",
+      "purl": "pkg:generic/prettytable@0.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/prettytable.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.7.2' in prettytable.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:133:ipaddr",
+      "name": "ipaddr",
+      "version": "2.1.11",
+      "purl": "pkg:generic/ipaddr@2.1.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/ipaddr.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.11' in ipaddr.pyc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:134:netifaces",
+      "name": "netifaces",
+      "version": "0.10.4",
+      "purl": "pkg:generic/netifaces@0.10.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/netifaces.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.10.4' in netifaces.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:135:configobj",
+      "name": "configobj",
+      "purl": "pkg:generic/configobj",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/configobj.pyc,sysdisk!/usr/lib/python2.7/site-packages/validate.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: configobj.pyc and validate.pyc ('1.0.1' is validate's own version)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:136:pycurl",
+      "name": "pycurl",
+      "purl": "pkg:generic/pycurl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "dynamic"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/pycurl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: pycurl.so; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:137:pyinotify",
+      "name": "pyinotify",
+      "purl": "pkg:generic/pyinotify",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/pyinotify.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: pyinotify.pyc; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:138:lxml",
+      "name": "lxml",
+      "purl": "pkg:generic/lxml",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/lxml"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lxml package (etree.so, objectify.so); version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:139:mutagen",
+      "name": "mutagen",
+      "purl": "pkg:generic/mutagen",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/mutagen"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: mutagen package; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:140:nose",
+      "name": "nose",
+      "purl": "pkg:generic/nose",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/nose"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: nose package; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:141:oauth",
+      "name": "oauth",
+      "purl": "pkg:generic/oauth",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/oauth"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: python oauth package; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:142:poster",
+      "name": "poster",
+      "purl": "pkg:generic/poster",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/poster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: poster package; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:143:setuptools",
+      "name": "setuptools",
+      "purl": "pkg:generic/setuptools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/lib/python2.7/site-packages/pkg_resources.pyc,sysdisk!/usr/lib/python2.7/site-packages/easy_install.pyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: pkg_resources.pyc / easy_install.pyc; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:144:extjs",
+      "name": "extjs",
+      "version": "4.2.2.1144",
+      "purl": "pkg:generic/extjs@4.2.2.1144",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/desktop,/res/ext/ext-all.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Ext.setVersion(\"ext\",\"4.2.2.1144\")' in desktop,/res/ext/ext-all.js; playzone,/ext/ext-all.js is 'Ext JS Library 3.0.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ext-js,sencha-extjs"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.0.0,4.2.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:145:sencha-touch",
+      "name": "sencha-touch",
+      "version": "1.1.0",
+      "purl": "pkg:generic/sencha-touch@1.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/playzone,/mobile/sencha/sencha-touch.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "sencha-touch.js 'version:\"1.1.0\"' (debug build header 'Sencha Touch 1.0')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:146:jquery",
+      "name": "jquery",
+      "version": "1.11.1",
+      "purl": "pkg:generic/jquery@1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/desktop,/res/jquery_api/lib/jquery.js,sysdisk!/usr/local/apache/htdocs/playzone,/ext/adapter/jQuery/jquery-1.3.2.min.js,sysdisk!/usr/local/dmsf/binary/resources/webbrowse/jquery-3.5.1.min.js,sysdisk!/usr/local/dmsf/binary/resources/webconfig/jquery-1.5.1.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery JavaScript Library v1.11.1' (desktop UI); also jQuery v1.3.2, v3.5.1, v1.5.1 files and v1.7.2 inside webbeam/main.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.3.2,3.5.1,1.5.1,1.7.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:147:bootstrap",
+      "name": "bootstrap",
+      "version": "3.1.1",
+      "purl": "pkg:generic/bootstrap@3.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/desktop,/res/jquery_api/lib/demo/bootstrap.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v3.1.1 (http://getbootstrap.com)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:148:entropizer",
+      "name": "entropizer",
+      "version": "0.1.0",
+      "purl": "pkg:generic/entropizer@0.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/desktop,/res/jquery_api/dist/js/jquery-entropizer.js,sysdisk!/usr/local/apache/htdocs/desktop,/res/jquery_api/lib/entropizer.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jquery-entropizer - 0.1.0 | Copyright (c) 2014 Jonathan Rees'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery-entropizer"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:149:jquery-mousewheel",
+      "name": "jquery-mousewheel",
+      "purl": "pkg:generic/jquery-mousewheel",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/playzone,/ext/adapter/jQuery/jquery.mousewheel.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Copyright (c) 2009 Brandon Aaron'; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:150:jplayer",
+      "name": "jplayer",
+      "purl": "pkg:generic/jplayer",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/dmsf/binary/resources/webbrowse/jPlayer/jquery.jplayer.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Copyright (c) 2009 - 2013 Happyworm Ltd'; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:151:jquery-bbq",
+      "name": "jquery-bbq",
+      "version": "1.2.1",
+      "purl": "pkg:generic/jquery-bbq@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/dmsf/binary/resources/webconfig/jquery.ba-bbq.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v1.2.1 - 2/17/2010 ... \"Cowboy\" Ben Alman'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:152:jquery-jsonp",
+      "name": "jquery-jsonp",
+      "version": "2.3.1",
+      "purl": "pkg:generic/jquery-jsonp@2.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/dmsf/binary/resources/webbrowse/webbeam/main.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jquery-jsonp/jquery.jsonp-2.3.1' in webbeam/main.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zyxel-nas326:153:swfobject",
+      "name": "swfobject",
+      "purl": "pkg:generic/swfobject",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sysdisk!/usr/local/apache/htdocs/playzone,/script/piclens.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Copyright 2007 Geoff Stearns, Michael Williams, and Bobby van der Sluis' (SWFObject) in piclens.js; version not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

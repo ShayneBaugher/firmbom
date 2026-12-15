@@ -112,6 +112,24 @@ def test_vendored_source_trees():
     assert found == {("protobuf", "2.5.0"), ("boost", "1.66.0"), ("expat", "2.1.0")}, found
 
 
+def test_vendored_source_trees_patch_bare_and_dashless_names():
+    """ASUSTOR build paths: ntp-4.2.8p17 (patch release), kmod-32 (whole-number releases, kmod's release_form),
+    dbusglib-0.100.2 (dbus-glib without its dash)."""
+    from firmbom.analyze.detectors.build_paths import _bare_names, _sig_index, _vendored_names, vendored_dirs
+    idx = _sig_index()
+    names = _vendored_names(idx)
+    bare = _bare_names(idx, names)
+    assert "kmod" in bare and "openssl" not in bare
+    buf = b"\0".join([
+        b"/source/ntp-4.2.8p17/ntpdate/ntpdate.c",
+        b"/source/kmod-32/libkmod/libkmod.c",
+        b"/source/dbusglib-0.100.2/dbus/dbus-gproxy.c",
+        b"/source/expat-2/lib/xmlparse.c",  # a bare number for a project with dotted releases
+    ]) + b"\0"
+    found = {(n.lower(), v) for _, n, v, _ in vendored_dirs(buf, names, bare=bare)}
+    assert found == {("ntp", "4.2.8p17"), ("kmod", "32"), ("dbusglib", "0.100.2")}, found
+
+
 def test_prefix_mapped_paths():
     from firmbom.analyze.detectors.build_paths import vendored_dirs
     buf = b"\0" + b"\0".join([
@@ -165,6 +183,15 @@ def test_openwrt_host_directory_is_the_toolchain():
         b"/b/owrt/build_dir/target-x86_64_musl/host/rustc-1.85.0-src/library/std/src/panicking.rs",
         b"/b/owrt/build_dir/target-x86_64_musl/host/acme-hosttool-2.1/x.c"]))}
     assert found == {("openwrt", "libstd-rs", "1.85.0")}, found
+
+
+def test_github_tag_tarball_doubles_the_name():
+    """UniFi: OpenWrt unpacks the tag "cryptodev-linux-1.12" of the repository cryptodev-linux into
+    "cryptodev-linux-cryptodev-linux-1.12": the package is the repository, once."""
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
+        b"/build_dir/target-aarch64-linux-gnu_glibc/linux-acme/acmedev-linux-acmedev-linux-1.12/main.c",
+        b"/build_dir/target-aarch64-linux-gnu_glibc/acme-acmetool-2.0/x.c"]))}
+    assert found == {("openwrt", "acmedev-linux", "1.12"), ("openwrt", "acme-acmetool", "2.0")}, found
 
 
 def test_linked_library_stem():

@@ -1,0 +1,33 @@
+{
+  "description": "HELD-OUT set 3: closed-source, publicly downloadable embedded firmware. The images are not redistributed. 'scan' is the file firmbom scans: relative to the download directory, or, with 'scan_from': 'unpack', to the unpacked download. Downloads are from the vendors' own sites/CDNs; sizes and SHA-256 were recorded at download time (2026-12-14).",
+  "images": [
+    {"name": "teltonika-rut241", "vendor": "Teltonika", "product": "RUT241 LTE router (RutOS, OpenWrt based, MediaTek MT76x8, MIPS)", "version": "RUT2M_R_00.07.24.10",
+     "url": "https://firmware.teltonika-networks.com/7.24.10/RUT2M/RUT2M_R_00.07.24.10_WEBUI.bin",
+     "size": 11731990, "sha256": "9fb9b12eafc79455971a180ff482c8ca590a1996ab64128039b1be7e07c7473b",
+     "scan": "RUT2M_R_00.07.24.10_WEBUI.bin", "kind": "linux"},
+    {"name": "linksys-mx4200", "vendor": "Linksys", "product": "Velop MX4200 mesh router (Qualcomm IPQ807x, ARM)", "version": "1.0.13.216903",
+     "url": "https://downloads.linksys.com/support/assets/firmware/FW_MX4200_1.0.13.216903_prod.img",
+     "size": 38404096, "sha256": "b0a954835c879822fd1a2da23f09a6ec37da69914aacf07d8038b06fa02fad25",
+     "scan": "FW_MX4200_1.0.13.216903_prod.img", "kind": "linux"},
+    {"name": "zyxel-nas326", "vendor": "Zyxel", "product": "NAS326 (Marvell Armada 380, ARMv7)", "version": "V5.21(AAZF.18)C0",
+     "url": "https://download.zyxel.com/NAS326/firmware/NAS326_V5.21(AAZF.18)C0.zip",
+     "size": 62793053, "sha256": "61d8d801ae2def316d663fb3ab2e9afbd069d8085d65d21428088ee9f7aba7cd",
+     "scan": "521AAZF18C0.bin", "scan_from": "unpack", "kind": "linux"},
+    {"name": "mennekes-amtron-pro", "vendor": "MENNEKES", "product": "AMTRON Professional wallbox charge controller (Bender/ebee CC612, Buildroot Linux)", "version": "5.33.11-21500",
+     "url": "https://update.mennekes.de/ecu/amtronprof/ECU_Latest.deb",
+     "size": 38494750, "sha256": "5a5907c7bad2961951ef48bb70b82ebd299e683b4ce063e916b8e7b92c751925",
+     "scan": "ECU_Latest.deb", "kind": "linux"},
+    {"name": "mennekes-amtron-4you", "vendor": "MENNEKES", "product": "AMTRON 4You 100/300 wallbox controller (Kostal-built, Cortex-M MCU)", "version": "2023.21.11528",
+     "url": "https://www.mennekes.org/fileadmin/MEN-Deutschland/emobility/04_software/12_amtron_4you_100_300/2023.21.11528-RELEASE.bin",
+     "size": 512160, "sha256": "65922c44e8f642f229339be2905a7ff07a5e5de1090b4822c20f05e9a62ff50e",
+     "scan": "2023.21.11528-RELEASE.bin", "kind": "rtos"},
+    {"name": "moxa-mgate-mb3170", "vendor": "Moxa", "product": "MGate MB3170 Modbus gateway (Moxa RTOS, ARM)", "version": "4.7",
+     "url": "https://cdn-cms-frontdoor-dfc8ebanh6bkb3hs.a02.azurefd.net/getmedia/3a325af6-32d8-4a36-a72b-0b55da20894c/moxa-mgate-mb3170-firmware-v4.7.rom",
+     "size": 955088, "sha256": "ad5aad93979e6069fd06c92169e41dd92f57c97d212195b3ac0f87c9a57c7dd0",
+     "scan": "moxa-mgate-mb3170-firmware-v4.7.rom", "kind": "rtos"},
+    {"name": "smlight-slzb06", "vendor": "SMLIGHT", "product": "SLZB-06 Zigbee coordinator, SLZB-OS core (ESP32, ESP-IDF/Arduino)", "version": "3.4.7",
+     "url": "https://updates.smlight.tech/firmware/slzb06x/core/slzb-os-v3.4.7-ota.bin",
+     "size": 2860752, "sha256": "7c36239a2ee86cd4855262eebbefef1efa4f1fbfd47ce7cd30dea54da96b55e6",
+     "scan": "slzb-os-v3.4.7-ota.bin", "kind": "rtos"}
+  ]
+}

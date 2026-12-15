@@ -1,0 +1,677 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:50e1f46c-cd51-5f71-84f2-28677108fdc1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 3)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "smlight-slzb06:image",
+      "name": "SMLIGHT SLZB-06 series Zigbee/Thread coordinator, ESP32 core firmware SLZB-OS v3.4.7",
+      "version": "v3.4.7",
+      "supplier": {
+        "name": "SMLIGHT"
+      },
+      "description": "slzb-os-v3.4.7-ota.bin = ESP32 application image (magic 0xe9, 6 segments) with esp_app_desc at 0x20: version 'b01dda1', project 'arduino-lib-builder', 'Nov 25 2026 14:44:49', idf_ver 'v5.5.4-260413-dirty'. One statically linked image of ESP-IDF, Arduino-ESP32, the Berry scripting VM, esp_littlefs, esp_wireguard and SMLIGHT's SLZB-OS application; 53 gzip web assets (web UI, Bootstrap, jQuery, marked, Prism) embedded in rodata. No Zigbee radio (CC2652/EFR32) image inside. Offsets are file offsets; 'gz@0x..' is the gzip stream at that offset."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "smlight-slzb06:0:smlight-slzb-os",
+      "name": "smlight-slzb-os",
+      "supplier": {
+        "name": "SMLIGHT"
+      },
+      "version": "3.4.7",
+      "purl": "pkg:generic/smlight-slzb-os@3.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v3.4.7' at 0xcbc4 next to 'primary_fw_version'; 'SLZB-OS' (0x7828), model names 'SLZB-06', 'SLZB-06M', 'SLZB-06Mg24', 'SLZB-06P7' (0x7b60..); BERRY_DOCS web asset 'SLZB-OS v3.3.3.dev7' (gz@0x8a8fa, docs history); file name slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "slzb-os,slzb-06,smlight"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v3.4.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:1:esp-idf",
+      "name": "esp-idf",
+      "supplier": {
+        "name": "Espressif"
+      },
+      "version": "5.5.4",
+      "purl": "pkg:generic/esp-idf@5.5.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "esp_app_desc idf_ver 'v5.5.4-260413-dirty' at 0x90 (repeated at 0x2027b); '//IDF/components/hal/esp32/include/hal/gpio_ll.h', '//IDF/components/freertos/app_startup.c'; '  ESP-IDF Version   : %s'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "espressif-esp-idf,idf"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.5.4-260413-dirty,v5.5.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:2:arduino-esp32",
+      "name": "arduino-esp32",
+      "supplier": {
+        "name": "Espressif"
+      },
+      "purl": "pkg:generic/arduino-esp32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: esp_app_desc project name 'arduino-lib-builder' (0x50); source paths '.../.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.cpp', '.../Network/src/NetworkClient.cpp', '.../WebServer/src/WebServer.cpp', '.../AsyncUDP/src/AsyncUDP.cpp', '.../ESPmDNS/src/ESPmDNS.cpp' (0x300f..); '  Arduino Version   : %s' is filled at run time; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "arduino-core-esp32,framework-arduinoespressif32,arduino"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:3:freertos",
+      "name": "freertos",
+      "purl": "pkg:generic/freertos",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '//IDF/components/freertos/FreeRTOS-Kernel/queue.c' (0x23890), '.../tasks.c', 'CONFIG_FREERTOS_NUMBER_OF_CORES'; ESP-IDF's FreeRTOS kernel, no kernel release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "freertos-kernel,esp-freertos"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:4:lwip",
+      "name": "lwip",
+      "purl": "pkg:generic/lwip",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '/IDF/components/lwip/lwip/src/api/sockets.c' (0x26bcf), '.../core/dns.c', '.../apps/sntp/sntp.c', 'lwip_recvfrom_udp_raw: invalid arguments'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lwip-tcpip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:5:mbedtls",
+      "name": "mbedtls",
+      "purl": "pkg:generic/mbedtls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'tls error: 0x%x (%s), mbedtls: -0x%04x' (0x5c9e), 'mbedtls_ssl_conf_psk returned %d', 'mbedtls_ctr_drbg_seed: %i', 'ESP_ERR_MBEDTLS_CERT_PARTLY_OK'; mbedTLS's own version string not compiled in"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed-tls,polarssl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:6:newlib",
+      "name": "newlib",
+      "purl": "pkg:generic/newlib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '/builds/idf/crosstool-NG/.build/xtensa-esp-elf/src/newlib/newlib/libc/stdlib/random.c' (0x416cb), '.../string/strtok.c', '.../stdlib/gdtoa-gethex.c'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "newlib-esp32"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:7:http_parser",
+      "name": "http_parser",
+      "purl": "pkg:generic/http_parser",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '//IDF/components/http_parser/http_parser.c' (0x2eace), 'HTTP_PARSER_ERRNO(parser) == HPE_OK', symbol 'http_parser_execute'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nodejs-http-parser,http-parser"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:8:tlsf",
+      "name": "tlsf",
+      "purl": "pkg:generic/tlsf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '//IDF/components/heap/tlsf/tlsf_block_functions.h' (0x227ea), 'tlsf_add_pool: Memory must be aligned by %u bytes.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:9:esp32-wifi-lib",
+      "name": "esp32-wifi-lib",
+      "supplier": {
+        "name": "Espressif"
+      },
+      "purl": "pkg:generic/esp32-wifi-lib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Wi-Fi blob source name 'ieee80211_output.c' (0x40ca6), 'esp_wifi_init 0x%x: %s'; no library version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "esp-wifi,libnet80211"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:10:esp-phy-lib",
+      "name": "esp-phy-lib",
+      "supplier": {
+        "name": "Espressif"
+      },
+      "purl": "pkg:generic/esp-phy-lib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'phy_version: %d, %s, %s, %s' (0x2a1580, PHY library) and 'I (%lu) %s: phy_version %s'; version is printed at run time, not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libphy,esp-phy"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:11:esp_littlefs",
+      "name": "esp_littlefs",
+      "purl": "pkg:generic/esp_littlefs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '/./managed_components/joltwallet__littlefs/src/esp_littlefs.c' (0x37f8b), '/./managed_components/joltwallet__littlefs/src/littlefs/lfs.c' (0x385b3), 'esp_littlefs could not be malloced'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "littlefs,joltwallet-littlefs,lfs"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:12:esp_wireguard",
+      "name": "esp_wireguard",
+      "purl": "pkg:generic/esp_wireguard",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'lib/esp_wireguard/src/wireguardif.c' (0xb97a), tag 'esp_wireguard' (0xb31e), 'wireguardif_disconnect: peer_index: %hhu err: %i', 'Bad X25519'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "esp-wireguard,wireguard-lwip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:13:berry",
+      "name": "berry",
+      "purl": "pkg:generic/berry",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Berry VM messages 'truncated bytecode file.', 'invalid %s count in bytecode (got %u).' (0x468..), 'strict: redefinition of builtin '%s'', 'native constructor cannot return NULL'; 'zcn_be: %u, using berry on_cmd() for: ...', '/lib/berry_modules/src/be_zcn_module.cpp' (0x8c57); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "berry-lang"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:14:bootstrap",
+      "name": "bootstrap",
+      "version": "5.3.2",
+      "purl": "pkg:generic/bootstrap@5.3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'/*! * Bootstrap v5.3.2 (https://getbootstrap.com/) * Copyright 2011-2023 The Bootstrap Authors' in gz@0x86ab2 (JS) and 'Bootstrap  v5.3.2' in gz@0x66820 (CSS)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "twitter-bootstrap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:15:jquery",
+      "name": "jquery",
+      "version": "3.2.1",
+      "purl": "pkg:generic/jquery@3.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "minified jQuery without banner in gz@0x6dfd1: 'v=\"3.2.1\"' used as 'jquery:v', '\"jQuery\"+(v+Math.random())', 'jQuery.Deferred exception: '; served as '/js/jquery-min.js' (0x18bab)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:16:marked",
+      "name": "marked",
+      "version": "15.0.7",
+      "purl": "pkg:generic/marked@15.0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'/** * marked v15.0.7 - a markdown parser * Copyright (c) 2011-2025, Christopher Jeffrey. (MIT Licensed)' in gz@0x6b336"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "markedjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "smlight-slzb06:17:prismjs",
+      "name": "prismjs",
+      "purl": "pkg:generic/prismjs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "slzb-os-v3.4.7-ota.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: minified Prism in gz@0x9248d: 'manual:e.Prism&&e.Prism.manual', 'disableWorkerMessageHandler', 'global.Prism=e'; no version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "prism"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

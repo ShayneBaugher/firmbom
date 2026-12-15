@@ -1,0 +1,21 @@
+{
+  "_comment": "Out-of-tree kernel module projects named by their module files. A versioned out-of-tree module whose modinfo name fully matches `module` and whose modinfo fields fully match every regex in `modinfo` is reported under `name` ({module} is the module's own name), with its modinfo release (a leading 'v' dropped), instead of as kmod-<module>. Read by analyze/detectors/binary_meta.py only.",
+  "projects": [
+    {
+      "id": "realtek-wlan",
+      "module": "8[0-9][0-9x][0-9a-z][a-z][eus]",
+      "modinfo": {"author": "Realtek Semiconductor Corp\\.?", "description": "Realtek Wireless Lan Driver"},
+      "name": "rtl{module}",
+      "supplier": "Realtek Semiconductor Corp.",
+      "note": "Realtek's out-of-tree Wi-Fi drivers (rtl8188eu, rtl8812au, rtl88x2bu ...) build <chip><bus>.ko; the projects are named rtl<chip><bus>"
+    },
+    {
+      "id": "scst",
+      "module": "scst|scst_[a-z]+|iscsi_scst|isert_scst",
+      "modinfo": {"version": "\\d+\\.\\d+(?:\\.\\d+)*[\\w.-]*"},
+      "name": "scst",
+      "supplier": "SCST project",
+      "note": "the SCST generic SCSI target subsystem builds scst.ko, its device handlers scst_<type>.ko and the iSCSI target iscsi-scst.ko from one tree and release"
+    }
+  ]
+}
