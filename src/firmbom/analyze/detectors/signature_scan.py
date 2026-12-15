@@ -414,13 +414,8 @@ def _built_in_tree_driver(sig: Signature, kernel_release: str) -> bool:
     place (between a series without the driver and one with it) keeps the hit."""
     if not _module_signature(sig):
         return False
-    from ...core.kernel import _module_series, backported, release_key
-    series, rel = _module_series(), release_key(kernel_release)
-    if not series or not rel:
-        return False
-    mods = {h[:-3] for h in sig.file_hints if h.endswith(".ko")}
-    return any(not backported(m, kernel_release) and any(m.replace("-", "_") in v for s, v in series.items() if s <= rel)
-               for m in mods)
+    from ...core.kernel import built_by_tree
+    return any(built_by_tree(h[:-3], kernel_release) for h in sig.file_hints if h.endswith(".ko"))
 
 
 def _module_signature(sig: Signature) -> bool:
