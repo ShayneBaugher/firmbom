@@ -428,10 +428,7 @@ rule fb_l122_openpgm {
 
 rule fb_l122_tevent {
   meta:
-    id = "yara:fb_l122_tevent"
-    name = "tevent"
-    license = "LGPL-3.0"
-    origin = "open-source"
+    extends = "tevent"
   strings:
     $n1 = "libtevent.so.0" ascii
     $s1 = "tevent: Violation of nesting hook rules" ascii

@@ -30,6 +30,16 @@ def test_floors_from_version_nodes():
     assert floors(["libcrypt.so.1", "GLIBC_2.2.5"], ("libcrypt.so.1",))["glibc"][0] == "2.2.5"  # glibc's own
 
 
+def test_libudev_nodes_eudev_shares_do_not_name_systemd():
+    """FRITZ!Box/UniFi: eudev 3.2.11's libudev.so.1.6.3 defines LIBUDEV_183..LIBUDEV_215 like systemd's; only a
+    later node (systemd 247's) is systemd's own."""
+    eudev = ["libudev.so.1", "LIBUDEV_183", "LIBUDEV_189", "LIBUDEV_196", "LIBUDEV_199", "LIBUDEV_215"]
+    assert floors(eudev, ("libudev.so.1", "libudev.so.1.6.3")) == {}
+    sd = floors([*eudev, "LIBUDEV_247", "LIBUDEV_251"], ("libudev.so.1", "libudev.so.1.7.5"))
+    assert sd == {"systemd": ("251", "LIBUDEV_251")}
+    assert floors(["libsystemd.so.0", "LIBSYSTEMD_209", "LIBSYSTEMD_255"], ("libsystemd.so.0",))["systemd"][0] == "255"
+
+
 def test_version_keys_and_comparison():
     assert vkey("1:1.2.13.dfsg-1") == (1, 2, 13)
     assert vkey("1_1_1d") == (1, 1, 1, "d")
