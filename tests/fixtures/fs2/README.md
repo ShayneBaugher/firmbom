@@ -23,3 +23,5 @@ under 300 MB, so the images are 310 MB logically and a few hundred KB packed.
 | `partclone-fat.pcl.xz` | `partclone.fat32 -c` of an empty 16 MiB FAT32 (`mkfs.vfat -F 32`). |
 | `qed-64k.img.xz`, `qed-4k.img.xz` | `qemu-img convert -f raw -O qed disk.raw` and `-o cluster_size=4096,table_size=4` (QEMU 8.2) of the 12 MiB ext4; `disk.raw.sha256` is the source's hash. |
 | `parallels.img.xz` | `qemu-img convert -f raw -O parallels disk.raw` (QEMU 8.2). |
+| `ewf-e01.E01` | `ewfacquire -t ewf-e01 -f encase6 -c deflate:best -b 64 -S 4M` (libewf 20230212) of the 12 MiB ext4. |
+| `ewf-smart.s01.xz`, `.s02.xz` | `ewfacquire -f smart -c none -S 5M` segments 1 and 2 of 3 (segment 3 not kept). |

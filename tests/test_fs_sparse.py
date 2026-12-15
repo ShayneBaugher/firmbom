@@ -82,15 +82,18 @@ def load(name: str | Path) -> SparseImage:
     return img
 
 
-def load_xz(name: str) -> SparseImage:
-    """A small image committed as ``<name>.img.xz`` (whole image, xz), held in memory."""
-    raw = lzma.decompress((FIX / f"{name}.img.xz").read_bytes())
+def from_bytes(raw: bytes) -> SparseImage:
     img = SparseImage(len(raw))
     for i in range(0, len(raw), BLK):
         chunk = raw[i:i + BLK]
         if any(chunk):
             img.blocks[i // BLK] = bytearray(chunk.ljust(BLK, b"\0"))
     return img
+
+
+def load_xz(name: str) -> SparseImage:
+    """A small image committed as ``<name>.img.xz`` (whole image, xz), held in memory."""
+    return from_bytes(lzma.decompress((FIX / f"{name}.img.xz").read_bytes()))
 
 
 def manifest(name: str) -> dict[str, tuple[str, str]]:

@@ -100,3 +100,12 @@ backing file.
 the source). `WithoutFreeSpace` (BAT in sectors) is implemented from QEMU's parallels driver behaviour and tested on a
 synthetic image only: **not verified on a real sample**. A bundle (`.hdd` directory with `DiskDescriptor.xml` and several
 `.hds` extents) is not joined: each extent expands on its own (the descriptor is not read) and a short BAT is reported.
+### EWF / E01 (`handlers/disk_ewf.py`): opened (first segment)
+
+Spec: libewf "Expert Witness Compression Format" notes. Section chain with Adler-32 descriptors, volume/disk
+geometry, table chunk offsets (compressed bit 31, base offset), stored chunks with Adler-32, zlib chunks, case
+metadata from `header`/`header2`, stored MD5 compared with the rebuilt image. Verified with ewfacquire output: encase6
+deflate:best and deflate:fast single-segment E01 (sha256 of rebuilt raw equals the source, MD5 verified) and a 3-segment
+uncompressed SMART set. Multi-segment sets are NOT joined: the first segment rebuilds only the chunks it holds and says
+the other segments are needed; a later segment alone, EWF2 (Ex01) and L01 are named (`ewf-*`). Not verified on real
+EnCase-written images or the EWF-X / FTK variants.
