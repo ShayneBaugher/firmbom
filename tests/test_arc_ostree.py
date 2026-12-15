@@ -14,20 +14,13 @@ FIX = Path(__file__).parent / "fixtures" / "arc" / "ostree"
 RELEASE = hashlib.sha256(b"Acme OS 1.2\n").hexdigest()
 
 
-class _OstreeExtractor(Extractor):
-    """The engine hook as the coordinator will wire it, next to the split-archive one."""
-
-    warnings: list[str]
-
-    def _attach(self, node, entries, is_fs, queue, depth):
-        new, self.warnings = ao.checkout_entries(entries, self.tree.blob_path, self.store)
-        super()._attach(node, entries + new, is_fs, queue, depth)
 
 
 def run(tmp: Path, src: Path):
-    ex = _OstreeExtractor(tmp / "w")
-    tree = ex.scan_dir(src)
-    return {n.path: n for n in tree.nodes}, ex.warnings
+    # the engine checks out repositories itself (Extractor._sibling_entries); its warnings land on the container
+    tree = Extractor(tmp / "w").scan_dir(src)
+    warns = [w for n in tree.nodes for w in n.meta.get("warnings", []) if "ostree" in w.lower()]
+    return {n.path: n for n in tree.nodes}, warns
 
 
 def copy_repo(tmp: Path, name: str = "repo") -> Path:

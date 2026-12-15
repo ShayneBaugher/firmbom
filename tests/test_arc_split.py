@@ -97,15 +97,8 @@ def test_join_entries_missing_part_warns(tmp_path):
     assert not new and "missing part 2" in warns[0]
 
 
-class _JoiningExtractor(Extractor):
-    """The engine hook as the coordinator will wire it: join parts once a container's members are attached."""
-
-    def _attach(self, node, entries, is_fs, queue, depth):
-        new, _ = sp.join_entries(entries, self.tree.blob_path, self.store)
-        super()._attach(node, entries + new, is_fs, queue, depth)
-
-    def blob(self, sha):  # pragma: no cover
-        return self.store.path(sha)
+# the engine joins part sets itself (Extractor._sibling_entries)
+_JoiningExtractor = Extractor
 
 
 def test_directory_scan_with_hook_opens_split_zip(tmp_path):

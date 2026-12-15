@@ -1098,6 +1098,7 @@ class Extractor:
         return True
 
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
+        entries = entries + self._sibling_entries(node, entries)
         if is_fs:
             # The node keeps its own membership (node.root/rel) in any outer filesystem;
             # its children form a new tree rooted at it.
@@ -1129,6 +1130,27 @@ class Extractor:
             by_rel[e.rel] = child.id
             if e.kind == "file":
                 queue.append((child.id, depth + 1))
+
+
+    def _sibling_entries(self, node: Node, entries: list[Entry]) -> list[Entry]:
+        """Members only the set of a container's members explains: numbered parts of a split archive joined into
+        one (arc_split), an OSTree repository's commits checked out (arc_ostree). A failure leaves the members as
+        they are and is recorded on the node."""
+        from .handlers import arc_ostree, arc_split
+        extra: list[Entry] = []
+        for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries)):
+            try:
+                new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
+            except LimitExceeded:
+                raise
+            except Exception as e:  # noqa: BLE001 - a set reader must not break the scan
+                log.debug("%s join failed for %s", name, node.path, exc_info=True)
+                node.meta.setdefault("warnings", []).append(f"{name}: {type(e).__name__}: {e}")
+                continue
+            extra.extend(new)
+            if warnings:
+                node.meta.setdefault("warnings", []).extend(f"{name}: {w}" for w in warnings)
+        return extra
 
 
 HIGH_ENTROPY_BITS = 7.2  # per byte: LZ-family streams (lz4, lzo) sit near 7.4, xz and encrypted data above 7.9;
