@@ -36,6 +36,7 @@ def _scan(job: tuple[str, dict, str, str]) -> dict:
     wd = Path(work) / key
     shutil.rmtree(wd, ignore_errors=True)
     t0 = time.monotonic()
+    c0 = time.process_time()
     ex = Extractor(wd, Limits(container_timeout_s=60.0, max_probe_seconds=60.0), isolate=False)
     row: dict = {"key": key, "fmt": entry["fmt"], "variant": entry["variant"]}
     try:
@@ -44,6 +45,7 @@ def _scan(job: tuple[str, dict, str, str]) -> dict:
         row.update(state="error", error=f"{type(e).__name__}: {e}"[:200], seconds=round(time.monotonic() - t0, 2))
         return row
     row["seconds"] = round(time.monotonic() - t0, 2)
+    row["cpu"] = round(time.process_time() - c0, 2)
     hashes = {n.sha256 for n in tree.nodes if n.sha256}
     expect = set(entry["expect"])
     got = len(expect & hashes)
@@ -106,9 +108,10 @@ def main() -> None:
         print(f"{v:14} " + "  ".join(f"{summary[v].get(s, 0):>9}" for s in ("opened", "partial", "named", "lost", "clean",
                                                                             "FALSE_FIND", "error")))
     tot = sum(r.get("seconds", 0) for r in rows)
-    print(f"files {len(rows)}  scan seconds total {tot:.1f}  wall {wall:.1f}")
+    cpu = sum(r.get("cpu", 0) for r in rows)
+    print(f"files {len(rows)}  scan seconds total {tot:.1f}  cpu seconds {cpu:.1f}  wall {wall:.1f}")
     if a.out:
-        a.out.write_text(json.dumps({"rows": rows, "summary": summary, "scan_seconds": round(tot, 1)}, indent=1))
+        a.out.write_text(json.dumps({"rows": rows, "summary": summary, "scan_seconds": round(tot, 1), "cpu_seconds": round(cpu, 1)}, indent=1))
     shutil.rmtree(work, ignore_errors=True)
 
 

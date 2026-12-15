@@ -26,6 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
+from .salvage import startonly
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -129,6 +130,7 @@ class Extractor:
         self._external_results: dict[tuple, tuple[Any, str | None]] = {}
         self._binwalk_candidates: dict[int, dict] = {}
         self._pool: Any = None  # the long-lived isolated handler process (pool.WorkerPool), started on demand
+        self._salvage_idx: list[tuple[bytes, int, Any]] | None = None  # magics of the not-carvable handlers
 
     def close(self) -> None:
         """End the isolated handler process; scan() and scan_dir() do this when they return."""
@@ -588,6 +590,11 @@ class Extractor:
             self._carve_cut = None
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
+        if self._salvageable(node):
+            # formats found only at the start of a file, behind an unknown header or in a gap between matches
+            extra = startonly.find(self, path, node.size, matches, start)
+            if extra:
+                matches = startonly.merge(matches, extra, node.size)
         if not matches:
             if start == 0 and (node.fmt is None or node.fmt in ("data", "mz")):
                 node.fmt = node.fmt or "data"
@@ -617,14 +624,22 @@ class Extractor:
                 node.meta["partial"] = reason
                 continue
             self.total_bytes += n
+            cmeta: dict[str, Any] = {"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt}
+            if "salvage" in m.info:
+                cmeta["salvage"] = m.info["salvage"]
             child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
-                                  size=n, sha256=sha, root=None,
-                                  meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
+                                  size=n, sha256=sha, root=None, meta=cmeta)
             covered.append((m.offset, end))
             queue.append((child.id, depth + 1))
         node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
+
+    def _salvageable(self, node: Node) -> bool:
+        """A file whose bytes the salvage steps may try: firmware-level data (not a file of an extracted file
+        system, not a region carved from another file) of a size a header and a format can fit in."""
+        return (node.kind == "file" and node.size >= startonly.MIN_REGION and "carved_from" not in node.meta
+                and self._firmware_level(node))
 
     def _salvage_damaged_fs(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
         """A file system decoded from a damaged stream (a compressed rootfs whose check failed: its blocks are
