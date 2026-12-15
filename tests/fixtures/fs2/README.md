@@ -19,3 +19,5 @@ under 300 MB, so the images are 310 MB logically and a few hundred KB packed.
 | `luks1.head.xz`, `luks2.head.xz` | first 64 KiB of `cryptsetup luksFormat --type luks1` / `luks2` (cryptsetup 2.7, test passphrase, `--pbkdf pbkdf2 --pbkdf-force-iterations 1000`) on files; the key material is not usable without the passphrase and holds no data. |
 | `bcachefs.head.xz`, `jfs.head.xz`, `nilfs2.head.xz` | first 64 KiB of `mkfs.bcachefs` / `mkfs.jfs` / `mkfs.nilfs2 -L ACMEVOL` images. |
 | `zfs-unclean_export.dat.bz2` | OpenZFS test data `tests/zfs-tests/tests/functional/cli_root/zpool_import/blockfiles/unclean_export.dat.bz2` (https://github.com/openzfs/zfs), a real 64 MiB pool image (CDDL project data, 14 KB compressed). |
+| `partclone-ext.pcl.xz` | `partclone.extfs -c -s disk.raw -o disk-ext.pcl` (partclone 0.3.27) of the 12 MiB ext4 above; `partclone-ext.raw.sha256` is the source's sha256, `disk-tree.manifest` its tree. |
+| `partclone-fat.pcl.xz` | `partclone.fat32 -c` of an empty 16 MiB FAT32 (`mkfs.vfat -F 32`). |

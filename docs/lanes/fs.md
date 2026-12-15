@@ -72,3 +72,18 @@ Verified on tool-made images: LUKS1 and LUKS2 (cryptsetup 2.7), bcachefs (bcache
 NILFS2 (nilfs-tools), and a real ZFS pool image from OpenZFS's own test data (`unclean_export.dat.bz2`, public,
 tests/zfs-tests/.../zpool_import/blockfiles). **Not verified on a real sample:** AXFS (no tool, no image: synthetic
 header only), LUKS1 with a non-default cipher, ZFS big-endian pools.
+## Disk and forensic images
+
+References for this section are made from one 12 MiB ext4 (`mke2fs -t ext4 -O ^has_journal -d <tree>`; its sha256 is
+the ground truth), converted by each format's own tool. Each handler emits the raw disk (`disk.raw`) or partition
+(`partition.raw`), which the existing partition-table and file-system readers continue into; the tests compare that
+raw's sha256 with the source and one test follows it through the engine to the ext4 files.
+
+### Partclone (`handlers/disk_partclone.py`): opened
+
+Image version 0002 with bit bitmaps (partclone 0.3.27 `partclone.extfs`, `partclone.fat32`). Header CRC, bitmap CRC
+and every block-group CRC are checked (`~zlib.crc32`); a failing or cut-off group is emitted as zeros and reported
+(first 3 warnings plus a count). Verified: rebuilt partition sha256 equals the source for ext4 and FAT32, and the ext4
+files are listed through the engine. Named closed: other bitmap modes (`partclone-unsupported`). Not handled: image
+version 0001 (no sample; the header differs and it is not detected, so such files stay unknown). Compressed partclone
+streams (`.pcl.gz`, `.zst`) are opened by the generic decompressors first.

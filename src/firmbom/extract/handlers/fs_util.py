@@ -6,7 +6,10 @@ B.4) and the zero-padded exact-length read used by every read-only file-system r
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterator
+
+from ..base import CHUNK, LimitExceeded
+from .partitions import GenReader, budget
 
 _POLY = 0x82F63B78
 _TABLE: list[int] = []
@@ -46,3 +49,30 @@ class Reader:
 
 def decode_name(b: bytes) -> str:
     return b.decode("utf-8", "surrogateescape")
+
+
+def zeros(n: int) -> Iterator[bytes]:
+    while n > 0:
+        k = min(CHUNK, n)
+        yield bytes(k)
+        n -= k
+
+
+def emit_raw(ctx, name: str, size: int, blocks: Iterator[bytes], meta: dict[str, Any]) -> None:
+    """Add one raw disk or partition image of ``size`` bytes produced by a chunk generator (exactly ``size``
+    bytes: the generator is cut or zero-padded). Over the output budget it raises LimitExceeded."""
+    if size > budget(ctx):
+        raise LimitExceeded(f"{name}: {size} bytes exceed the output budget")
+    ctx.meta.update(meta)
+
+    def fitted() -> Iterator[bytes]:
+        left = size
+        for c in blocks:
+            if left <= 0:
+                return
+            c = c[:left]
+            left -= len(c)
+            yield c
+        yield from zeros(left)
+
+    ctx.add_file(name, GenReader(fitted()))
