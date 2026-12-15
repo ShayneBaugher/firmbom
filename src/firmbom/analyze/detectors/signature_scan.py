@@ -393,8 +393,14 @@ def _kernel_tree_module(facts, node) -> bool:
     ef = facts.elf(node) or {}
     if not ef.get("is_kernel_module"):
         return False
-    from .binary_meta import built_by_kernel_tree
-    return built_by_kernel_tree(ef, node.path)
+    from .binary_meta import _first, _module_name, built_by_kernel_tree
+    if not built_by_kernel_tree(ef, node.path):
+        return False
+    # ... unless only a later kernel series builds it: a backport keeps the project its banner names (a vendor's
+    # wireguard.ko on 4.9, marked in-tree, says "WireGuard 1.0.20211208 loaded": wireguard-linux-compat)
+    from ...core.kernel import backported
+    release = (_first(ef.get("modinfo") or {}, "vermagic") or "").split(" ")[0] or None
+    return not backported(_module_name(ef, node.path), release)
 
 
 def _module_signature(sig: Signature) -> bool:

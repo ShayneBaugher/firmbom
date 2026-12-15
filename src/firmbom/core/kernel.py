@@ -31,6 +31,20 @@ def _module_series() -> dict[tuple[int, ...], frozenset[str]]:
 INTREE_FLAG_SINCE = (3, 2)
 
 
+def backported(name: str, kernel_release: str | None) -> bool:
+    """Whether a module of this name, built for this kernel release, is a driver the kernel's Makefiles build only
+    in later series: a backport of a later driver (wireguard.ko on 4.9 is wireguard-linux-compat; mainline has it
+    from 5.6), not the code of the kernel it runs on."""
+    series = _module_series()
+    rel = release_key(kernel_release or "")
+    if not series or not rel:
+        return False
+    key = name.replace("-", "_")
+    below = [s for s in series if s <= rel]
+    return bool(below) and not any(key in series[s] for s in below) and any(
+        key in v for s, v in series.items() if s > rel)
+
+
 def in_kernel_tree(name: str, kernel_release: str | None, intree_flag: bool) -> bool:
     """Whether a module of this name, built for this kernel release (from its vermagic), is the kernel tree's
     own. On kernels that mark their own modules, a marked module whose name the kernel's Makefiles build in

@@ -86,7 +86,10 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
 
 
 _SRC_ENDS = (b".c\x00", b".cc\x00", b".cpp\x00", b".cxx\x00", b".rs\x00", b".go\x00", b".S\x00")
-_VENDORED_SEG = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)([-_])v?(\d{1,4}(?:[._]\d{1,5}){1,3}[a-z]?)$")
+# (a patch release may follow: ntp's "4.2.8p17", OpenSSH's "9.6p1")
+_VENDORED_SEG = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)([-_])v?(\d{1,4}(?:[._]\d{1,5}){1,3}(?:[a-z]|p\d{1,3})?)$")
+# a project whose releases are whole numbers ("kmod-32"): only for projects whose signature's release_form says so
+_VENDORED_BARE = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)-v?(\d{1,4})$")
 MAX_SRC_HITS = 20000
 _CARGO_REGISTRY = re.compile(rb"/registry/src/[\w.-]+-[0-9a-f]{16}/")
 _CARGO_INDEX_DIR = re.compile(r"^(?:index\.crates\.io|github\.com|[\w.-]+\.(?:com|io|org|net))-[0-9a-f]{16}$")
@@ -199,11 +202,12 @@ def _framework_candidate(idx, kind: str, name: str, version: str, rec: dict) -> 
                      group_key=f"framework:{name.lower()}", owns_files=False, properties=props, evidence=ev)
 
 
-def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, str]]:
+def vendored_dirs(buf, names, kernels=KERNEL_NAMES, bare=frozenset()) -> set[tuple[str, str, str, str]]:
     """Source trees unpacked as ``<project>-<version>/`` (or ``boost_1_66_0``) anywhere in a build path, for
     projects in ``names``: {("vendored", project, version, path)}; and relative paths that start at a
     ``<pkg>-<version>/`` directory (a build prefix map), for any package: {("prefix-map", ...)}. Only paths of
-    compiled sources count (a header path says what was included, not what was compiled in)."""
+    compiled sources count (a header path says what was included, not what was compiled in). Projects in
+    ``bare`` number their releases with one whole number ("kmod-32")."""
     out: set[tuple[str, str, str, str]] = set()
     hits = 0
     for end in _SRC_ENDS:
@@ -229,7 +233,12 @@ def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, 
                     out.add(("prefix-map", m.group(1), _TRIM.sub("", m.group(2)), text[:200]))
             for i, seg in enumerate(segs[:-1]):
                 m = _VENDORED_SEG.match(seg)
-                if m is None or m.group(1).lower() not in names:
+                if m is None:
+                    b = _VENDORED_BARE.match(seg) if bare else None
+                    if b is not None and b.group(1).lower() in bare and "include" not in segs[:i]:
+                        out.add(("vendored", b.group(1), b.group(2), text[:200]))
+                    continue
+                if m.group(1).lower() not in names:
                     continue
                 if "include" in segs[:i]:
                     # an installed header directory ("/usr/include/glib-2.0/gobject/gobjectnotifyqueue.c" is a
@@ -260,7 +269,18 @@ def _sig_index() -> dict[str, object]:
     for sid, sig in sorted(get_database().signatures.items()):
         for key in (sig.name, sid, sid.replace("_", "-")):
             idx.setdefault(key.lower(), sig)
+    # a source directory may spell a dashed name without its dashes ("dbusglib-0.100.2/" is dbus-glib), when no
+    # other project has that name
+    for sid, sig in sorted(get_database().signatures.items()):
+        if "-" in sig.name:
+            idx.setdefault(sig.name.replace("-", "").lower(), sig)
     return idx
+
+
+def _bare_names(idx: dict, names: frozenset[str]) -> frozenset[str]:
+    """Projects of ``names`` whose releases are one whole number (their signature's release_form says "32")."""
+    return frozenset(k for k in names if getattr(idx[k], "release_form", None) is not None
+                     and idx[k].release_form.fullmatch("32"))
 
 
 def _named_for(sig, paths: list[str]) -> bool:
@@ -286,6 +306,7 @@ def detect_build_paths(view, facts) -> list[Candidate]:
     framework: dict[tuple[str, str, str], dict] = {}
     idx = _sig_index()
     vnames = _vendored_names(idx)
+    bare = _bare_names(idx, vnames)
     for sha, nodes in sorted(view.unique_leaf_files().items()):
         node = nodes[0]
         size = node.size or 0
@@ -295,7 +316,7 @@ def detect_build_paths(view, facts) -> list[Candidate]:
             continue
         try:
             with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                hits = build_paths(mm) | vendored_dirs(mm, vnames)
+                hits = build_paths(mm) | vendored_dirs(mm, vnames, bare=bare)
                 # a Rust program's relative C paths ("xz-5.2/src/liblzma/common/common.c") are a -sys crate's
                 # bundled sources, compiled relative to the crate: vendored, not the program's own package
                 if any(h[0] == "prefix-map" for h in hits) and _CARGO_REGISTRY.search(mm):
