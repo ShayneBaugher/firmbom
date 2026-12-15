@@ -126,3 +126,10 @@ CISO header, index with the plain-block bit and `align` shift, raw deflate (CSO)
 No reference writer (ciso, maxcso) was available, so the fixtures come from `fixtures/fs2/build/mkcso.py`, written from
 the format description; the ZSO blocks it writes were decoded independently with the `lz4` library, and CSO blocks are
 plain deflate. Output `disc.iso`. Damaged or missing blocks are zeroed and reported.
+### Proxmox VMA (`handlers/disk_vma.py`): opened, NOT verified against a real vzdump file
+
+Layout taken from the pve-qemu patch that adds `vma.h` and the reader/writer (downloaded from git.proxmox.com into
+`dl/fs/spec`, not committed). Header MD5, blob table, device records, config files (`config/<name>`), extent MD5 and uuid,
+masks of 4 KiB blocks per 64 KiB cluster; each device becomes `<name>.raw`. Fixtures come from `build/mkvma.py` (own
+writer from the same source); no `vma` tool is available here. VMA has no data checksums, so a flipped data byte
+is not noticed. `.vma.lzo` and `.vma.zst` need the generic decompressors (lzo is not supported by them here).
