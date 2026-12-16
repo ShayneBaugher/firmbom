@@ -80,3 +80,79 @@ def test_firmware_vblock_is_named_not_read_as_a_kernel(tmp_path: Path):
     assert info["subkey_algorithm"] == "RSA4096-sha256"
     assert not root.meta.get("warnings")
     assert {n.path.rsplit("/", 1)[-1] for n in r.tree.nodes[1:]} == {"keyblock.bin", "preamble.bin"}
+
+
+# ---- Chromium data packs -------------------------------------------------------------------------------------------
+
+import hashlib  # noqa: E402
+import struct  # noqa: E402
+
+import pytest  # noqa: E402
+
+
+def _pak(resources: dict[int, bytes], aliases: dict[int, int] | None = None, version: int = 5) -> bytes:
+    """A data pack as ``tools/grit/grit/format/data_pack.py`` WriteDataPackToString writes it."""
+    ids = sorted(resources)
+    aliases = aliases or {}
+    if version == 4:
+        head = struct.pack("<IIB", 4, len(ids), 1)
+    else:
+        head = struct.pack("<IBxxxHH", 5, 1, len(ids), len(aliases))
+    off = len(head) + (len(ids) + 1) * 6 + len(aliases) * 4
+    table, body = b"", b""
+    for rid in ids:
+        table += struct.pack("<HI", rid, off + len(body))
+        body += resources[rid]
+    table += struct.pack("<HI", 0, off + len(body))
+    for rid, target in sorted(aliases.items()):
+        table += struct.pack("<HH", rid, ids.index(target))
+    return head + table + body
+
+
+def _pak_nodes(tmp_path: Path, data: bytes):
+    p = tmp_path / "x.pak"
+    p.write_bytes(data)
+    r = scan(p, tmp_path / "w", isolate=False)
+    return r, {n.path.split("/", 1)[1]: n for n in r.tree.nodes if "/" in n.path}
+
+
+def test_pak_v5_members_aliases_and_a_gzip_resource(tmp_path: Path):
+    png = b"\x89PNG\r\n\x1a\n" + bytes(40)
+    res = {10: b"<html>acme</html>", 11: png, 12: gzip.compress(b"hello pak", mtime=0), 300: b"plain text"}
+    r, nodes = _pak_nodes(tmp_path, _pak(res, {301: 300}))
+    root = r.tree.nodes[0]
+    assert root.fmt == "chromium-pak" and root.meta["format_info"]["resources"] == 4
+    assert nodes["10.html"].sha256 == hashlib.sha256(res[10]).hexdigest()
+    assert nodes["11.png"].size == len(png)
+    assert nodes["300"].sha256 == hashlib.sha256(res[300]).hexdigest()
+    assert nodes["alias-301"].link_target == "300"
+    assert nodes["12.gz"].fmt == "gzip" and nodes["12.gz"].extracted  # opened by the engine: "hello pak" inside
+
+
+def test_pak_v4_is_read(tmp_path: Path):
+    _r, nodes = _pak_nodes(tmp_path, _pak({1: b"one", 2: b"two"}, version=4))
+    assert set(nodes) == {"1", "2"}
+
+
+def test_pak_brotli_resource_is_decoded_only_when_the_size_agrees(tmp_path: Path):
+    brotli = pytest.importorskip("brotli")
+    text = b"console.log('acme');\n" * 150000  # 3 MB: more than one output chunk of the decoder
+    good = b"\x1e\x9b" + len(text).to_bytes(6, "little") + brotli.compress(text)
+    bad = b"\x1e\x9b" + (len(text) + 1).to_bytes(6, "little") + brotli.compress(text)
+    r, nodes = _pak_nodes(tmp_path, _pak({5: good, 6: bad}))
+    assert nodes["5"].sha256 == hashlib.sha256(text).hexdigest()
+    assert "6.br" in nodes and nodes["6.br"].size == len(bad)
+    assert r.tree.nodes[0].meta["warnings"]
+
+
+def test_pak_hostile_input_is_not_claimed(tmp_path: Path):
+    good = _pak({1: b"one", 2: b"two"})
+    bad_first = bytearray(good)
+    struct.pack_into("<I", bad_first, 14, 99)  # the first offset is not the end of the tables
+    unsorted = _pak({2: b"x", 1: b"y"})
+    swapped = bytearray(unsorted)
+    swapped[12:14], swapped[18:20] = swapped[18:20], swapped[12:14]  # ids no longer ascending
+    for name, data in (("offset", bytes(bad_first)), ("ids", bytes(swapped)), ("cut", good[:20]),
+                       ("zeros", b"\x05\x00\x00\x00" + bytes(100)), ("huge", struct.pack("<IBxxxHH", 5, 1, 60000, 0) + bytes(64))):
+        _r, nodes = _pak_nodes(tmp_path / name if (tmp_path / name).mkdir() is None else tmp_path, data)
+        assert not any(n.fmt == "chromium-pak" for n in _r.tree.nodes), name
