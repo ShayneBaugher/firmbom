@@ -46,3 +46,15 @@ in-place updates (no sample has them); 1024-byte-chunk yaffs1 builds (closed, no
 Installing `gcc-multilib` in `binsbom` (needed only to build the 32-bit squashfs 1.x writer) removed the cross
 compilers (aarch64, arm-gnueabihf, mips, mipsel, powerpc, riscv64 gcc/g++). They were reinstalled afterwards from the
 archive; nothing else changed. A 32-bit build is still present as a binary under `D:\firmbom-work\u3\dl\fs\sq1`.
+
+## Fuzzing
+
+`fixtures`-based in-process mutation run (1-6 byte changes, 20% truncation, seeds: both real squashfs 1.0 images, three
+yaffs1 images), 240 s, seed 1, through the full engine: 234 runs, 0 exceptions, slowest scan 4.6 s (process start on a
+loaded machine). `python -m bench fuzz yaffs1` was started but its corpus seed index rebuild did not finish within this
+session, so it is not reported.
+
+## Not done in this round
+
+Census items beyond squashfs 1.0 and yaffs1 (JFS/NILFS2/bcachefs/ZFS readers, btrfs send, ext journal replay, WIM LZMS,
+LittleFS/SPIFFS OOB, EWF sets, LUKS/BitLocker naming checks) were not started; the two gap-table items were closed first.
