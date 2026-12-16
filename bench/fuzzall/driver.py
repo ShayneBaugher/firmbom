@@ -16,6 +16,7 @@ Nothing here is committed."""
 
 from __future__ import annotations
 
+import gzip
 import itertools
 import json
 import multiprocessing as mp
@@ -68,7 +69,8 @@ class StructFuzzer(F.Fuzzer):
             return found, False
         except Exception as e:  # noqa: BLE001
             return self._exc_finding(e, "probe"), False
-        if m is None or m.offset != 0 or (m.length is not None and m.length <= 0):
+        # an appended-archive handler (rar-sfx) matches at the archive behind the stub: extract from there
+        if m is None or not 0 <= m.offset < len(data) or (m.length is not None and m.length <= 0):
             return found, False
         run = self.scratch / "run"
         shutil.rmtree(run, ignore_errors=True)
@@ -79,7 +81,7 @@ class StructFuzzer(F.Fuzzer):
         length = m.length if m.length is not None else m.info.get("region_len")
         raised = False
         try:
-            h.extract(self.current, 0, length, ctx, m)
+            h.extract(self.current, m.offset, length, ctx, m)
         except Exception as e:  # noqa: BLE001
             raised = True
             found += self._exc_finding(e, "extract")
@@ -170,6 +172,19 @@ def extra_seeds(h: Any, scratch: Path, dirs: list[str], limit: int = F.SEEDS_PER
     return sorted(found, key=lambda r: (len(r), r))[:limit]
 
 
+SEED_FIXTURES = F.FIXTURES / "hard" / "seeds"
+
+
+def committed_seeds(name: str) -> list[bytes]:
+    """The seeds committed for a handler: ``tests/fixtures/hard/seeds/<name>/*.bin`` (see the README there)."""
+    d = SEED_FIXTURES / name
+    if not d.is_dir():
+        return []
+    out = [p.read_bytes() for p in sorted(d.glob("*.bin"))]
+    out += [gzip.decompress(p.read_bytes()) for p in sorted(d.glob("*.bin.gz"))]
+    return out
+
+
 def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_seconds: float, mem_bytes: int,
              fresh: bool = False, seed_dirs: list[str] | None = None) -> dict[str, Any]:
     h = F.resolve_handler(spec)
@@ -178,6 +193,9 @@ def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_secon
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     seeds = F.select_seeds(h, out)
+    for s in committed_seeds(h.name):
+        if s not in seeds:
+            seeds.append(s)
     if seed_dirs and len(seeds) < F.SEEDS_PER_HANDLER:
         for s in extra_seeds(h, out, seed_dirs, F.SEEDS_PER_HANDLER - len(seeds)):
             if s not in seeds:
