@@ -26,9 +26,10 @@ from ._util import build_package, detection_roots, node_at, os_id, token_relatio
 
 log = logging.getLogger("firmbom.detect.rpm")
 
-RPM_SQLITE = ("/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite")
-RPM_BDB = ("/var/lib/rpm/Packages", "/usr/lib/sysimage/rpm/Packages")
-RPM_NDB = ("/var/lib/rpm/Packages.db", "/usr/lib/sysimage/rpm/Packages.db")
+RPM_SQLITE = ("/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite",
+              "/usr/share/rpm/rpmdb.sqlite")  # /usr/share/rpm: image-based (rpm-ostree) systems
+RPM_BDB = ("/var/lib/rpm/Packages", "/usr/lib/sysimage/rpm/Packages", "/usr/share/rpm/Packages")
+RPM_NDB = ("/var/lib/rpm/Packages.db", "/usr/lib/sysimage/rpm/Packages.db", "/usr/share/rpm/Packages.db")
 
 MAX_DB_BYTES = 512 << 20
 HEADER_INTRO = b"\x8e\xad\xe8\x01"
