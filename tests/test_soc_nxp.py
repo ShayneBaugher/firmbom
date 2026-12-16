@@ -201,3 +201,25 @@ def test_ahab_truncated_after_the_table_is_named_and_the_loss_is_reported(tmp_pa
     assert info["nxp_ahab_containers"] == 1
     assert not [k for k in out if "image_" in k]
     assert any("outside the file" in w for w in warns(tree))
+
+
+def test_real_debian_imx6_spl_opens_(tmp_path):
+    """Debian's u-boot-imx wandboard SPL (written by the real U-Boot build): the IVT sits at the start of the file,
+    its self pointer is 0x400 above the image start, so the image length counts the 0x400 that precede the file."""
+    data = (FIX / "debian_wandboard_spl.imx").read_bytes()
+    tree, info, out = scan(tmp_path, data)
+    assert info["nxp_entry"] == "0x908000" and info["nxp_image_start"] == "0x907000"
+    assert info["nxp_image_length"] == 49152 and info["nxp_dcd"] == "absent" and info["nxp_signed"] is False
+    assert len(out["payload.bin"][0]) == 45056
+    assert not warns(tree)
+
+
+def test_real_debian_mx53_image_head_reads_its_dcd(tmp_path):
+    """The first 100,000 bytes of Debian's mx53loco u-boot-dtb.imx: a real DCD of 52 register writes, cut off in the
+    payload, so the loss is warned about."""
+    data = (FIX / "debian_mx53loco_head.imx").read_bytes()
+    tree, info, out = scan(tmp_path, data)
+    assert info["nxp_dcd"] == "present" and info["nxp_dcd_writes"] == 52 and info["nxp_dcd_length"] == 424
+    assert info["nxp_entry"] == "0x77800000" and info["nxp_image_length"] == 520192
+    assert len(out["dcd.bin"][0]) == 424
+    assert any("cut off" in w or "truncated" in w for w in warns(tree))

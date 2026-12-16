@@ -73,3 +73,10 @@ of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
 ## qcom/ (flash descriptions)
 
 `rawprogram0_demo.xml` and `patch0_demo.xml` are written by hand in the layout the QDL / edl tools read (invented partition labels and file names; the sector expressions such as `NUM_DISK_SECTORS-33.` and `CRC32(2,92)` are the ones those tools document). They are not copies of any vendor package.
+
+## nxp/ (real Debian images)
+
+| fixture | origin |
+|---|---|
+| `debian_wandboard_spl.imx` | `usr/lib/u-boot/wandboard/SPL` of Debian `u-boot-imx_2025.01-3+deb13u1_armhf.deb` (48,128 bytes; GPL-2.0 U-Boot SPL for i.MX6, IVT at the start, no DCD) |
+| `debian_mx53loco_head.imx` | the first 100,000 bytes of `usr/lib/u-boot/mx53loco/u-boot-dtb.imx` of the same package (full file 519,168 bytes; carries a 424-byte DCD with 52 register writes); the cut is deliberate, the test expects the truncation warning |
