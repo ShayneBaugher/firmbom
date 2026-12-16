@@ -29,6 +29,18 @@ sibling hook, `u5/engine`), thin/snapshot/RAID/cache volumes, `pvmove` in flight
 checksummed (old LVM1 format is not LVM2 and is not read). Thin pools are tested from synthetic metadata text only:
 the reference script could not create one with this lvm2 version.
 
+## Wear-levelled FAT dump without a partition table: opened (`handlers/fs5_wlfat.py`)
+
+ESP-IDF's wear-levelling layer has no magic; `mcu_images.py` reaches it through the partition table. A raw dump of the
+partition used to end as `data`. The new handler is a `zero_probe` handler (tried at offset 0 of a file nothing else
+identified): it accepts a region only when the configuration at the end (CRC-32, size equals the region, 4096-byte page
+and sector, 16-byte record) and one of the two state copies (CRC-32, page size, position count that fits the size)
+agree, reading only the last few sectors. `extract` reuses `mcu_wl.extract_region` (unwrap, rotation included, then the
+FAT reader): members `wl.fat.img` and `wl.files/...`. Verified on the partition `wl_fatfsgen.py` (ESP-IDF) wrote, and a
+rotated copy from the `updateWL()` model of `test_mcu_wl.py` (the same caveat as the mcu lane: the rotation is a model,
+not a device dump). Not a carve target (`carvable = False`): inside a blob the end-of-region checksums cannot tell where
+the partition starts.
+
 ## squashfs `zlqs` (little-endian vendor variant): opened (`handlers/fs5_squashfs_zlqs.py`)
 
 The six "non-standard little endian" samples of unblob's squashfs set (SquashFS 2.0, 2.1 and 3.0, 4 of them with 1 KiB, 4
