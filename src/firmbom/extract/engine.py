@@ -1102,17 +1102,18 @@ class Extractor:
                 self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
                 return False
+            empty_volume = h.is_filesystem and meta.get("empty_volume") is True and not warnings
             if not entries and warnings:
                 if warnings:
                     node.meta["warnings"] = warnings[:20]
                 self._unextracted(node, m.fmt, "handler produced no entries")
                 return False
-            if not entries and h.is_filesystem:
+            if not entries and h.is_filesystem and not empty_volume:
                 # a file system the reader accepted but could not list: an empty tree would otherwise read as a
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
-            if not entries and not warnings:
+            if not entries and not warnings and not empty_volume:
                 # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
                 warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):

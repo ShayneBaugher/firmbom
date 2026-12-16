@@ -930,6 +930,23 @@ class _FatVolume:
         self.f.seek(root_off)
         return self.f.read(min(n, self.end - root_off))
 
+    def is_empty(self, root: bytes) -> bool:
+        """A freshly formatted volume: the root directory lists nothing (a volume label at most), and the allocation
+        table has no cluster in use (FAT32's root directory cluster aside). A volume whose directory was wiped but whose
+        table still has chains is not empty: its files are somewhere, and the caller reports it as unread."""
+        if len(root) < 32 or self.parse_dir(root):
+            return False
+        for i in range(0, min(len(root) - 31, 1 << 16), 32):
+            if root[i] == 0x00:
+                break
+            if root[i] != 0xE5 and not root[i + 11] & 0x08:  # not a deleted entry, not the label
+                return False
+        used_from = {"FAT12": 3, "FAT16": 4, "FAT32": 12}[self.kind]
+        n = self.bpb["clusters"] + 2
+        span = {"FAT12": (n * 3 + 1) // 2, "FAT16": n * 2, "FAT32": n * 4}[self.kind]
+        tail = self.fat[used_from:span]
+        return tail.count(0) == len(tail)
+
     def parse_dir(self, data: bytes) -> list[tuple[str, int, int, int]]:
         """Return (name, attr, first_cluster, size) for live entries; LFN names are used when their checksum matches."""
         out: list[tuple[str, int, int, int]] = []
@@ -1012,7 +1029,11 @@ class Fat(Handler):
             vol = _FatVolume(f, offset, end, bpb, ctx)
             ctx.meta.update({"fat_type": bpb["kind"], "volume_label": bpb["label"],
                              "clusters": bpb["clusters"], "cluster_size": vol.csize})
-            stack: list[tuple[str, bytes | int, int, set[int]]] = [("", vol.root_entries(), 0, set())]
+            root = vol.root_entries()
+            if vol.is_empty(root):
+                ctx.meta["empty_volume"] = True  # a formatted volume with nothing on it: opened, not unreadable
+                return
+            stack: list[tuple[str, bytes | int, int, set[int]]] = [("", root, 0, set())]
             count = 0
             while stack:
                 ctx.check()

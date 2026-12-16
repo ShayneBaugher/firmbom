@@ -31,6 +31,33 @@ def test_fat_volume_with_a_partition_tail_is_opened_in_place(tmp_path: Path):
     assert not r.tree.stats.limits_hit
 
 
+def _scan_stats(tmp_path: Path, data: bytes):
+    p = tmp_path / "esp.img"
+    p.write_bytes(data)
+    r = scan(p, tmp_path / "w", isolate=False)
+    return r, r.tree.nodes[0]
+
+
+def test_empty_fat_volume_is_opened_not_reported_unreadable(tmp_path: Path):
+    data = gzip.decompress((FIX / "fat16-empty.img.gz").read_bytes())  # mkfs.vfat -F 16, nothing copied in
+    r, root = _scan_stats(tmp_path, data)
+    assert root.fmt == "fat" and root.extracted
+    assert root.meta["format_info"]["empty_volume"] is True
+    assert not r.tree.stats.unextracted_containers
+
+
+def test_fat_with_a_wiped_root_directory_is_still_reported(tmp_path: Path):
+    # the directory is zeroed but the allocation table still has the file's cluster chain: not an empty volume
+    data = bytearray(_fat())
+    reserved, nfats = int.from_bytes(data[14:16], "little"), data[16]
+    fat_size, bps = int.from_bytes(data[22:24], "little"), int.from_bytes(data[11:13], "little")
+    root_off = (reserved + nfats * fat_size) * bps
+    root_len = int.from_bytes(data[17:19], "little") * 32
+    data[root_off:root_off + root_len] = bytes(root_len)
+    r, root = _scan_stats(tmp_path, bytes(data))
+    assert any("no file could be read" in u["reason"] for u in r.tree.stats.unextracted_containers)
+
+
 def test_a_tail_larger_than_alignment_is_still_carved(tmp_path: Path):
     data = _fat()
     blob = gzip.compress(bytes(range(256)) * 600, mtime=0)
