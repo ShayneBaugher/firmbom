@@ -10,6 +10,9 @@ so a vendored or bundled library still names itself there::
 Only those preserved comments are read, only in .js/.mjs/.cjs/.css files and webpack licence files, and only
 outside node_modules (an installed npm package is identified by its package.json). Names map to npm
 package names (lower case, a few well-known renames).
+
+One more comment is read (``header_banner``): the leading one of a file whose own name is the library's
+("Sea.js 3.0.3" in sea.js), where the two agreeing names stand in for the "v" the general banner needs.
 """
 
 from __future__ import annotations
@@ -45,7 +48,7 @@ NPM_NAMES = {
     "ember.js": "ember-source", "highcharts js": "highcharts", "popper.js": "popper.js", "chart.js": "chart.js",
     "video.js": "video.js", "socket.io": "socket.io-client", "sizzle css selector engine": "sizzle",
     "font awesome free": "@fortawesome/fontawesome-free", "font awesome": "font-awesome", "viewer.js": "viewerjs",
-    "html5 shiv": "html5shiv",
+    "html5 shiv": "html5shiv", "sea.js": "seajs", "uri.js": "urijs",
 }
 _NOT_NAMES = frozenset({"version", "copyright", "license", "licensed", "build", "for", "see", "the", "this", "with",
                         "date", "released", "author", "file"})
@@ -91,6 +94,78 @@ def banners(text: str) -> list[tuple[str, str | None, str | None, int, str]]:
             if name:
                 out.append((name, hit.group("ver"), lic, m.start(), quote))
     return out
+
+
+# A distribution file's own header: "/*! Sea.js 3.0.3 | seajs.org/LICENSE.md */" in sea.js, "layer-v3.1.1" in
+# layer.js, "JQuery zTree core v3.5.29" in ztree.js. The "v" and the space may be missing there because the
+# file's own name confirms what the words name. Three-part releases only ("2.0" is as likely a licence version).
+_HEADER_LEAD = re.compile(r"\A﻿?(?:\s|;|!|[\"']use strict[\"'])*/\*")
+_HEADER_OPEN_SOURCE = re.compile(r"(?i)\b(?:MIT|BSD|GPL|LGPL|MPL|Apache)\b[^\n]{0,40}\blicen[cs]e|"
+                                 r"\blicen[cs]ed?\b[^\n]{0,60}\b(?:MIT|BSD|GPL|LGPL|MPL|Apache)\b")
+_HEADER_RELEASE = r"(?P<ver>\d+\.\d+\.\d+(?:-(?:alpha|beta|rc|pre)\.?\d*|(?:alpha|beta|rc)\d*)?)"
+_HEADER_TITLE = re.compile(r"^(?P<title>[A-Za-z][\w.]*(?:[ -][A-Za-z][\w.]*){0,3}?)[ -]+v?" + _HEADER_RELEASE
+                           + r"(?![\w.])")
+_HEADER_NAME_ONLY = re.compile(r"^(?P<title>[A-Za-z][\w.]{2,40})(?:\s+-\s+.*)?$")
+_HEADER_VERSION_ONLY = re.compile(r"^(?:@version\s+|version:?\s+|v)" + _HEADER_RELEASE + r"$", re.I)
+_STEM_SUFFIXES = re.compile(r"(?:[.-](?:min|slim|full|bundle|pkgd|pack|debug|all))+$")
+_TITLE_FILLER = frozenset({"core", "plugin", "library"})
+# file names any application gives its own scripts and sheets: a header agreeing with one names no library
+_GENERIC_STEMS = frozenset({"app", "admin", "api", "base", "bundle", "chunk", "common", "config", "custom", "global",
+                            "index", "init", "login", "main", "runtime", "script", "scripts", "site", "style",
+                            "styles", "theme", "util", "utils", "vendor", "web"})
+
+
+def _stem_key(words: list[str]) -> str:
+    """The comparable form of a library's name: letters and digits, without "jQuery" in front and "js" behind."""
+    key = re.sub(r"[^a-z0-9]", "", "".join(words).lower())
+    key = re.sub(r"^jquery(?=.)", "", key)
+    return re.sub(r"(?<=.)js$", "", key)
+
+
+def header_banner(rel: str, text: str) -> tuple[str, str, str | None, int, str] | None:
+    """(npm name, version, licence, offset, quote): the release the header comment of a JS/CSS file states for
+    the library the file is named after, or None. The comment must be a kept one (/*!, @license, @preserve) or
+    name an open-source licence, and its own words for the name must be the file's name: a vendor's script
+    with a version header has neither."""
+    base = rel.rsplit("/", 1)[-1].lower()
+    stem, dot, ext = base.rpartition(".")
+    if not dot or ext not in ("js", "css", "mjs", "cjs"):
+        return None
+    stem = _STEM_SUFFIXES.sub("", stem)
+    want = _stem_key([stem])
+    lead = _HEADER_LEAD.match(text)
+    if len(want) < 3 or want in _GENERIC_STEMS or lead is None:
+        return None
+    end = text.find("*/", lead.end())
+    body = text[lead.end():end if 0 <= end < lead.end() + 4000 else lead.end() + 1500]
+    if not (body.startswith("!") or "@license" in body or "@preserve" in body or _HEADER_OPEN_SOURCE.search(body)):
+        return None
+    lines = []
+    for raw in body.splitlines()[:8]:
+        line = re.sub(r"^[\s*!]*(?:@(?:license|preserve)\b)?\s*", "", raw).strip()
+        if line:
+            lines.append(line)
+    named = None  # the name alone on a line, its release on a line of its own ("Plupload - ...", "v2.1.0")
+    for line in lines[:4]:
+        hit = _HEADER_TITLE.match(line)
+        title, version = (hit.group("title"), hit.group("ver")) if hit else (None, None)
+        if not hit:
+            only = _HEADER_NAME_ONLY.match(line)
+            alone = _HEADER_VERSION_ONLY.match(line)
+            if only and named is None:
+                named = only.group("title")
+                continue
+            if not alone or named is None:
+                continue
+            title, version = named, alone.group("ver")
+        words = [w for w in re.split(r"[ -]", title) if w.lower() not in _TITLE_FILLER]
+        if _stem_key(words) != want:
+            continue
+        name = "-".join(words).lower()
+        name = NPM_NAMES.get(" ".join(words).lower(), NPM_NAMES.get(name, name))
+        lic = _SPDX.search(body)
+        return name, version, lic.group("lic") if lic else None, lead.end() - 2, " ".join(line.split())[:160]
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -220,7 +295,11 @@ def detect_web_assets(view, facts) -> list[Candidate]:
                     c.files.append(node.path)
                 if len(c.evidence) < 5:
                     c.evidence.append(ev)
-        for name, version, lic, off, quote in banners(text):
+        stated = banners(text)
+        own = header_banner(rel, text) if rel else None
+        if own and not any(n == own[0] for n, *_ in stated):
+            stated.append(own)
+        for name, version, lic, off, quote in stated:
             if not rel and not lic and not _RIGHTS.search(quote):
                 # in a firmware blob, only a banner that states a licence or copyright: a third-party library carries
                 # one, the vendor's own scripts in the same blob (Tenda's "REasy UI") need not
