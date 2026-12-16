@@ -126,6 +126,7 @@ class WinCeB000FF(Handler):
             if r is None:
                 raise NotThisFormat("B000FF image")
             start, ilen, recs, _ = r
+            ctx.budget.check("output", ilen)  # the image is built in memory: a 16 KB file claimed 1 GiB
             rom = bytearray(ilen)
             for addr, pos, ln in recs:
                 rom[addr - start:addr - start + ln] = read_at(f, pos, ln)

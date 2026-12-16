@@ -69,3 +69,35 @@ def test_elf_appended_zip_probe_ignores_cut_headers_and_short_program_header_ent
 
     data = (FOUND / name).read_bytes()
     assert ElfAppendedZip().probe(io.BytesIO(data), 0, len(data)) is None
+
+def test_wince_image_length_claim_is_charged_to_the_budget_before_it_is_allocated(tmp_path):
+    """bench.fuzzall (round 4, seed 1): a 16 KB B000FF file claiming a 1 GiB image allocated it (tracemalloc peak
+    1 GiB) when its handler ran under a 64 MiB container budget; the claim is checked against the budget first."""
+    import io
+    import time
+    import tracemalloc
+
+    from bench.fuzz import NullStore, fuzz_limits
+    from firmbom.extract import base
+    from firmbom.extract.handlers.wince import WinCeB000FF
+
+    data = (FOUND / "wince-huge-image-claim.bin").read_bytes()
+    src = tmp_path / "x.bin"
+    src.write_bytes(data)
+    h = WinCeB000FF()
+    m = h.probe(io.BytesIO(data), 0, len(data))
+    assert m is not None
+    limits = fuzz_limits()
+    ctx = base.ExtractContext(NullStore(), limits, tmp_path / "work", deadline=time.monotonic() + 30,
+                              source_length=len(data))
+    (tmp_path / "work").mkdir()
+    tracemalloc.start()
+    try:
+        try:
+            h.extract(src, 0, m.length, ctx, m)
+        except base.LimitExceeded:
+            pass
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 256 << 20

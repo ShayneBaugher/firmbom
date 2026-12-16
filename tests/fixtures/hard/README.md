@@ -17,3 +17,4 @@ Fixtures of the harden lane.
 - `found/lzop-cut-block-header.bin`: 7.5 KB lzop stream cut inside a block header (bench.fuzzall round 4, seed 1); kept as found.
 - `found/lzop-filter1-adler.lzo`: real `lzop 1.04 -f --filter=1` (default Adler-32 sums) of 1500 records of `struct.pack('<I', 0x08048000 + i*16) + b'acme'`; the sums are over the unfiltered data.
 - `found/elfzip-cut-header.bin`, `found/elfzip-short-phentsize.bin`: ELF headers that crashed the elf-appended-zip probe (bench.fuzzall round 4, seed 1); kept as found.
+- `found/wince-huge-image-claim.bin`: 16 KB B000FF file whose header claims a 1 GiB image (bench.fuzzall round 4, seed 1); kept as found.
