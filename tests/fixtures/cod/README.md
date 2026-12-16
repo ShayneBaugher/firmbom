@@ -31,3 +31,10 @@ cases are made by the tests from these files.
 `p_arm64.xz` (`xz --arm64 --lzma2`), `p_arm64_delta.xz` (`--arm64 --delta=dist=4 --lzma2`), `p_x86.xz`, `p_crc64.xz`,
 `p_sha256.xz` (`-C sha256`), `p_blocks.xz` (`--block-size=4096 -T1`, several blocks), `p_multi.xz` (two `xz -c` streams
 with eight zero bytes of stream padding between them); `p.bz2` (`bzip2 -9`), `p_multi.bz2` (two bzip2 streams).
+
+## 7z and zip members
+
+Built from three files (`a.txt` = payload text part, `b.bin` = noise part, `c.bin` = code-like part) with 7-Zip 23.01 (the Ubuntu
+`7zip` package): `t_arm64.7z` (`-mf=ARM64 -m0=lzma2`), `t_swap4.7z`, `t_swap2.7z`, `t_deflate64.7z`, `t_bcj.7z`;
+`t_deflate64.zip` (`-tzip -mm=Deflate64`), `t_xz.zip` (`-mm=XZ`), `t_lzma.zip`, `t_bzip2.zip`. Time stamps are switched off so the
+files rebuild identically.

@@ -91,6 +91,35 @@ def bzip2():
     put("p_multi.bz2", run("bzip2 -c", p[:h]) + run("bzip2 -c", p[h:]))
     put("p.bz2", run("bzip2 -9 -c", p))
 
+def tree_files():
+    """the three files of the archive fixtures: text, noise, code-like (names a.txt, b.bin, c.bin)"""
+    d = os.path.join(W, "tree")
+    os.makedirs(d, exist_ok=True)
+    for name, part in (("a.txt", "t"), ("b.bin", "b"), ("c.bin", "c")):
+        open(os.path.join(d, name), "wb").write(payload(part))
+    return d
+
+
+@group
+def sevenzip():
+    d = tree_files()
+    for nm, opts in (("arm64", "-mf=ARM64 -m0=lzma2"), ("swap4", "-m0=swap4 -m1=lzma2"), ("swap2", "-m0=swap2 -m1=lzma2"),
+                     ("deflate64", "-m0=deflate64"), ("bcj", "-mf=BCJ -m0=lzma2")):
+        out = os.path.join(OUT, f"t_{nm}.7z")
+        if os.path.exists(out):
+            os.remove(out)
+        run(f"7z a -bd -y -mtm=off -mtc=off -mta=off -mx=9 {opts} {out} a.txt b.bin c.bin", cwd=d)
+
+
+@group
+def zipmethods():
+    d = tree_files()
+    for nm, opts in (("deflate64", "-mm=Deflate64"), ("xz", "-mm=XZ"), ("lzma", "-mm=LZMA"), ("bzip2", "-mm=BZip2")):
+        out = os.path.join(OUT, f"t_{nm}.zip")
+        if os.path.exists(out):
+            os.remove(out)
+        run(f"7z a -bd -y -tzip -mtm=off -mtc=off -mta=off {opts} {out} a.txt b.bin c.bin", cwd=d)
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

@@ -26,6 +26,8 @@ from typing import Callable, Iterator
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
 from ..bcj2 import Bcj2Error, bcj2_decode
 from ..ppmd7 import PpmdError, decode_7z
+from . import cod_filters
+from .cod_inflate import InflateError, inflate
 
 SIG = b"7z\xbc\xaf\x27\x1c"
 CHUNK = 1 << 20
@@ -50,6 +52,8 @@ COPY, LZMA1, LZMA2, DELTA = b"\x00", bytes.fromhex("030101"), b"\x21", b"\x03"
 DEFLATE, BZIP2 = bytes.fromhex("040108"), bytes.fromhex("040202")
 AES = bytes.fromhex("06f10701")
 PPMD = bytes.fromhex("030401")
+DEFLATE64 = bytes.fromhex("040109")
+ARM64_7Z, SWAP2, SWAP4 = b"\x0a", bytes.fromhex("020302"), bytes.fromhex("020304")  # filters liblzma lacks: cod_filters
 BCJ2 = bytes.fromhex("0303011b")
 
 
@@ -369,6 +373,50 @@ def _ppmd_decoder(folder: _Folder, order: list[int], tick):
     return feed, flush
 
 
+def _deflate64_decoder(folder: _Folder):
+    """Deflate64 (no streaming decoder): the packed stream is gathered, then decoded at the end within the folder size."""
+    packed = bytearray()
+    size = folder.unpack_sizes[0]
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        packed.extend(b)
+        return iter(())
+
+    def flush(written: int) -> bytes:
+        try:
+            out, _ = inflate(bytes(packed), True, size)
+        except InflateError as e:
+            raise _Bad(f"Deflate64: {e}") from e
+        return out[written:]
+
+    return feed, flush
+
+
+def _own_filter_decoder(folder: _Folder, order: list[int], tick):
+    """The coders up to the last are decoded as a chain of their own; the last is a filter liblzma lacks (ARM64, Swap2,
+    Swap4) and runs over their output."""
+    last = folder.coders[order[-1]]
+    flt = cod_filters.Arm64() if last.cid == ARM64_7Z else cod_filters.Swap(2 if last.cid == SWAP2 else 4)
+    if last.cid == ARM64_7Z and last.props:
+        raise _Bad("ARM64 filter with a start offset")
+    inner = [folder.coders[i] for i in order[:-1]]
+    sub = _Folder(inner, [(j + 1, j) for j in range(len(inner) - 1)], [0],
+                  [folder.unpack_sizes[i] for i in order[:-1]])
+    dec, flush = _decoder(sub, tick)
+
+    fed = {"n": 0}  # what the inner chain has produced: its flush() needs it
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        for piece in dec(b):
+            fed["n"] += len(piece)
+            yield flt.run(piece)
+
+    def finish(written: int) -> bytes:
+        return flt.run(flush(fed["n"]), True)
+
+    return feed, finish
+
+
 def _decoder(folder: _Folder, tick=None):
     """feed(chunk) -> iterator of output pieces (each at most OUT_STEP), plus flush(written) for the bytes the
     decoder still holds when the input ends (``written`` is the output produced so far), for the folder's coder
@@ -388,7 +436,11 @@ def _decoder(folder: _Folder, tick=None):
             return inflate, (lambda written: z.flush(OUT_STEP))
         if cid == BZIP2:
             return _stepped(bz2.BZ2Decompressor()), (lambda written: b"")
+        if cid == DEFLATE64:
+            return _deflate64_decoder(folder)
     order = _chain_order(folder)
+    if order is not None and len(order) > 1 and coders[order[-1]].cid in (ARM64_7Z, SWAP2, SWAP4):
+        return _own_filter_decoder(folder, order, tick)
     if order is not None and coders[order[0]].cid == PPMD:
         return _ppmd_decoder(folder, order, tick)
     if any(c.cid == AES for c in coders):

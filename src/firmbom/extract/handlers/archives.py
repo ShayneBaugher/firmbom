@@ -10,6 +10,7 @@ import zipfile
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
 from ..blockimg import synthesize as synthesize_block_images
+from . import cod_zipmethods
 
 
 def _zip_name(zi: zipfile.ZipInfo) -> str:
@@ -114,8 +115,11 @@ class Zip(Handler):
                     with zf.open(zi) as member:
                         ctx.add_file(name, member, mode=mode)
                 except NotImplementedError as e:
-                    ctx.warn(f"{name}: {e}")
-                    ctx.add_other(name, "unsupported-compression")
+                    try:  # a method zipfile lacks: the cod_zipmethods decoders, checked against size and CRC-32
+                        ctx.add_file(name, cod_zipmethods.member(zf.fp, zi, ctx.budget.file_room()[0]), mode=mode)
+                    except cod_zipmethods.MemberError as e2:
+                        ctx.warn(f"{name}: {e} ({e2})")
+                        ctx.add_other(name, "unsupported-compression")
                 except (zipfile.BadZipFile, EOFError, OSError, ValueError) as e:
                     ctx.warn(f"{name}: {e}")
             if enc:
