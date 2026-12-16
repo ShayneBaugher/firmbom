@@ -20,7 +20,7 @@
 | `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | merged to `main` 2026-12-15 |
 | `u2/auto`, `u2/soc`, `u2/android`, `u2/codec`, `u2/harden` | bulletproof-extraction round 2 (`D:\firmbom-work\plan-20261215\PLAN-ROUND2.md`) | automotive containers, SoC boot and vendor images, Android/OTA/update formats, codecs and archive variants, hardening and differential testing | merged to `main` 2026-12-16 |
 | `u3/engine`, `u3/soc`, `u3/android`, `u3/auto`, `u3/fs`, `u3/codec` | bulletproof-extraction round 3 (`D:\firmbom-work\plan-20261215\PLAN-ROUND3.md`) | magicless formats and typed-data gaps, remaining SoC images, Android/OTA remainder, automotive remainder, file systems and disk images, codecs and fuzz seed coverage | merged to `main` 2026-12-16 |
-| `u4/engine`, `u4/fs`, `u4/codec`, `u4/real`, `u4/harden` | bulletproof-extraction round 4 (`D:\firmbom-work\plan-20261215\PLAN-ROUND4.md`) | engine hooks, file system readers, codecs and delta formats, real public images, differential and fuzz pass | in progress |
+| `u4/engine`, `u4/fs`, `u4/codec`, `u4/real`, `u4/harden` | bulletproof-extraction round 4 (`D:\firmbom-work\plan-20261215\PLAN-ROUND4.md`) | engine hooks, file system readers, codecs and delta formats, real public images, differential and fuzz pass | merged to `main` 2026-12-16 |
 
 ## Scopes
 
