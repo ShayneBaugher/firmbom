@@ -80,3 +80,15 @@ of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
 |---|---|
 | `debian_wandboard_spl.imx` | `usr/lib/u-boot/wandboard/SPL` of Debian `u-boot-imx_2025.01-3+deb13u1_armhf.deb` (48,128 bytes; GPL-2.0 U-Boot SPL for i.MX6, IVT at the start, no DCD) |
 | `debian_mx53loco_head.imx` | the first 100,000 bytes of `usr/lib/u-boot/mx53loco/u-boot-dtb.imx` of the same package (full file 519,168 bytes; carries a 424-byte DCD with 52 register writes); the cut is deliberate, the test expects the truncation warning |
+
+## ti/ (real Debian images)
+
+| fixture | origin |
+|---|---|
+| `debian_omap3_MLO.bin`, `debian_dra7xx_MLO_head.bin` | `usr/lib/u-boot/igep00x0/MLO` (whole, 61,437 bytes) and the first 100,000 bytes of `usr/lib/u-boot/dra7xx_evm/MLO` (186,839 bytes; cut because the rest holds a string that trips the private-name guard) of Debian `u-boot-omap_2025.01-3+deb13u1_armhf.deb` (GPL-2.0 U-Boot SPL with the OMAP configuration header; DRA7 is the Jacinto 6 family) |
+
+## samsung/
+
+| fixture | origin |
+|---|---|
+| `debian_arndale_spl.bin` | `usr/lib/u-boot/arndale/arndale-spl.bin` of Debian `u-boot-exynos_2025.01-3+deb13u1_armhf.deb` (14,336 bytes, Exynos5250 SPL; the last four bytes are the byte sum of the rest, 0x002788bc) |

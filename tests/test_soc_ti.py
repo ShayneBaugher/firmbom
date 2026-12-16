@@ -128,3 +128,40 @@ def test_mutation_fuzz_never_raises(tmp_path):
             for _ in range(4):
                 mut[rnd.randrange(len(mut))] = rnd.randrange(256)
             scan(tmp_path / f"{name}{i}", bytes(mut), name)
+
+
+def test_real_debian_omap3_mlo_opens_with_load_address_and_spl(tmp_path):
+    data = (FIX / "debian_omap3_MLO.bin").read_bytes()
+    assert len(data) == 61437
+    _tree, info, out, warns = scan(tmp_path, data, "MLO")
+    assert info["ti_omap_load_address"] == "0x40200000" and info["ti_omap_toc"] == "CHSETTINGS"
+    assert out["ch_header.bin"][0] == data[:0x208]
+    assert out["payload.bin"][0] == data[0x208:] and out["payload.bin"][1]["load_address"] == "0x40200000"
+    assert not warns
+
+
+def test_real_debian_dra7_mlo_head_is_named_as_truncated(tmp_path):
+    """The first 100,000 bytes of a DRA7 (Jacinto 6) MLO; the GP header says 186,327 bytes."""
+    data = (FIX / "debian_dra7xx_MLO_head.bin").read_bytes()
+    _t, info, out, warns = scan(tmp_path, data, "MLO")
+    assert info["ti_omap_load_address"] == "0x40300000"
+    assert len(out["payload.bin"][0]) == 100000 - 0x208 and any("186327" in w and "truncated" in w for w in warns)
+
+def test_omap_mlo_truncated_is_named_with_a_warning(tmp_path):
+    data = (FIX / "debian_omap3_MLO.bin").read_bytes()[:30000]
+    _t, info, out, warns = scan(tmp_path, data, "MLO")
+    assert len(out["payload.bin"][0]) == 30000 - 0x208 and any("truncated" in w for w in warns)
+
+
+def test_omap_probe_rejects_look_alikes(tmp_path):
+    from firmbom.extract.handlers.soc_ti import TiOmapCh
+    good = (FIX / "debian_omap3_MLO.bin").read_bytes()
+    bad_key = bytearray(good)
+    bad_key[0x40] ^= 1
+    bad_name = bytearray(good)
+    bad_name[20] = ord("c")
+    img = tmp_path / "x"
+    for data in (bytes(bad_key), bytes(bad_name), good[:0x208], good[:100], b"\x40\x00\x00\x00\x0c\x00\x00\x00" + bytes(600)):
+        img.write_bytes(data)
+        with open(img, "rb") as f:
+            assert TiOmapCh().probe(f, 0, len(data)) is None

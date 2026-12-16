@@ -353,4 +353,75 @@ class TiAis(Handler):
             ctx.consumed = used
 
 
-HANDLERS = [TiK3, TiAis]
+# ---- OMAP / Sitara / DRA7 (MLO) ----------------------------------------------------------------------------------
+
+CH_HEADER = 0x200
+CH_KEY = 0xC0C0C0C1
+
+
+class TiOmapCh(Handler):
+    """The OMAP "configuration header" image (``MLO`` of AM335x, AM57xx, DRA7xx, OMAP3): a table of contents of 32-byte
+    entries {offset, size, 12 unused, 12-byte name} ending in 0xffffffff, a CHSETTINGS record, zero padding to 0x200, and the
+    GP header {size, load address} followed by the SPL. the OMAP image tool of U-Boot (``tools/omap*.c`` and ``gpheader.h``) defines the
+    layout; the size counts the 8-byte GP header itself. Verified on the MLO files of Debian ``u-boot-omap`` (am335x,
+    am57xx, dra7xx, igep00x0). The header carries no checksum, so only the sizes are checked."""
+
+    name = "ti-omap-ch"
+    fmt = "ti-omap-ch"
+    magics = [(0, b"\x40\x00\x00\x00\x0c\x00\x00\x00")]
+    carvable = False
+    priority = 52
+
+    @staticmethod
+    def _head(f, offset: int, size: int) -> dict:
+        head = read_at(f, offset, CH_HEADER + 8)
+        if len(head) < CH_HEADER + 8 or size - offset <= CH_HEADER + 8:  # the extracted ch_header.bin must not open again
+            raise NotThisFormat("short")
+        names = []
+        pos = 0
+        while pos + 32 <= CH_HEADER:
+            off, ln = struct.unpack_from("<II", head, pos)
+            if off == 0xFFFFFFFF and ln == 0xFFFFFFFF:
+                break
+            nm = head[pos + 20:pos + 32].split(b"\0", 1)[0]
+            if not nm or not all(65 <= c <= 90 or 48 <= c <= 57 or c == 95 for c in nm) or off + ln > CH_HEADER:
+                raise NotThisFormat("TOC entry")
+            names.append((nm.decode(), off, ln))
+            pos += 32
+        else:
+            raise NotThisFormat("TOC end")
+        if not names or names[0][0] != "CHSETTINGS" or names[0][2] < 12:
+            raise NotThisFormat("CHSETTINGS")
+        key, valid, version = struct.unpack_from("<IBB", head, names[0][1])
+        if key != CH_KEY:
+            raise NotThisFormat("CHSETTINGS key")
+        gp_size, load = struct.unpack_from("<II", head, CH_HEADER)
+        if gp_size < 8 or gp_size > 1 << 26:
+            raise NotThisFormat("GP header size")
+        return {"toc": [n for n, _o, _l in names], "valid": valid, "version": version, "gp_size": gp_size, "load": load}
+
+    def probe(self, f, offset, size):
+        try:
+            hd = self._head(f, offset, size)
+        except NotThisFormat:
+            return None
+        return self.match(offset, min(CH_HEADER + hd["gp_size"], size - offset), load_address=f"{hd['load']:#x}")
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            avail = f.seek(0, 2) - offset
+            hd = self._head(f, offset, avail)
+            total = CH_HEADER + hd["gp_size"]
+            ctx.meta.update({"ti_omap_load_address": f"{hd['load']:#x}", "ti_omap_toc": ",".join(hd["toc"]),
+                             "ti_omap_settings_version": hd["version"], "ti_omap_settings_valid": hd["valid"]})
+            ctx.add_file("ch_header.bin", read_at(f, offset, CH_HEADER + 8))
+            have = min(total, avail) - (CH_HEADER + 8)
+            if have > 0:
+                f.seek(offset + CH_HEADER + 8)
+                ctx.add_file("payload.bin", f, length=have, meta={"load_address": f"{hd['load']:#x}"})
+            if total > avail:
+                ctx.warn(f"ti-omap-ch: the GP header says {hd['gp_size']} bytes, the file has {avail - CH_HEADER} (truncated)")
+            ctx.consumed = min(total, avail)
+
+
+HANDLERS = [TiK3, TiAis, TiOmapCh]
