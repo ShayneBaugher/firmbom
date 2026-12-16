@@ -403,6 +403,7 @@ class AndroidPayload(Handler):
                     entry["cow_merge_operations"] = part["merge_ops"]
                 done.append(entry)
             info: dict[str, Any] = {
+                "version": 2, "skipped": [c["name"] for c in closed],  # (the keys the older reader wrote)
                 "block_size": bs, "minor_version": man["minor_version"], "incremental": man["minor_version"] != 0,
                 "partitions": done, "closed": closed, "payload_data_offset": base - offset,
             }
