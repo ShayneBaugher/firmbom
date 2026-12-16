@@ -156,3 +156,24 @@ def test_pak_hostile_input_is_not_claimed(tmp_path: Path):
                        ("zeros", b"\x05\x00\x00\x00" + bytes(100)), ("huge", struct.pack("<IBxxxHH", 5, 1, 60000, 0) + bytes(64))):
         _r, nodes = _pak_nodes(tmp_path / name if (tmp_path / name).mkdir() is None else tmp_path, data)
         assert not any(n.fmt == "chromium-pak" for n in _r.tree.nodes), name
+
+
+def test_te_with_the_data_a_header_later_is_rebuilt(tmp_path: Path):
+    # an x64 PEI module (x64, MSVC style: .text/.data/.xdata) cut from a public UEFI firmware capsule: its section data
+    # sits at ptr - StrippedSize + 40 (the PI specification), where the aarch64 module of round 4 has ptr - StrippedSize
+    import pefile
+
+    raw = (FIX / "pei-x64.te").read_bytes()
+    p = tmp_path / "m.te"
+    p.write_bytes(raw)
+    r = scan(p, tmp_path / "w", isolate=False)
+    pe_node = next(n for n in r.tree.nodes if n.path.endswith("image.efi"))
+    assert pe_node.fmt == "pe"
+    pe_bytes = (r.tree.blob_path(pe_node)).read_bytes()
+    pe = pefile.PE(data=pe_bytes)
+    stripped = struct.unpack_from("<H", raw, 6)[0]
+    assert pe.FILE_HEADER.Machine == 0x8664 and len(pe.sections) == 4
+    for s in pe.sections:
+        if s.SizeOfRawData:
+            src = s.PointerToRawData - stripped + 40
+            assert raw[src:src + s.SizeOfRawData] == pe_bytes[s.PointerToRawData:s.PointerToRawData + s.SizeOfRawData]
