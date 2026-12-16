@@ -191,3 +191,27 @@ def test_uniform_data_costs_no_transform_passes(tmp_path, monkeypatch):
     for fill in (b"\x00", b"\xff"):
         scan(tmp_path / fill.hex(), fill * (2 << 20), "blank.bin")
     assert not calls
+
+def test_a_handler_result_with_no_members_is_never_silent(tmp_path, monkeypatch):
+    """A container handler that lists nothing and says nothing (a cut archive read as empty) gets a warning."""
+    from firmbom.extract.handlers import archives
+    monkeypatch.setattr(archives.Cpio, "extract", lambda self, src, offset, length, ctx, m: None)
+    monkeypatch.setattr(archives.Cpio, "is_filesystem", False)  # (a file system is reported as unread instead)
+    hdr = b"070701" + b"".join(b"%08X" % v for v in (1, 0o100644, 0, 0, 1, 0, 5, 0, 0, 0, 0, 10, 0))
+    blob = hdr + b"hello.txt\x00" + b"hello\x00\x00\x00"
+    tree, _ = scan(tmp_path, blob + bytes(1024), "x.cpio")
+    root = tree.nodes[0]
+    assert root.fmt == "cpio"
+    assert any("no members" in w for w in root.meta.get("warnings", [])), root.meta
+
+
+@pytest.mark.parametrize("name", ["gnu-sparse.tar", "pax-sparse.tar"])
+def test_huge_sparse_tar_member_is_cut_by_the_ratio_budget(tmp_path, name):
+    """A 200 GiB GNU/PAX sparse member in a 10-20 KB tar (made with GNU tar 1.35 --sparse): the budget, not the disk,
+    ends it, and the cut is recorded."""
+    data = (Path(__file__).parent / "fixtures" / "hard" / name).read_bytes()
+    t0 = time.time()
+    tree, _ = scan(tmp_path, data, name, Limits(ratio_floor_bytes=8 << 20))
+    assert time.time() - t0 < 120
+    assert total_file_bytes(tree) <= 128 << 20
+    assert tree.stats.limits_hit or any(n.meta.get("warnings") for n in tree.nodes)

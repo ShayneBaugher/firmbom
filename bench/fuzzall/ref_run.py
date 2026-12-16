@@ -21,7 +21,7 @@ TIMEOUT = 180
 CMD = {
     "7z": lambda s, o: ["7z", "x", "-y", "-bd", "-aou", f"-o{o}", s],
     "unblob": lambda s, o: ["unblob", "-e", o, "-f", s],
-    "binwalk": lambda s, o: ["binwalk", "-e", "-q", "-C", o, s],
+    "binwalk": lambda s, o: ["binwalk", "-e", "-q", "--run-as=root", "-C", o, s],
 }
 
 

@@ -92,6 +92,8 @@ class StructFuzzer(F.Fuzzer):
         if s is None or self.baseline is None or not label.startswith("trunc@"):
             return
         files, nbytes, warns, others = s
+        if files == 0 and self.h.is_filesystem:
+            return  # the engine reports an empty file system as an unread image
         bfiles, bbytes = self.baseline
         if (files < bfiles or nbytes < bbytes) and not warns and not others:
             f = {"kind": "partial", "exc": "silent", "frame": self.h.name,

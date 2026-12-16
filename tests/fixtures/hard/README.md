@@ -7,3 +7,5 @@ Fixtures of the harden lane.
   `random.Random(7)`). Built in WSL with libewf `ewfacquire 20140814`:
   `ewfacquire -u -t t -c none -f encase6 -S 1048576 -C c -D d -E e -N n -m fixed -M logical -d sha1 -b 64 src.raw`.
 - `ewf-set.raw.sha256`: sha256 of the source (`src.raw`).
+
+- `gnu-sparse.tar`, `pax-sparse.tar`: GNU tar 1.35 (Ubuntu 24.04) `tar --sparse --format=gnu|pax -cf` of a 200 GiB sparse file (`truncate -s 200G`, 9 bytes written at offset 0 and 9 near the end). 10 and 20 KB; they read as 200 GiB of zeros, so the ratio budget must end them.

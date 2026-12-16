@@ -1081,6 +1081,9 @@ class Extractor:
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
+            if not entries and not warnings:
+                # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
+                warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):
                 self._done_blobs[cache_key] = (entries, meta, warnings, consumed)
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
