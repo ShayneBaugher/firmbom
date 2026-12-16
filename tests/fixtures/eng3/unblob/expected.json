@@ -20,6 +20,10 @@
  "bvxn.lzfse": {
   "bvxn.bin": "5ef6da0e159ba049c57e9e6da35aeaf2963a594317182666fc1e4b22a5706028"
  },
+ "colors_garbage.zip": {
+  "blue.txt": "a0bee6616b5e5eae6799cb4525a884a82e7161614f11122bbdf4383b2ac05998",
+  "red.txt": "6ace33171ce0acb6891e3cc311d75a97aa429d77c05cba600d49ed9652ed49de"
+ },
  "cromfs_big.cromfs": {
   "caf\u00e9.txt": "efd77be5b46a9a3b8c5683711f885849a01354d93e6c8e088aba186312cb7671",
   "empty-dir/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
