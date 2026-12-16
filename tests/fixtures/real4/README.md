@@ -12,3 +12,8 @@
   Ubuntu 24.04 `ovmf` 2024.02-2ubuntu0.10 package (`/usr/share/OVMF/OVMF_VARS_4M.ms.fd`, EDK2 BSD-2-Clause-Patent).
   Independent view: `virt-fw-vars -i OVMF_VARS_4M.ms.fd --output-json` (python package `virt-firmware`) lists 30 variables
   (db 7636 bytes, dbx 76, KEK 3936, PK 870, certdb, boot entries ...); the handler emits the same 30 by name and size.
+- `ext4-xattr-symlink.img.gz` (gzip of a 4 MiB image): built stand-in for the Tizen `hal.img` finding (the real image is
+  108 MB). `mkfs.ext4 -b 1024 -I 128 -O ^has_journal -d root x.img` (e2fsprogs 1.47.0) over a tree with `lib/libreal.so.1`,
+  the symlinks `lib/libreal.so -> libreal.so.1` and `lib/other.so` (54-byte target), and a `trusted.smack` extended
+  attribute on the first two (`os.setxattr(..., follow_symlinks=False)`); 128-byte inodes force the attribute into an
+  external block, so the fast symlink's `i_blocks` is 2 (`debugfs stat`: "File ACL: 49", "Fast link dest").

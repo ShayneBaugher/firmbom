@@ -104,3 +104,13 @@ def test_varstore_damaged_is_not_claimed(tmp_path: Path):
         r = scan(p, tmp_path / "w", isolate=False)
         assert not any(".certs/" in n.path for n in r.tree.nodes)
 
+
+
+def test_ext4_fast_symlink_with_an_xattr_block(tmp_path: Path):
+    p = tmp_path / "x.img"
+    p.write_bytes(gzip.decompress((FIX / "ext4-xattr-symlink.img.gz").read_bytes()))
+    r = scan(p, tmp_path / "w", isolate=False)
+    nodes = {n.path.split("/", 1)[1]: n for n in r.tree.nodes if "/" in n.path}
+    assert nodes["lib/libreal.so"].link_target == "libreal.so.1"
+    assert nodes["lib/other.so"].link_target == "/usr/lib/very/long/target/that/is/under/sixty/chars.so"
+    assert not (r.tree.nodes[0].meta or {}).get("warnings")

@@ -780,7 +780,9 @@ class _ExtWalker:
             size = self._size(raw)
             if lib:
                 target = self.vol.inodes[ino].readlink()
-            elif self._u32(raw, 28) == 0 and size <= 60:  # fast symlink: target stored in i_block
+            elif size <= 60 and self._u32(raw, 28) == (self.bs // 512 if self._u32(raw, 104) else 0):
+                # fast symlink: target stored in i_block. i_blocks is 0, or one block when an extended-attribute block
+                # (i_file_acl) is attached: the kernel's ext4_inode_is_fast_symlink subtracts it
                 target = raw[40: 40 + size]
             else:
                 if size > PATH_MAX:
