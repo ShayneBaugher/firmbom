@@ -134,6 +134,15 @@ def arthin():
         os.remove(out)
     run(f"ar rcsT {out} a.txt b.bin c.bin", cwd=d)
 
+@group
+def rar():
+    d = tree_files()
+    open(os.path.join(d, "empty"), "wb").close()
+    out = os.path.join(OUT, "solid_empty.rar")
+    if os.path.exists(out):
+        os.remove(out)
+    run(f"rar a -ma5 -s -m3 -inul {out} a.txt empty b.bin c.bin", cwd=d)  # solid, with an empty file between the others
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

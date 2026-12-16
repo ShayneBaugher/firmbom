@@ -39,3 +39,12 @@ def test_thin_ar_damaged_header_is_not_thin(tmp_path):
     d = bytearray((FIX / "thin.a").read_bytes())
     d[8 + 58] = 0x20  # the header terminator
     assert scan_bytes(tmp_path, "bad.a", bytes(d)).nodes[0].fmt != "ar-thin"
+
+
+def test_rar5_solid_archive_with_an_empty_member(tmp_path):
+    from test_cod_support import root_warnings
+
+    tree = scan_bytes(tmp_path, "s.rar", (FIX / "solid_empty.rar").read_bytes())
+    assert {sha(payload(p)) for p in "tbc"} <= shas(tree)
+    assert not root_warnings(tree)
+    assert any(n.path.endswith("/empty") and n.size == 0 for n in tree.nodes)

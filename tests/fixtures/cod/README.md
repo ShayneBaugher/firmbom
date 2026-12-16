@@ -46,3 +46,7 @@ files rebuild identically.
 ## ar thin
 
 `thin.a`: `ar rcsT thin.a a.txt b.bin c.bin` (GNU binutils 2.42) over the three archive-fixture files.
+
+## rar
+
+`solid_empty.rar`: `rar a -ma5 -s -m3` (RAR 7.x for Linux, trial) over a.txt, an empty file, b.bin, c.bin; a solid RAR5 archive with an empty member.
