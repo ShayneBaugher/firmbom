@@ -589,12 +589,16 @@ class Ar(Handler):
     name = "ar"
     magics = [(0, b"!<arch>\n")]
     is_filesystem = False
-    carvable = False
     priority = 50
 
     def probe(self, f, offset, size):
         hdr = read_at(f, offset, 68)
         if len(hdr) < 68 or hdr[66:68] != b"`\n":
+            return None
+        # the first member header (16 name, 12 date, 6 uid, 6 gid, 8 mode, 10 size): the numeric fields are decimal
+        # (or octal for the mode), blank-padded; this keeps a carve from taking any "!<arch>" string inside data
+        if not all(hdr[a:b].strip().isdigit() or not hdr[a:b].strip() for a, b in ((24, 36), (36, 42), (42, 48),
+                                                                                    (48, 56), (56, 66))):
             return None
         return self.match(offset, None)
 

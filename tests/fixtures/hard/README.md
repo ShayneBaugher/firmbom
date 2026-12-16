@@ -14,3 +14,7 @@ Fixtures of the harden lane.
 - `ufs2-min.img.xz`, `solaris-ufs1-min.img.xz`: 2 MiB UFS2 and Solaris UFS1 images, unchanged from the onekey-sec/unblob test inputs (MIT licence, filesystem/ufs/{ufs2,solaris_ufs1}/__input__/*_min.img), xz-compressed as above.
 - `yaffs2-2048.16.le.yaffs2.xz`, `yaffs2-16384.64.ecc.be.yaffs2.xz`, `yaffs2-8192.512.le.yaffs2.xz`: three of the 74 yaffs2 NAND dumps of the unblob test set (MIT licence, filesystem/yaffs/__input__/sample.*.yaffs2), unchanged, xz-compressed as above. All 74 now extract to the same file hashes as unblob.
 - `find-burn-short-section.bin`, `find-izpack-zip-version.bin`, `find-qnx-ifs-wide-mode.bin`: inputs bench.fuzzall found (fuzz seed 1 and 2, 100 to 400 bytes), kept as found.
+- `found/lzop-cut-block-header.bin`: 7.5 KB lzop stream cut inside a block header (bench.fuzzall round 4, seed 1); kept as found.
+- `found/lzop-filter1-adler.lzo`: real `lzop 1.04 -f --filter=1` (default Adler-32 sums) of 1500 records of `struct.pack('<I', 0x08048000 + i*16) + b'acme'`; the sums are over the unfiltered data.
+- `found/elfzip-cut-header.bin`, `found/elfzip-short-phentsize.bin`: ELF headers that crashed the elf-appended-zip probe (bench.fuzzall round 4, seed 1); kept as found.
+- `found/wince-huge-image-claim.bin`: 16 KB B000FF file whose header claims a 1 GiB image (bench.fuzzall round 4, seed 1); kept as found.

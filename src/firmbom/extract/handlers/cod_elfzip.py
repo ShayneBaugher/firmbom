@@ -21,6 +21,8 @@ def elf_extent(f) -> int | None:
     if len(h) < 52 or h[:4] != b"\x7fELF" or h[4] not in (1, 2) or h[5] not in (1, 2):
         return None
     e = "<" if h[5] == 1 else ">"
+    if len(h) < (52 if h[4] == 1 else 64):  # a cut header: the fields below would be read past the end
+        return None
     if h[4] == 1:
         shoff, phoff = struct.unpack_from(e + "II", h, 32)[0], struct.unpack_from(e + "I", h, 28)[0]
         phentsize, phnum, shentsize, shnum = struct.unpack_from(e + "HHHH", h, 42)
@@ -32,7 +34,7 @@ def elf_extent(f) -> int | None:
     end = 0
     if shoff and shnum:
         end = shoff + shentsize * shnum
-    if phoff and phnum and 0 < phentsize < 256 and phnum < 1024:
+    if phoff and phnum and struct.calcsize(ph_fmt) <= phentsize < 256 and phnum < 1024:
         raw = read_at(f, phoff, phentsize * phnum)
         for i in range(min(phnum, len(raw) // phentsize)):
             ph = struct.unpack_from(ph_fmt, raw, i * phentsize)

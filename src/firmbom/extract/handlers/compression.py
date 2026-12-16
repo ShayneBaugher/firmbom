@@ -523,7 +523,10 @@ class Lzop(Handler):
                 ulen = struct.unpack(">I", hd)[0]
                 if ulen == 0:
                     return pos + 4 - offset
-                clen = struct.unpack(">I", f.read(4))[0]
+                cb = f.read(4)
+                if len(cb) < 4:
+                    return None
+                clen = struct.unpack(">I", cb)[0]
                 if ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
                     return None
                 skip = (4 if flags & 0x1 else 0) + (4 if flags & 0x100 else 0)
@@ -601,7 +604,10 @@ class Lzop(Handler):
                         # total is kept here (a 1.8 MB input of many 64 MiB-declared blocks reached 1.3 GB without it).
                         ctx.budget.check("output", produced + ulen)
                         produced += ulen
-                        clen = struct.unpack(">I", f.read(4))[0]
+                        cb = f.read(4)
+                        if len(cb) < 4:
+                            raise ValueError("lzop block header cut short")
+                        clen = struct.unpack(">I", cb)[0]
                         # f.read(clen) allocates clen bytes up front: a declared length of 1.3 GB committed 1.3 GB from
                         # a 1.8 MB input. LZO's worst-case expansion bounds any valid compressed block by its output.
                         if clen > ulen + (ulen >> 4) + 67:
@@ -625,13 +631,17 @@ class Lzop(Handler):
                             raise ValueError(f"lzop block: {e}") from e
                         if len(out) != ulen:
                             raise ValueError("lzop block decoded to the wrong length")
+                        for fn, want in filter(None, sum_c + sum_d):
+                            if len(want) < 4:
+                                raise ValueError("lzop block checksum cut short")
                         for fn, want in filter(None, sum_c):
                             if fn(blk) & 0xFFFFFFFF != struct.unpack(">I", want)[0]:
                                 raise ValueError("lzop block checksum mismatch (compressed data)")
+                        out = _lzop_unfilter(out, filt) if filt else out  # lzop sums the data after unfiltering
                         for fn, want in filter(None, sum_d):
                             if fn(out) & 0xFFFFFFFF != struct.unpack(">I", want)[0]:
                                 raise ValueError("lzop block checksum mismatch (uncompressed data)")
-                        yield _lzop_unfilter(out, filt) if filt else out
+                        yield out
                     ctx.consumed = f.tell() - offset
                     if (length is not None and ctx.consumed >= length) or f.read(9) != magic:
                         return  # a further file in the stream (a tar split into parts, joined) starts with the magic
