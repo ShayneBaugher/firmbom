@@ -54,6 +54,16 @@ are kept; new information sits next to the old keys in the format information.
   the address blocks, text, random, mixed, zero, odd-sized and tiny files: every extracted file equals the SHA-256 of
   the source tree. `fsck.f2fs` is clean on the images.
 
+## Fuzzing
+
+`python -m bench fuzz`: `chromeos-kernel` 120 s, no finding; `android-zip` 120 s, one "hang" that is the harness's own
+`mkdir` of its work directory on a saturated disk (the input scans in 2.4 s alone); `bootconfig-initrd` 30 s, 14.6k
+executions, no finding. The harness spends 8+ minutes indexing corpus G for seeds on this loaded machine, so
+`vendor-boot-details`, `mender-artifact` and the f2fs change were not run through it; instead a seeded mutation script
+(not committed: bit flips, truncation, extreme 4-byte values, header and footer byte changes) scanned 100 mutants of each
+of the bootconfig initrd, vendor_boot, Mender, ChromeOS x86 and signed APK fixtures: no exception, no input over 10 s
+(the one slow input scans in 3 s alone). The hostile cases of the f2fs clusters are unit tests.
+
 ## Not verified on a real sample
 
 * f2fs **Zstandard** and **LZO-RLE** clusters (the `sload.f2fs` of that release does not write them; the Zstandard
