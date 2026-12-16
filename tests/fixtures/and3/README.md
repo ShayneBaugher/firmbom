@@ -21,3 +21,14 @@ scripts are not kept in the repository, the commands are:
   --vendor_ramdisk_fragment <initrd.gz> --ramdisk_type DLKM --ramdisk_name dlkm --vendor_ramdisk_fragment <initrd.gz>
   --vendor_bootconfig acme_vendor_bootconfig.conf`; `unpack_bootimg.py` shows the table (platform 122 bytes, dlkm 122
   bytes) that the test compares with.
+* `acme_cros_kernel_x86.bin`: `futility vbutil_kernel --pack ... --keyblock kernel.keyblock --signprivate
+  kernel_data_key.vbprivk --version 7 --vmlinuz acme_mini_bzimage.bin --bootloader <15-byte stub> --config <one-line
+  command line> --arch x86` (vboot_reference built from the `main` archive of
+  https://chromium.googlesource.com/chromiumos/platform/vboot_reference/, `make USE_FLASHROM=0 futil`; the keys are the
+  repository's public `tests/devkeys`). `futility vbutil_kernel --verify` reports the values the test checks (data key
+  sha1 d6170aa4..., kernel version 7, body size 0x6000). `acme_mini_bzimage.bin` is a hand-built x86 boot image: a
+  5-sector setup header (`HdrS`, setup_sects 4, syssize 512 paragraphs) and 8192 seeded pseudo-random bytes.
+* `acme_cros_kernel_arm.bin`: the same tool with `--version 2 --vmlinuz <40960-byte stand-in starting with the device
+  tree magic> --arch arm` (no vmlinuz header). A 14.9 MB real bzImage from the Ubuntu `linux-image-6.8.0-31-generic`
+  package was packed the same way during development; the rebuilt vmlinuz equalled the package's image byte for byte
+  (up to the signature the package appends).
