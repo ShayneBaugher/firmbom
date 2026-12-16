@@ -7,3 +7,5 @@
 
 The Firehose `rawprogram0.xml` of `tests/test_eng4_sparseset.py` is written in the test (invented labels and sizes); the parts above
 stand in for `system_1.img` ... `system_3.img`.
+
+| `ostree_deltas.zip` | `ostree init --mode=archive`, `ostree commit` twice (a 20 KB random binary, a 300 KB text file, two small files; the second commit changes all but one), then `ostree static-delta generate --repo=repo --from=<first> <second>` and `ostree static-delta generate --repo=repo --empty <second>` (ostree 2024.5, Debian, WSL). Kept: `repo/deltas/**` (both deltas: superblock and part `0`) and the two `.commit` objects, zipped with fixed timestamps; the dirtree, dirmeta and file objects are not needed to name a delta |

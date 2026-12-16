@@ -47,3 +47,9 @@ def test_a_broken_set_does_not_stop_the_scan(tmp_path):
     assert not [n for n in tree.nodes if n.path.endswith("disk1.raw")]
     assert any("EWF set not joined" in w for w in tree.nodes[0].meta.get("warnings", []))
     assert any(n.path.endswith("readme.txt") for n in tree.nodes)
+
+
+def test_handler_declares_the_opt_in_attributes():
+    from firmbom.extract.base import Handler
+    assert (Handler.blind, Handler.zero_probe, Handler.appended, Handler.sibling_pattern) == (False, False, False, None)
+    assert Handler.blind_size == (64, 256 << 20) and Handler.blind_entropy == 0.0 and Handler.blind_suffixes == ()
