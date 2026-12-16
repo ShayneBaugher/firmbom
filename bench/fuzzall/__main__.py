@@ -22,6 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--mem-mib", type=int, default=1024)
     ap.add_argument("--fresh", action="store_true", help="forget earlier progress and findings")
     ap.add_argument("--skip", nargs="*", default=[])
+    ap.add_argument("--seed-dir", nargs="*", default=[], help="extra directories of sample files to cut seeds from")
     a = ap.parse_args(argv)
     from bench.fuzz import registry_names
 
@@ -29,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     names = registry_names() if a.handlers == ["all"] else a.handlers
     names = [n for n in names if n not in set(a.skip)]
     run_all(names, seconds=a.seconds, seed=a.seed, out_root=Path(a.out), hang_seconds=a.hang_seconds,
-            mem_mib=a.mem_mib, fresh=a.fresh)
+            mem_mib=a.mem_mib, fresh=a.fresh, seed_dirs=a.seed_dir)
     return 0
 
 

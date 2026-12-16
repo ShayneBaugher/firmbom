@@ -215,3 +215,19 @@ def test_huge_sparse_tar_member_is_cut_by_the_ratio_budget(tmp_path, name):
     assert time.time() - t0 < 120
     assert total_file_bytes(tree) <= 128 << 20
     assert tree.stats.limits_hit or any(n.meta.get("warnings") for n in tree.nodes)
+
+def test_header_less_stream_guess_is_capped_by_a_small_ratio(tmp_path, monkeypatch):
+    """A 6 MB file of 0x55 bytes behind a 14-byte start "decodes" as raw deflate into gigabytes of garbage (two minutes); the speculative
+    decode is capped at max(64 MiB, 50 x its input)."""
+    from firmbom.extract.salvage import steps, streams
+    caps = []
+
+    def fake(path, offset, dst, cap, deadline):
+        caps.append(cap)
+        return None
+
+    monkeypatch.setattr(streams, "decode_deflate", fake)
+    blob = bytes.fromhex("ecc101010000008090feafee080a") + bytes(8190) + bytes([0x55]) * (3 << 20)
+    scan(tmp_path, blob, "fill.bin")
+    assert caps, "the guess was never tried: the test no longer exercises the cap"
+    assert max(caps) <= max(steps.SPECULATIVE_FLOOR, steps.SPECULATIVE_RATIO * len(blob))

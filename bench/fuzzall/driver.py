@@ -19,6 +19,7 @@ from __future__ import annotations
 import itertools
 import json
 import multiprocessing as mp
+import os
 import random
 import shutil
 import time
@@ -142,14 +143,40 @@ def _child_main(cfg: dict[str, Any], hb: Any) -> None:
         fz.close()
 
 
+def extra_seeds(h: Any, scratch: Path, dirs: list[str], limit: int = F.SEEDS_PER_HANDLER) -> list[bytes]:
+    """Seeds cut from the files under ``dirs`` (public sample sets) that the handler accepts at offset 0."""
+    check = scratch / ".seedcheck2.bin"
+    found: dict[bytes, int] = {}
+    for d in dirs:
+        for dp, dn, fn in os.walk(d):
+            dn[:] = sorted(x for x in dn if x not in ("__output__", ".git"))
+            for name in sorted(fn):
+                p = Path(dp) / name
+                try:
+                    if p.is_symlink() or not 0 < p.stat().st_size <= F.SCAN_MAX:
+                        continue
+                    data = p.read_bytes()
+                except OSError:
+                    continue
+                for start in F._starts(h, data)[:4]:
+                    region = data[start:start + F.SEED_MAX]
+                    if region and region not in found and F._probes_at_zero(h, region, check):
+                        found[region] = len(region)
+    return sorted(found, key=lambda r: (len(r), r))[:limit]
+
+
 def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_seconds: float, mem_bytes: int,
-             fresh: bool = False) -> dict[str, Any]:
+             fresh: bool = False, seed_dirs: list[str] | None = None) -> dict[str, Any]:
     h = F.resolve_handler(spec)
     out = Path(out_root) / h.name
     if fresh:
         shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     seeds = F.select_seeds(h, out)
+    if seed_dirs and len(seeds) < F.SEEDS_PER_HANDLER:
+        for s in extra_seeds(h, out, seed_dirs, F.SEEDS_PER_HANDLER - len(seeds)):
+            if s not in seeds:
+                seeds.append(s)
     seeds_dir = out / "seeds"
     shutil.rmtree(seeds_dir, ignore_errors=True)
     seeds_dir.mkdir(parents=True)
@@ -196,14 +223,14 @@ def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_secon
 
 
 def run_all(names: list[str], *, seconds: float, seed: int, out_root: Path, hang_seconds: float, mem_mib: int,
-            fresh: bool) -> list[dict[str, Any]]:
+            fresh: bool, seed_dirs: list[str] | None = None) -> list[dict[str, Any]]:
     out_root.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
     totals: Counter = Counter()
     for name in names:
         try:
             s = campaign(name, seconds=seconds, seed=seed, out_root=out_root, hang_seconds=hang_seconds,
-                         mem_bytes=mem_mib << 20, fresh=fresh)
+                         mem_bytes=mem_mib << 20, fresh=fresh, seed_dirs=seed_dirs)
         except Exception as e:  # noqa: BLE001 - one handler's setup problem must not stop the cycle
             s = {"handler": name, "error": f"{type(e).__name__}: {e}"}
         results.append(s)
