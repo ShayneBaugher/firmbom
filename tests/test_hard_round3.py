@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from test_cod_support import root_warnings, scan_bytes
 
 FOUND = Path(__file__).parent / "fixtures" / "hard" / "found"
@@ -56,3 +58,14 @@ def test_ar_behind_a_pad_is_carved_and_a_lookalike_is_not(tmp_path):
     junk = bytes(16) + b"!<arch>\n" + b"not a member header, just words " * 4 + b"`\n"
     tree = scan_bytes(tmp_path, "junk.bin", junk)
     assert not any(n.fmt == "ar" for n in tree.nodes)
+
+@pytest.mark.parametrize("name", ["elfzip-cut-header.bin", "elfzip-short-phentsize.bin"])
+def test_elf_appended_zip_probe_ignores_cut_headers_and_short_program_header_entries(name):
+    """bench.fuzzall (round 4, seed 1): an ELF header cut before its program-header fields, and a program header
+    entry size smaller than the entry layout, raised struct.error in the probe."""
+    import io
+
+    from firmbom.extract.handlers.cod_elfzip import ElfAppendedZip
+
+    data = (FOUND / name).read_bytes()
+    assert ElfAppendedZip().probe(io.BytesIO(data), 0, len(data)) is None
