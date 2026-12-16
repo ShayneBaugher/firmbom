@@ -54,3 +54,12 @@ files rebuild identically.
 ## lrzip
 
 `p_lzo.lrz` (`lrzip -l`, lrzip 0.651) and `p_zpaq.lrz` (`lrzip -z`).
+
+## lib/ (third-party samples)
+
+Small archives copied unchanged from the libarchive test suite (https://github.com/libarchive/libarchive, `libarchive/test/*.uu`,
+BSD-2-Clause, uudecoded) and named `7zip_<case>.7z` here (original `test_read_format_7zip_<case>.7z`). They cover 7z coder
+chains the 7-Zip command line used here cannot write: Deflate/bzip2/PPMd followed by a delta, branch or ARM64 filter,
+the 7-Zip-zstd fork's Zstandard coder, and two LZMA2 coders in series. The expected SHA-256 values in
+`tests/test_cod_sevenzip.py` come from `7z x` (7-Zip 23.01) and, for the Zstandard coder 7-Zip 23.01 does not know,
+from `bsdtar -x` (libarchive 3.7.2).

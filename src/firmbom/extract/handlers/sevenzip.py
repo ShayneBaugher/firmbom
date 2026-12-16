@@ -53,6 +53,7 @@ DEFLATE, BZIP2 = bytes.fromhex("040108"), bytes.fromhex("040202")
 AES = bytes.fromhex("06f10701")
 PPMD = bytes.fromhex("030401")
 DEFLATE64 = bytes.fromhex("040109")
+ZSTD7 = bytes.fromhex("04f71101")  # the 7-Zip-zstd fork's Zstandard coder: one or more plain zstd frames
 ARM64_7Z, SWAP2, SWAP4 = b"\x0a", bytes.fromhex("020302"), bytes.fromhex("020304")  # filters liblzma lacks: cod_filters
 BCJ2 = bytes.fromhex("0303011b")
 
@@ -373,6 +374,79 @@ def _ppmd_decoder(folder: _Folder, order: list[int], tick):
     return feed, flush
 
 
+def _zstd_decoder(folder: _Folder):
+    """Zstandard coder of the 7-Zip-zstd fork (plain frames): gathered, then decoded within the folder size."""
+    packed = bytearray()
+    size = folder.unpack_sizes[0]
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        packed.extend(b)
+        return iter(())
+
+    def flush(written: int) -> bytes:
+        import io
+
+        import zstandard
+        try:
+            with zstandard.ZstdDecompressor().stream_reader(io.BytesIO(bytes(packed)), read_across_frames=True) as r:
+                out = r.read(size + 1)
+        except zstandard.ZstdError as e:
+            raise _Bad(f"zstd: {e}") from e
+        return out[written:size]
+
+    return feed, flush
+
+
+def _post_filter(c: _Coder, raw: bytes) -> bytes:
+    """One filter coder (branch, delta, ARM64, Swap2/4) run over a whole decoded stream."""
+    if c.cid == ARM64_7Z:
+        if c.props:
+            raise _Bad("ARM64 filter with a start offset")
+        return cod_filters.Arm64().run(raw, True)
+    if c.cid in (SWAP2, SWAP4):
+        return cod_filters.Swap(2 if c.cid == SWAP2 else 4).run(raw, True)
+    if c.cid in _BRANCH:
+        filt = {"id": _BRANCH[c.cid]}
+    elif c.cid == DELTA:
+        filt = {"id": lzma.FILTER_DELTA, "dist": (c.props[0] + 1) if c.props else 1}
+    else:
+        raise _Bad("unsupported coder " + c.cid.hex())
+    # liblzma runs a filter only inside a chain that ends in LZMA2: the stream goes through as stored chunks
+    d = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[filt, {"id": lzma.FILTER_LZMA2, "dict_size": 1 << 20}])
+    parts = []
+    for i in range(0, len(raw), 1 << 16):
+        piece = raw[i:i + (1 << 16)]
+        parts.append(d.decompress(bytes([1 if i == 0 else 2]) + (len(piece) - 1).to_bytes(2, "big") + piece))
+    parts.append(d.decompress(b"\x00"))
+    res = b"".join(parts)
+    return res + raw[len(res):]  # the last few bytes a branch filter holds back pass through unchanged
+
+
+def _staged_decoder(folder: _Folder, order: list[int], tick):
+    """A chain that liblzma cannot run as one filter chain (the first coder is not LZMA, or two LZMA coders follow each
+    other): each coder is decoded as a folder of its own over the whole output of the one before; filters run over it."""
+    dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [folder.unpack_sizes[order[0]]]), tick)
+    parts: list[bytes] = []
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        parts.extend(dec(b))
+        return iter(())
+
+    def finish(written: int) -> bytes:
+        raw = b"".join(parts)
+        raw += flush(len(raw))
+        for i in order[1:]:
+            c = folder.coders[i]
+            if c.cid in _BRANCH or c.cid in (DELTA, ARM64_7Z, SWAP2, SWAP4):
+                raw = _post_filter(c, raw)
+                continue
+            d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
+            out = b"".join(d2(raw))
+            raw = out + f2(len(out))
+        return raw[written:]
+
+    return feed, finish
+
 def _deflate64_decoder(folder: _Folder):
     """Deflate64 (no streaming decoder): the packed stream is gathered, then decoded at the end within the folder size."""
     packed = bytearray()
@@ -438,9 +512,14 @@ def _decoder(folder: _Folder, tick=None):
             return _stepped(bz2.BZ2Decompressor()), (lambda written: b"")
         if cid == DEFLATE64:
             return _deflate64_decoder(folder)
+        if cid == ZSTD7:
+            return _zstd_decoder(folder)
     order = _chain_order(folder)
     if order is not None and len(order) > 1 and coders[order[-1]].cid in (ARM64_7Z, SWAP2, SWAP4):
         return _own_filter_decoder(folder, order, tick)
+    if order is not None and len(order) > 1 and (coders[order[0]].cid not in (LZMA1, LZMA2)
+                                                 or sum(c.cid in (LZMA1, LZMA2) for c in coders) > 1):
+        return _staged_decoder(folder, order, tick)
     if order is not None and coders[order[0]].cid == PPMD:
         return _ppmd_decoder(folder, order, tick)
     if any(c.cid == AES for c in coders):
