@@ -47,3 +47,10 @@ The symlinks inside the package were resolved with `cp -rL` in WSL; the bytes ar
 the hash table inside each image: every program segment digest equals SHA-256/384 computed over the segment bytes by
 Python's `hashlib`, which only holds if the header layout is read correctly. The same check passes on all 65 ELF images
 of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
+
+## mediatek/
+
+| fixture | origin |
+|---|---|
+| `preloader_emmc_mt7986.bin`, `preloader_spinand_mt7986.bin` | preloaders published with OpenWrt 24.10.0 (`https://downloads.openwrt.org/releases/24.10.0/targets/mediatek/filogic/`: `openwrt-24.10.0-mediatek-filogic-bananapi_bpi-r3-emmc-preloader.bin`, `...-bpi-r3-snand-preloader.bin`; GPL-2.0 U-Boot / MediaTek BL2 sources). The SHA-256 stored at the end of each GFH image equals the one recomputed by Python |
+| `nor.bin`, `sdmmc_arm64.bin`, `snand_2k64.bin` | U-Boot `mkimage` 2025.10: `-T mtk_image -a 0x201000 -n "media=nor"`, `"media=sdmmc;arm64=1"`, `"media=snand;nandinfo=2k+64"`; input = 3,000 bytes of `random.Random(7).randrange(256)` (SHA-256 `1adcd999...`). `mkimage -l` reports the same media, load address, architecture, page and spare size |
