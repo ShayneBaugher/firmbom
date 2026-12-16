@@ -24,6 +24,8 @@ import bz2
 import struct
 
 from ..base import ExtractContext, Handler, Match, read_at
+from ..codecs import CodecError
+from ..codecs import bsdiff as bsdiff_codec
 
 MAX_CTRL = 64 << 20
 MAX_WINDOWS = 1_000_000
@@ -43,6 +45,31 @@ def _close(ctx: ExtractContext, name: str, kind: str, reason: str, **meta) -> No
 
 
 # ------------------------------------------------------------------------------------------------- bsdiff
+MAX_PATCH = 256 << 20  # a patch read into memory for decoding
+
+
+def _bsdiff_open(ctx: ExtractContext, src, offset: int, length: int | None, parse) -> bool:
+    """Decode the patch and check that its blocks add up. A patch that reads no byte of a base is the new file
+    (the extra block): stored whole and True is returned. Otherwise the extra block (the bytes the base lacks) is
+    stored as ``extra.bin`` and False is returned: the new file needs its base."""
+    with open(src, "rb") as f:
+        raw = read_at(f, offset, min(length if length is not None else MAX_PATCH, MAX_PATCH))
+    try:
+        p = parse(raw, ctx.budget.file_room()[0])
+    except (CodecError, ValueError) as e:
+        ctx.warn(f"bsdiff patch does not decode: {e}")
+        return False
+    ctx.meta.update(bsdiff_triples=len(p.triples), bsdiff_diff_bytes=len(p.diff), bsdiff_extra_bytes=len(p.extra))
+    if p.base_free:
+        ctx.add_file("new-file", p.extra)
+        ctx.warn(f"bsdiff patch reads no byte of a base: the {p.new_size}-byte new file is its extra block")
+        return True
+    if p.extra:
+        ctx.add_file("extra.bin", p.extra)
+        ctx.warn(f"bsdiff extra block ({len(p.extra)} of {p.new_size} new bytes, the bytes the base lacks) stored as extra.bin")
+    return False
+
+
 class Bsdiff40(Handler):
     name = "bsdiff40"
     fmt = "bsdiff"
@@ -82,6 +109,8 @@ class Bsdiff40(Handler):
 
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         i = m.info
+        if _bsdiff_open(ctx, src, offset, length, bsdiff_codec.parse40):
+            return
         _close(ctx, "bsdiff-patch", "bsdiff",
                f"bsdiff 4.0 patch producing {i['new_size']} bytes from a base of at least {i['base_min_size']} bytes "
                "(base not in the input: not applied)", new_size=i["new_size"], base_min_size=i["base_min_size"])
@@ -104,9 +133,10 @@ class Bsdiff43(Handler):
         return self.match(offset, None, new_size=new)
 
     def extract(self, src, offset, length, ctx, m):
+        if _bsdiff_open(ctx, src, offset, length, bsdiff_codec.parse43):
+            return
         _close(ctx, "bsdiff-patch", "bsdiff", f"bsdiff ENDSLEY/BSDIFF43 patch producing {m.info['new_size']} bytes; "
-               "needs its base file (not in the input: not applied; not verified on a real sample)",
-               new_size=m.info["new_size"])
+               "needs its base file (not in the input: not applied)", new_size=m.info["new_size"])
 
 
 # ------------------------------------------------------------------------------------------------- VCDIFF
