@@ -188,3 +188,12 @@ def test_rawprogram_entity_bomb_and_deep_nesting_are_bounded(tmp_path):
         d = _set_dir(tmp_path, leaf, {"rawprogram0.xml": xml.encode()})
         tree, secs = _scan_dir_target(d, "rawprogram0.xml")
         R4.check(tree, secs, f"rawprogram {leaf}", TIME)
+
+
+def test_qcom_flash_xml_cut_short_is_warned_not_silent(tmp_path):
+    """Found by the partial oracle: a flash XML cut mid-element listed the programs before the cut and said nothing."""
+    xml = (FIXT / "soc" / "qcom" / "rawprogram0_demo.xml").read_bytes()
+    whole, _ = R4.run(tmp_path, xml, "rawprogram0.xml", "whole")
+    assert not any("</data>" in w for w in whole.nodes[0].meta.get("warnings") or [])
+    cut, _ = R4.run(tmp_path, xml[:xml.index(b"<program", 500) + 20], "rawprogram0.xml", "cut")
+    assert any("</data>" in w for w in cut.nodes[0].meta.get("warnings") or [])

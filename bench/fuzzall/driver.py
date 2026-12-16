@@ -184,7 +184,7 @@ PARTIAL_OPT_OUT: dict[str, str] = {
     "ar": "the engine warns 'container yielded no members'; the oracle runs the handler alone",
     "nxp-imx-ivt": "a tail under 4 KiB is builder padding; recorded as nxp_unstored_tail",
     "esp-partition-table": "absent partitions are recorded on purpose (merged flash images)",
-    **dict.fromkeys(("qcom-flash-xml", "dbc", "ldf", "a2l", "arxml", "tekhex", "ti-txt", "dcm", "intel-hex",
+    **dict.fromkeys(("dbc", "ldf", "a2l", "arxml", "tekhex", "ti-txt", "dcm", "intel-hex",
                      "shell-installer"), "text format: a cut at a line boundary is a complete file"),
     **dict.fromkeys(("cbfs", "littlefs1", "spiffs", "uf2", "intel_ifd", "sfx-overlay", "tplink-safeloader",
                      "cisco-ios-payload", "installshield-setup", "rockchip-idblock", "esp8266-image", "yaffs1"),
