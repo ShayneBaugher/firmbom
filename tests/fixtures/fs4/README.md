@@ -27,3 +27,9 @@ DAT palloc groups) and on a 64 MiB image with 4 KiB blocks gave zero differences
 
 The same recipe on a 128 MiB image with 3000 small files and a 20 MiB file (multi-level dtree, several inode groups)
 gave zero differences; that image stays in `D:\firmbom-work\u4\dl\fs\img\`.
+
+## ext4 fscrypt (`tests/test_fs4_ext_crypt.py`)
+
+| file | how |
+|---|---|
+| `ext4_fscrypt.img.gz` | `mkfs.ext4 -F -O encrypt,^has_journal -b 1024` on a 16 MiB file, mounted by the kernel; a static helper (`D:\firmbom-work\u4\dl\fs\c\fscrypt_fill.c`: `FS_IOC_ADD_ENCRYPTION_KEY` with a fixed 64-byte test key, v2 policy AES-256-XTS / AES-256-CTS on `/secret`) creates `/secret/payroll.txt`, `/secret/keys.bin`, `/secret/nested/inner.txt`, a symlink and a plain `/plain.txt`. The file names and contents in `/secret` are ciphertext on the image |

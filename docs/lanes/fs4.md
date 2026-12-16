@@ -13,6 +13,7 @@ drivers inside a throwaway qemu VM (see `tests/fixtures/fs4/README.md`); big ima
 | WIM LZMS (ESD) | named, not read | see below |
 | UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | see below |
 | bcachefs, ZFS | named with facts | see below |
+| ext4 fscrypt (encrypted directories) | read as ciphertext (binary names, noise files) | **named-closed** (`fs_a.py`, `_ExtWalker.add`) |
 
 ## NILFS2 (`handlers/fs4_nilfs2.py`): opened
 
@@ -52,3 +53,13 @@ Not read: the journal (a volume not cleanly unmounted is read as it lies on disk
 attributes and ACLs, compressed extents (never written by Linux; read as stored with a warning), the dtree "directory
 table" index. Names are UTF-16 as stored: a volume written by a driver mounted with the default Latin-1 `iocharset`
 holds the UTF-8 bytes as separate characters and reads back that way.
+
+## ext4 fscrypt: named-closed (`handlers/fs_a.py`)
+
+An inode with `EXT4_ENCRYPT_FL` (0x800) holds ciphertext: its name (in the parent directory), its contents and, for a
+symlink, its target. The reader used to walk into such a directory and emit binary names and noise files. It now stops
+at the directory: the directory entry is kept, one `encrypted-directory-contents` entry (kind `other`) stands for what is
+below, a warning gives the number of entries, and `meta.ext.encrypted_entries` counts the encrypted roots. A stray flagged
+file or symlink outside an encrypted directory becomes an `encrypted` entry. Reason: the master key is not in the image.
+Verified on a kernel-written image (v2 policy AES-256-XTS/CTS, key added through `FS_IOC_ADD_ENCRYPTION_KEY`); F2FS
+already named its encrypted inodes (`f2fs.py`), unchanged.
