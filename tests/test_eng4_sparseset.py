@@ -208,3 +208,36 @@ def test_rawprogram_with_an_incompatible_part_keeps_the_parts(tmp_path):
     assert not joined(tree, "system.raw")
     assert any("not joined" in w for w in tree.nodes[0].meta["warnings"])
     assert joined(tree, "system_2.img")
+
+
+def test_damaged_parts_are_joined_or_refused_never_crash(tmp_path):
+    """Seeded bit flips, cuts and random header words in one part of a three-part set: the join either gives an image of the
+    header's size or no wrong-sized one, and raises nothing but JoinError."""
+    import random
+    rnd = random.Random(4)
+    d = tmp_path / "p"
+    d.mkdir()
+    paths = [d / f"x_sparsechunk.{i}" for i in range(3)]
+    joined_ok = refused = 0
+    for _ in range(150):
+        for path, data in zip(paths, PARTS):
+            path.write_bytes(data)
+        victim = rnd.randrange(3)
+        data = bytearray(PARTS[victim])
+        mode = rnd.randrange(3)
+        if mode == 0:
+            for _k in range(rnd.randrange(1, 6)):
+                data[rnd.randrange(min(len(data), 120))] ^= 1 << rnd.randrange(8)  # header and chunk headers
+        elif mode == 1:
+            data = data[:rnd.randrange(1, len(data))]
+        else:
+            struct.pack_into("<I", data, rnd.choice([12, 16, 20, 24]), rnd.choice([0, 1, 0xFFFFFFFF, rnd.getrandbits(32)]))
+        paths[victim].write_bytes(bytes(data))
+        try:
+            plan, parts, gen = ss.join_parts(paths)
+            size = sum(len(piece) for piece in gen)
+            assert size == plan.blocks * plan.blk <= plan.total_blocks * plan.blk
+            joined_ok += 1
+        except ss.JoinError:
+            refused += 1
+    assert joined_ok + refused == 150 and refused > 20
