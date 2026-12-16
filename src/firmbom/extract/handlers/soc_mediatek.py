@@ -161,12 +161,12 @@ class MediatekGfh(Handler):
 
 def device_layout(f, offset: int, avail: int) -> tuple[str, int, dict]:
     """(media, offset of the GFH image, facts) of a device header at ``offset``."""
-    head = read_at(f, offset, 0x40)
+    head = read_at(f, offset, 0x40).ljust(0x40, b"\0")  # a short file reads as zeros and fails the checks below
     facts: dict = {}
     for name, media in GEN_NAMES.items():
         if head.startswith(name):
             ver, size = struct.unpack_from("<II", head, 12)
-            brl = read_at(f, offset + GEN_HEADER, 32)
+            brl = read_at(f, offset + GEN_HEADER, 32).ljust(32, b"\0")
             if ver != 1 or size != GEN_HEADER or len(brl) < 32 or brl[:5] != b"BRLYT":
                 raise NotThisFormat("generic device header")
             _v, hsize, total, magic, typ = struct.unpack_from("<IIIII", brl, 8)
@@ -180,10 +180,10 @@ def device_layout(f, offset: int, avail: int) -> tuple[str, int, dict]:
         facts = {"mtk_page_size": page, "mtk_spare_size": struct.unpack_from("<I", head, 20)[0]}
         return "serial NAND (SPI-NAND controller)", page, facts
     if head.startswith(b"NANDCFG!"):
-        page = struct.unpack_from("<I", read_at(f, offset + 32, 4))[0] & 0xFFFF
+        page = struct.unpack_from("<I", read_at(f, offset + 32, 4).ljust(4, b"\0"))[0] & 0xFFFF
         return "serial NAND (SNFI/HSM)", page, {"mtk_page_size": page}
     if head.startswith(b"BOOTLOADER!\0") and read_at(f, offset + 12, 4) == b"V006" and read_at(f, offset + 16, 7) == b"NFIINFO":
-        page = struct.unpack_from("<H", read_at(f, offset + 26, 2))[0]
+        page = struct.unpack_from("<H", read_at(f, offset + 26, 2).ljust(2, b"\0"))[0]
         return "serial NAND (SNFI/AP)", 2 * page, {"mtk_page_size": page}
     raise NotThisFormat("MediaTek device header")
 

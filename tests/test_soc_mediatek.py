@@ -121,7 +121,8 @@ def test_probes_reject_look_alikes(tmp_path):
     img = tmp_path / "x.bin"
     for handler in (MediatekDevice(), MediatekGfh()):
         for data in (b"EMMC_BOOT\0\xff\xff" + bytes(2048), b"MMM\x01\x38\x00\x00\x00FILE_INFO" + bytes(200),
-                     b"SPINAND!" + bytes(4000), bytes(64), b""):
+                     b"SPINAND!" + bytes(4000), bytes(64), b"",
+                     b"SPINAND!\x01\x00\x00\x00\x10\x00\x00\x00\x00\x08\x00", b"SDMMC_BOOT\x00\xff"):  # the last two came from fuzzing
             img.write_bytes(data)
             with open(img, "rb") as f:
                 assert handler.probe(f, 0, len(data)) is None
