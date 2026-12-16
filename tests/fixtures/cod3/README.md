@@ -12,3 +12,18 @@ generators), the fixtures are the compressed forms.
     mkzftree -f -z 9 in out            # every file of in/ -> out/<name>   (stored here as <name>.zf)
     mkzftree -F in/text.txt single.zf  # single-file mode
     mkzftree -u out ref                # the reference decompression (`ref/` equals `in/`, checked by sha256)
+
+## zipold/ (zip methods 1 Shrink, 2-5 Reduce, 6 Implode)
+
+No tool writes these methods any more, so `make_zipold.py` (this directory; `python3 make_zipold.py OUTDIR`) holds small
+encoders written from APPNOTE 6.3.10 sections 5.1-5.4, and the archives are decoded with a reference decoder:
+
+| File | Content | Reference check |
+|---|---|---|
+| `shrink.zip` | 3 members (42 B, 36 KB, 220 KB of word salad: 13-bit codes and partial clears) | `unzip -t` (Info-ZIP 6.00, Debian) OK, and the bytes equal the generator's |
+| `implode.zip` | one member per combination of 4K/8K window and 2/3 trees | `unzip -t` OK |
+| `reduce1.zip` ... `reduce4.zip` | a 36 KB member and a 42 B member per factor | **no reference decoder was available** (Debian's unzip is built without Reduce, unar and 7-Zip refuse it); checked against the encoder's input only, listed as not verified on an independent decoder |
+| `cc_*` | SHRUNK.ZIP, imploding-4Kdict-2trees.zip, imploding-8Kdict-3trees.zip, lorem-ipsum-implode.zip from Apache commons-compress `src/test/resources` (Apache-2.0, https://github.com/apache/commons-compress) | members' SHA-256 equal `unzip -p` output (listed in the test) |
+
+The Shrink encoder frees the leaf entries including the prefix of the pending entry at a partial clear: an encoder that
+protects that prefix produced streams Info-ZIP's decoder rejected (found by running `unzip -t` on larger inputs).
