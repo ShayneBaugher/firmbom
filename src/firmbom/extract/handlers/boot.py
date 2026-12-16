@@ -83,6 +83,7 @@ def _emit_segments(ctx: ExtractContext, records: list[tuple[int, bytes]]) -> Non
 
 UIMAGE_MAGIC = 0x27051956
 UIMAGE_TYPE_MULTI = 4
+UIMAGE_TYPE_SCRIPT = 6
 UIMAGE_COMP_EXT = {0: "bin", 1: "gz", 2: "bz2", 3: "lzma", 4: "lzo", 5: "lz4", 6: "zst"}
 UIMAGE_COMP_NAME = {0: "none", 1: "gzip", 2: "bzip2", 3: "lzma", 4: "lzo", 5: "lz4", 6: "zstd"}
 UIMAGE_OS = {1: "openbsd", 2: "netbsd", 3: "freebsd", 4: "4.4bsd", 5: "linux", 6: "svr4", 7: "esix",
@@ -155,9 +156,25 @@ class UImage(Handler):
                     ctx.warn("uImage data CRC mismatch")
             if hd["type"] == UIMAGE_TYPE_MULTI:
                 self._multi(f, data_off, hd["size"], end, base, ext, ctx)
+            elif hd["type"] == UIMAGE_TYPE_SCRIPT and self._script(f, data_off, hd["size"], end, base, ctx):
+                pass
             else:
                 copy_region(ctx, f, data_off, hd["size"], f"{base}.{ext}", end)
             ctx.consumed = 64 + hd["size"]
+
+    @staticmethod
+    def _script(f, data_off: int, size: int, end: int, base: str, ctx: ExtractContext) -> bool:
+        """A script image (IH_TYPE_SCRIPT) is never compressed whatever its compression byte says: U-Boot's ``source``
+        reads it as a multi-file image (``image_multi_getimg``), a be32 size table ending in 0, then the script. Emits
+        the script as ``<name>.sh``; False (nothing emitted) when the table does not tile the payload exactly."""
+        raw = read_at(f, data_off, 8)
+        if len(raw) < 8 or size < 8:
+            return False
+        n, zero = struct.unpack(">II", raw)
+        if zero != 0 or n == 0 or 8 + n != size:
+            return False
+        copy_region(ctx, f, data_off + 8, n, f"{base}.sh", end)
+        return True
 
     @staticmethod
     def _multi(f, data_off: int, size: int, end: int, base: str, ext: str, ctx: ExtractContext) -> None:
