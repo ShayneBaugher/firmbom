@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, read_at
-from . import _fsio
+from .fs4_util import add_sparse_stream
 from .fs_util import Reader, decode_name
 
 SB_OFF = 1024
@@ -355,7 +355,8 @@ def _emit(ctx: ExtractContext, vol: _Volume) -> None:
             except _Bad as ex:
                 ctx.warn(f"{rel}: block map unreadable: {ex}")
                 m = {}
-            _fsio.add_stream(ctx, rel, st["size"], fs.read_file(st, m, ctx, rel), mode=mode & 0o7777, meta=meta)
+            add_sparse_stream(ctx, rel, st["size"], len(m) * fs.bs, fs.read_file(st, m, ctx, rel),
+                              mode=mode & 0o7777, meta=meta)
         else:
             what = {stat.S_IFCHR: "device", stat.S_IFBLK: "device", stat.S_IFIFO: "fifo",
                     stat.S_IFSOCK: "socket"}.get(kind, "unknown")

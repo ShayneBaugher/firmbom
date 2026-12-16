@@ -5,7 +5,7 @@ kernel drivers, not by firmbom: an Ubuntu 24.04 kernel (6.8.0-155-generic) with 
 `qemu-system-x86_64` (TCG) with a busybox initramfs, the image made with the reference `mkfs.*` tool is attached as
 a virtio disk, mounted, filled from a source tree and unmounted. The expected tree is the manifest of the source tree
 (`path kind sha256-or-target`, `-` for directories and FIFOs), made from the tree itself, not from firmbom.
-Scripts (not committed): `D:\firmbom-work\u4\dl\fs\vm\` (`vmfill.sh`, `mknilfs.sh`), `mktree.py`, `cmp.py`.
+Scripts (not committed): `D:\firmbom-work\u4\dl\fs\vm\` (`vmfill.sh`, `mknilfs.sh`, `mkgen.sh`), `mktree.py`, `cmp.py`.
 
 ## NILFS2 (`tests/test_fs4_nilfs2.py`)
 
@@ -17,3 +17,13 @@ Scripts (not committed): `D:\firmbom-work\u4\dl\fs\vm\` (`vmfill.sh`, `mknilfs.s
 The same recipe on a 96 MiB image with 1 KiB blocks, 3000 small files and a 20 MiB file (three-level B-tree, several
 DAT palloc groups) and on a 64 MiB image with 4 KiB blocks gave zero differences; those images stay in
 `D:\firmbom-work\u4\dl\fs\img\` (too large to commit).
+
+## JFS (`tests/test_fs4_jfs.py`)
+
+| file | how |
+|---|---|
+| `jfs_mini.img.gz` | `mkfs.jfs -q -L firmjmini` (jfsutils 1.1.15) on a 16 MiB file, mounted by the kernel with `-o iocharset=utf8` (names are stored as UTF-16): the first source tree is copied in, removed, then the second tree (same recipe as NILFS2: 82 entries) is copied in. gzip of the raw 16 MiB image |
+| `jfs_mini.manifest` | manifest of the second tree (the same shape as `nilfs2_mini.manifest`, different content) |
+
+The same recipe on a 128 MiB image with 3000 small files and a 20 MiB file (multi-level dtree, several inode groups)
+gave zero differences; that image stays in `D:\firmbom-work\u4\dl\fs\img\`.
