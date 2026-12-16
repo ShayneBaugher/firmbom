@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import stat
 import struct
 import tarfile
@@ -10,7 +11,7 @@ import zipfile
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
 from ..blockimg import synthesize as synthesize_block_images
-from . import cod_zipmethods
+from . import cod_zipmethods, cod_zipscan
 
 
 def _zip_name(zi: zipfile.ZipInfo) -> str:
@@ -24,6 +25,38 @@ def _zip_name(zi: zipfile.ZipInfo) -> str:
         return name.encode("cp437").decode("utf-8")
     except UnicodeError:
         return name
+
+
+def _headers_agree(zf: zipfile.ZipFile, n: int = 3) -> bool:
+    """The first members' local headers sit where the directory says and carry the directory's names."""
+    for zi in zf.infolist()[:n]:
+        zf.fp.seek(zi.header_offset)
+        h = zf.fp.read(30)
+        if len(h) < 30 or h[:4] != b"PK\x03\x04":
+            return False
+        nlen = struct.unpack_from("<H", h, 26)[0]
+        if zf.fp.read(nlen) != zi.orig_filename.encode("utf-8" if zi.flag_bits & 0x800 else "cp437", "replace"):
+            return False
+    return True
+
+
+def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
+    """The archive at ``offset``. A zip with bytes in front of it (a self-extractor stub, a comment) comes either with
+    directory offsets counted from its own start (plain concatenation) or from the start of the file (Info-ZIP's
+    ``zip -A``): the window is tried from the archive's start first and, when the headers do not sit where the
+    directory says, from the start of the file."""
+    last: Exception | None = None
+    starts = (offset, 0) if offset > 0 else (offset,)
+    for start in starts:
+        w = io.BufferedReader(Window(f, start, None if length is None else length + (offset - start)), 1 << 16)
+        try:
+            zf = zipfile.ZipFile(w)
+        except zipfile.BadZipFile as e:
+            last = e
+            continue
+        if starts[-1] == start or _headers_agree(zf):
+            return zf
+    raise NotThisFormat(str(last) if last else "not a zip")
 
 
 class Zip(Handler):
@@ -58,17 +91,28 @@ class Zip(Handler):
                 at = pos + i
                 if cd_off != 0xFFFFFFFF and at - offset == cd_off + cd_size and at + 22 + clen <= size:
                     return at + 22 + clen - offset
+                # offsets counted from the start of the file (zip -A on a stub): the first directory record names
+                # this archive's start as its first local header
+                if offset and cd_off != 0xFFFFFFFF and at == cd_off + cd_size and at + 22 + clen <= size:
+                    first = read_at(f, cd_off, 46)
+                    if len(first) == 46 and first[:4] == b"PK\x01\x02" and struct.unpack_from("<I", first, 42)[0] == offset:
+                        return at + 22 + clen - offset
                 i = buf.find(b"PK\x05\x06", i + 1)
             pos += chunk
         return None
 
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         with open(src, "rb") as f:
-            w = io.BufferedReader(Window(f, offset, length), 1 << 16)
             try:
-                zf = zipfile.ZipFile(w)
-            except zipfile.BadZipFile as e:
-                raise NotThisFormat(str(e))
+                zf = _open_zip(f, offset, length)
+            except NotThisFormat:
+                # no usable central directory (a cut or damaged file): the members are read from their local headers
+                end = os.path.getsize(src) if length is None else offset + length
+                ctx.meta["archive_kind"] = "zip"
+                if not cod_zipscan.scan(f, offset, end, ctx):
+                    raise
+                ctx.warn("zip central directory missing or damaged: members read from the local file headers")
+                return
             names = {_zip_name(zi) for zi in zf.infolist()}
             kind = "zip"
             if "AndroidManifest.xml" in names:
