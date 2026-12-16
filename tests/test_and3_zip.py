@@ -155,6 +155,27 @@ def test_fastboot_factory_and_flashall(tmp_path):
     assert fb["inner_archives"] == ["image-acme-1.zip"]
 
 
+def test_ota_metadata_full_and_incremental(tmp_path):
+    full = ("ota-type=AB\nota-required-cache=0\nota-streaming-property-files=payload.bin:69:1000,metadata:1:2\n"
+            "post-build=acme/ivi/ivi:14/AP1/123:userdebug/test-keys\npost-timestamp=1700000000\n"
+            "post-security-patch-level=2026-11-05\n")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("META-INF/com/android/metadata", full)
+        z.writestr("payload.bin", b"CrAU" + b"\x00" * 20)
+    ota = _info(_scan(tmp_path / "a", buf.getvalue(), "ota.zip"))["ota_package"]
+    assert ota["incremental"] is False and ota["ota-type"] == "AB" and ota["post-timestamp"] == "1700000000"
+    assert ota["property_files"] == ["ota-streaming-property-files"] and ota["payload"] is True
+    assert "ota-streaming-property-files" not in ota
+    inc = full + "pre-build=acme/ivi/ivi:14/AP1/100:userdebug/test-keys\npre-device=ivi_a,ivi_b\n"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("META-INF/com/android/metadata", inc)
+    ota = _info(_scan(tmp_path / "b", buf.getvalue(), "inc.zip"))["ota_package"]
+    assert ota["incremental"] is True and ota["pre-build"].endswith("AP1/100:userdebug/test-keys")
+    assert ota["pre_devices"] == ["ivi_a", "ivi_b"]
+
+
 def test_random_bytes_are_not_matched():
     import os
     h = az.AndroidZip()

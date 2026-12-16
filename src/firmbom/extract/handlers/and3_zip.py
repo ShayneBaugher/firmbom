@@ -16,6 +16,8 @@ information:
   https://source.android.com/docs/security/features/apksigning/v3 (layout, algorithm ids, digest construction).
 * **APEX** (``apex_manifest.pb``): name, version, version name and native-library lists from the protobuf manifest
   (field numbers of ``system/apex/proto/apex_manifest.proto``); CAPEX (a ``original_apex`` member) is named.
+* **OTA packages** (``META-INF/com/android/metadata``): full or incremental, the build installed (``post-build``,
+  timestamp, security patch level) and, for an incremental package, the build and devices it applies to.
 * **fastboot packages** (``android-info.txt``): the board and bootloader/baseband requirements, the flash scripts
   and the ``*.img`` / inner ``image-*.zip`` names of a factory-image or ``flashall`` archive.
 
@@ -382,6 +384,31 @@ def parse_android_info(text: str) -> dict[str, list[str]]:
     return out
 
 
+OTA_METADATA = "META-INF/com/android/metadata"
+OTA_KEEP = ("ota-type", "ota-wipe", "ota-downgrade", "ota-required-cache", "post-build", "post-build-incremental",
+            "post-sdk-level", "post-security-patch-level", "post-timestamp", "pre-build", "pre-build-incremental",
+            "pre-device")
+
+
+def parse_ota_metadata(text: str, names: list[str]) -> dict[str, Any]:
+    """``META-INF/com/android/metadata`` (key=value lines): what the package installs and what it needs installed.
+
+    An incremental package names the build it applies to (``pre-build``); a full one does not. Source:
+    ``build/make/tools/releasetools/ota_utils.py`` (``BuildInfo`` / ``GetPackageMetadata``)."""
+    kv: dict[str, str] = {}
+    for line in text.splitlines():
+        key, sep, val = line.partition("=")
+        if sep and key.strip():
+            kv[key.strip()] = val.strip()
+    out: dict[str, Any] = {k: kv[k] for k in OTA_KEEP if k in kv}
+    out["incremental"] = "pre-build" in kv or "pre-build-incremental" in kv
+    out["property_files"] = sorted(k for k in kv if k.endswith("property-files"))
+    out["payload"] = "payload.bin" in names
+    if "pre-device" in kv:
+        out["pre_devices"] = [d for d in kv["pre-device"].split(",") if d]
+    return out
+
+
 def _member(zf: zipfile.ZipFile, name: str, cap: int) -> bytes | None:
     zi = zf.NameToInfo.get(name)
     if zi is None or zi.file_size > cap or zi.flag_bits & 1:
@@ -408,6 +435,9 @@ def package_facts(zf: zipfile.ZipFile) -> dict[str, Any]:
         if pub:
             apex["pubkey_sha256"] = hashlib.sha256(pub).hexdigest()
         out["apex"] = apex
+    ota = _member(zf, OTA_METADATA, 1 << 20)
+    if ota is not None:
+        out["ota_package"] = parse_ota_metadata(ota.decode("utf-8", "replace"), names)
     if "android-info.txt" in zf.NameToInfo:
         fb: dict[str, Any] = {}
         raw = _member(zf, "android-info.txt", 1 << 16)
@@ -430,7 +460,7 @@ def _wanted(f: BinaryIO, size: int) -> bool:
         zf = zipfile.ZipFile(f)
     except Exception:  # noqa: BLE001
         return False
-    return "apex_manifest.pb" in zf.NameToInfo or "android-info.txt" in zf.NameToInfo
+    return any(n in zf.NameToInfo for n in ("apex_manifest.pb", "android-info.txt", OTA_METADATA))
 
 
 class AndroidZip(Zip):
