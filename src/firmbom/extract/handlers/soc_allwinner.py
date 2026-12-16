@@ -28,6 +28,7 @@ import hashlib
 import struct
 
 from ..base import Handler, NotThisFormat, read_at
+from .soc_util import rsa_pkcs1_verify
 
 STAMP = 0x5F0A6C39
 EGON_HEAD = 0x60
@@ -130,21 +131,8 @@ TOC0_MAGIC = 0x89119800
 ITEM_NAMES = {0x00010101: "certificate", 0x00010202: "firmware", 0x00010303: "key"}
 KEY_ITEM_LEN = 1336
 CERT_ITEM_LEN = 603
-SHA256_PREFIX = bytes.fromhex("3031300d060960864801650304020105000420")
-
-
 def rsa_verify(n: bytes, e: bytes, sig: bytes, digest: bytes) -> bool:
-    """PKCS#1 v1.5 / SHA-256 signature check in pure Python."""
-    if not n or not e or len(sig) != len(n) or len(n) < 64:
-        return False
-    nn, ee, ss = int.from_bytes(n, "big"), int.from_bytes(e, "big"), int.from_bytes(sig, "big")
-    if ss >= nn:
-        return False
-    em = pow(ss, ee, nn).to_bytes(len(n), "big")
-    tail = SHA256_PREFIX + digest
-    pad = len(n) - len(tail) - 3
-    return pad >= 8 and em == b"\x00\x01" + b"\xff" * pad + b"\x00" + tail
-
+    return rsa_pkcs1_verify(n, e, sig, digest, "sha256")
 
 class AllwinnerToc0(Handler):
     name = "allwinner-toc0"
