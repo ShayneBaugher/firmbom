@@ -72,6 +72,8 @@ class StructFuzzer(F.Fuzzer):
         # an appended-archive handler (rar-sfx) matches at the archive behind the stub: extract from there
         if m is None or not 0 <= m.offset < len(data) or (m.length is not None and m.length <= 0):
             return found, False
+        if h.name in F.SET_INPUT:
+            m.info["siblings"] = F.sibling_names(h.name)
         run = self.scratch / "run"
         shutil.rmtree(run, ignore_errors=True)
         (run / "work").mkdir(parents=True)
@@ -97,7 +99,7 @@ class StructFuzzer(F.Fuzzer):
 
     def _partial_check(self, label: str, data: bytes) -> None:
         s = self.last_summary
-        if s is None or self.baseline is None or not label.startswith("trunc@"):
+        if s is None or self.baseline is None or not label.startswith("trunc@") or self.h.name in PARTIAL_OPT_OUT:
             return
         files, nbytes, warns, others = s
         if files == 0 and self.h.is_filesystem:
@@ -174,6 +176,21 @@ def extra_seeds(h: Any, scratch: Path, dirs: list[str], limit: int = F.SEEDS_PER
 
 SEED_FIXTURES = F.FIXTURES / "hard" / "seeds"
 
+# Handlers whose truncation oracle is noise, with the reason (read one by one in rounds 2-4; see docs/lanes/harden*.md).
+# A cut at a record boundary of these is a complete stream, or the handler records the absent tail on purpose.
+PARTIAL_OPT_OUT: dict[str, str] = {
+    **dict.fromkeys(("zstd", "snappy", "lz4-block", "lz4-legacy", "compress"),
+                    "no end marker: a cut at a frame/chunk boundary is a complete stream"),
+    "ar": "the engine warns 'container yielded no members'; the oracle runs the handler alone",
+    "nxp-imx-ivt": "a tail under 4 KiB is builder padding; recorded as nxp_unstored_tail",
+    "esp-partition-table": "absent partitions are recorded on purpose (merged flash images)",
+    **dict.fromkeys(("dbc", "ldf", "a2l", "arxml", "tekhex", "ti-txt", "dcm", "intel-hex",
+                     "shell-installer"), "text format: a cut at a line boundary is a complete file"),
+    **dict.fromkeys(("cbfs", "littlefs1", "spiffs", "uf2", "intel_ifd", "sfx-overlay", "tplink-safeloader",
+                     "cisco-ios-payload", "installshield-setup", "rockchip-idblock", "esp8266-image", "yaffs1"),
+                    "record- or page-granular layout: a cut at a record boundary reads the earlier records"),
+}
+
 
 def committed_seeds(name: str) -> list[bytes]:
     """The seeds committed for a handler: ``tests/fixtures/hard/seeds/<name>/*.bin`` (see the README there)."""
@@ -221,7 +238,8 @@ def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_secon
         if status == "hang" or p.exitcode != 0:
             if status == "exit" and not (out / f".started-{gen}").exists():
                 raise RuntimeError(f"child for {h.name} failed before its first input: {F._read_trace(out)[:2000]}")
-            data = (out / ".current").read_bytes() if (out / ".current").exists() else b""
+            cur = F.current_file(out, h.name)
+            data = cur.read_bytes() if cur.exists() else b""
             kind = "hang" if status == "hang" else "crash"
             trace = F._read_trace(out)
             detail = (f"input ran longer than {hang_seconds:g}s" if kind == "hang"
