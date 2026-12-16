@@ -32,3 +32,11 @@ scripts are not kept in the repository, the commands are:
   tree magic> --arch arm` (no vmlinuz header). A 14.9 MB real bzImage from the Ubuntu `linux-image-6.8.0-31-generic`
   package was packed the same way during development; the rebuilt vmlinuz equalled the package's image byte for byte
   (up to the signature the package appends).
+* `acme_f2fs_compress_lz4.img.gz`, `acme_f2fs_compress_lzo.img.gz`: 128 MiB images (gzip -9 of mostly zero bytes) of a
+  small tree (`small.txt`, `text_40k.txt`, `mix.bin`, `random_20k.bin`, `zeros_64k.bin`, `big_repeat.bin` (5.7 MB of one
+  repeated line, so that the address blocks behind the inode are used), `dir/text_odd.txt`; seeded Python generator),
+  made with f2fs-tools built from the `main` branch of
+  https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools.git (the distro build refuses compression):
+  `mkfs.f2fs -f -O extra_attr,compression img`, `sload.f2fs -c -a lz4|lzo -L 2 -f <tree> img`; `fsck.f2fs -f` clean.
+  The expected SHA-256 values are the ones `sha256sum` printed for the source tree. The same tool's `-a zstd` and
+  `-a lzo-rle` are not accepted by that version, so those two are not verified on an image.
