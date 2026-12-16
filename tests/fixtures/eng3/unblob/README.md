@@ -19,7 +19,7 @@ tests require each of those hashes among the blobs firmbom stores.
 | foo.erofs.img.par2, foo.erofs.img.vol00+01.par2 | archive/par2 |
 | cromfs_little.cromfs, cromfs_big.cromfs | filesystem/cromfs/{little,big} `sample.cromfs` |
 | qnap_nas.img, qnap_net.img | archive/qnap/qnap_nas, qnap_networking |
-| alpha_v1.enc, alpha_v2.bin | archive/dlink/alpha_encimg/alpha_encimg_v1, v2 |
+| alpha_v2.bin | archive/dlink/alpha_encimg/alpha_encimg_v2 |
 | autel_ecc.bin | archive/autel/ecc `output.bin` |
 
 `expected.json` was written by a short script that walks those output trees (the script is not kept: it is a loop over
