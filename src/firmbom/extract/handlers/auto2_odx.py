@@ -53,7 +53,11 @@ CATEGORIES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 _ITEM_OPEN = {k: re.compile(rf"<{k}(?=[\s>])[^<>]{{0,1000}}>") for _e, kinds in CATEGORIES.values() for k in kinds}
 _CATEGORY = re.compile(r"<(" + "|".join(CATEGORIES) + r")(?=[\s>])([^<>]{0,1000})>")
-_SERVICE = re.compile(r"<DIAG-SERVICE(?=[\s>])")
+_SERVICE = re.compile(r"<DIAG-SERVICE(?=[\s>])[^<>]{0,500}>")
+_DTC = re.compile(r"<DTC(?=[\s>])[^<>]{0,500}>")
+_SEMANTIC = re.compile(r'\bSEMANTIC="([^"]{1,100})"')
+_TROUBLE = re.compile(r"<TROUBLE-CODE>\s*([^<]{1,40}?)\s*</TROUBLE-CODE>")
+_DISPLAY = re.compile(r"<DISPLAY-TROUBLE-CODE>\s*([^<]{1,40}?)\s*</DISPLAY-TROUBLE-CODE>")
 _JOB = re.compile(r"<SINGLE-ECU-JOB(?=[\s>])")
 _MODEL = re.compile(r'<ODX\b[^<>]{0,300}\bMODEL-VERSION="([^"]{1,20})"')
 
@@ -282,6 +286,30 @@ class OdxDocument(Handler):
             meta["odx_ecu_jobs"] = len(_JOB.findall(body))
         ctx.add_file("layers.txt", ("\n".join(lines) + "\n").encode("utf-8") if lines else b"",
                      meta={"odx_document": ext})
+        if category == "DIAG-LAYER-CONTAINER":
+            self._services_and_dtcs(ctx, body, kinds)
+
+    @staticmethod
+    def _services_and_dtcs(ctx, body: str, kinds: tuple[str, ...]) -> None:
+        """``services.txt`` (layer, service, semantic) and ``dtcs.txt`` (layer, short name, trouble code, display code)."""
+        services: list[str] = []
+        dtcs: list[str] = []
+        for kind in kinds:
+            for _m, layer_body, _e in blocks(body, _ITEM_OPEN[kind], f"</{kind}>"):
+                ctx.check()
+                layer = _first(_SN, layer_body) or ""
+                for sm, sb, _se in blocks(layer_body, _SERVICE, "</DIAG-SERVICE>"):
+                    if len(services) < MAX_LISTED:
+                        services.append("\t".join((layer, _first(_SN, sb) or "", _first(_SEMANTIC, sm.group(0)) or "")))
+                for _dm, db, _de in blocks(layer_body, _DTC, "</DTC>"):
+                    if len(dtcs) < MAX_LISTED:
+                        dtcs.append("\t".join((layer, _first(_SN, db) or "", _first(_TROUBLE, db) or "",
+                                               _first(_DISPLAY, db) or "")))
+        if services:
+            ctx.add_file("services.txt", ("\n".join(services) + "\n").encode("utf-8"))
+        if dtcs:
+            ctx.meta["odx_dtcs"] = len(dtcs)
+            ctx.add_file("dtcs.txt", ("\n".join(dtcs) + "\n").encode("utf-8"))
 
 
 HANDLERS = [Pdx, OdxDocument]

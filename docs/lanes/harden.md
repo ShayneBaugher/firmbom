@@ -115,17 +115,17 @@ Gap table after the fixes (7z gaps are the strict ones; unblob lists more becaus
 | 7z: truncated tar/sonos member (partial bytes) | firmbom warns "n of m bytes present" and keeps what it can prove | by design |
 | 7z: NTFS `$MFT`-style metadata files | firmbom lists user files only | by design |
 | 7z: bzip2 multi-stream (`collated.bzip2`) | 7z joins the streams in one file, firmbom keeps the two | same bytes, different split |
-| squashfs v1.0 (2 images), 7z/unblob read | no pure-Python v1 reader, needs `unsquashfs`/`sasquatch` which is absent | open, a v1 reader is about 200 lines |
+| squashfs v1.0 (2 images), 7z/unblob read | no pure-Python v1 reader, needs `unsquashfs`/`sasquatch` which is absent | closed in round 3 (u3/fs): `squashfs_v1.py`, checked against the real 1.3r3 mksquashfs, see `docs/lanes/fs3.md` |
 | zip `colors_garbage.zip`: the zip behind a 1024-byte vendor-looking header | the vendor-header recogniser bounds the zip to 91 bytes | open (salvage), the first member is read from the carved tail |
-| formats typed `data` that unblob reads: alpha_encimg, arc, autel, cromfs, dlink, hdr, hp, instar, lzfse, lzip, par2, qca_lzma, qnap, qnx_deflate (lzo/ucl), stuffit5 members, trx, uzip (zlib/lzma/zstd, FreeBSD compressed images), zstd with prefix/suffix, btrfs send streams | no handler yet | other lanes (codec, soc, android) or later; listed so they are not lost |
+| formats typed `data` that unblob reads: alpha_encimg, arc, autel, cromfs, dlink, hdr, hp, instar, lzfse, lzip, par2, qca_lzma, qnap, qnx_deflate (lzo/ucl), stuffit5 members, trx, uzip (zlib/lzma/zstd, FreeBSD compressed images), zstd with prefix/suffix (btrfs send streams: done, `fs3_btrfs_send.py`) | no handler yet | other lanes (codec, soc, android) or later; listed so they are not lost |
 | binwalk: jffs2 old format, cramfs/romfs/UBI | 7z and unblob extract nothing either for `jffs2_old` (0x1984 nodes) | no reference |
-| yaffs1 (`*.yffs`, `links.yaffs`, 5 samples) | yaffs1 tag format not implemented | open |
+| yaffs1 (`*.yffs`, `links.yaffs`, 5 samples) | yaffs1 tag format not implemented | closed in round 3 (u3/fs): `fs3_yaffs1.py`, checked against a real mkyaffsimage image, see `docs/lanes/fs3.md` |
 
 ## What could not be done
 
 - No fuzzing of non-seekable input and no input larger than RAM (the engine always works from a file on disk).
 - Handlers with no seed (list above) are untested by fuzzing.
-- EWF segments are joined from sibling files on disk only; segments inside another container are not joined.
+- EWF segments are joined from sibling files on disk only; segments inside another container are joined by `fs3_ewf_set.join_entries` (round 3), which the engine still has to call next to the split-archive join.
 - binwalk was compared but its extraction directories were reused between samples, so its column is not trusted.
 - An empty zip (end record only) is typed `data`; a trailer-only cpio and a pax-header-only tar report an
   unextracted "bad header" (engine reports them, handlers do not accept zero members).
@@ -137,4 +137,4 @@ Gap table after the fixes (7z gaps are the strict ones; unblob lists more becaus
 - `bench/fuzz.py`: seed selection scans every fixture per handler (minutes for all handlers) and two concurrent runs
   race on `data_root()/fuzz/seed-index.json`; set `FIRMBOM_BENCH` per run (bench/fuzzall does not touch the file).
 - auto lane: end-record warnings for `tekhex`, `ti-txt`, `intel-hex`, `srec`.
-- A reader for squashfs v1.0 and yaffs1, and handlers for the `data` formats in the table, are new work.
+- Handlers for the `data` formats in the table are new work (squashfs v1.0, yaffs1 and btrfs send streams were done in round 3).

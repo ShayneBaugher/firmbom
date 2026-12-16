@@ -1,6 +1,6 @@
 """squashfs 2.x-3.x read in pure Python; the image layouts were verified with an independent reader.
 
-squashfs 1.x is not read (squashfs_legacy covers 2.x, 3.x and big-endian 4.0), so the 1.x cases are not run."""
+squashfs 1.0 has its own reader and tests (test_squashfs_v1.py); squashfs_legacy covers 2.x, 3.x and big-endian 4.0."""
 
 from __future__ import annotations
 

@@ -26,7 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
-from .salvage import header as vendor_header, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
+from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -508,6 +508,13 @@ class Extractor:
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
+        if m0 is None and lf is None and "carved_from" not in node.meta and node.size >= 32:
+            # a stream with no magic (Brotli, a bare LZ4 block): a handler that opted in decodes it and accepts only on an
+            # exact length, a checksum or a size prefix (salvage/blind.py)
+            mb = salvage_blind.find(self, node, path, self._firmware_level(node))
+            if mb is not None and self._extract_into(node, mb, path, depth, queue):
+                self._deep_extract(node, path, depth, queue)
+                return
         if m0 is None and lf == "script":
             # a script with a binary payload appended (a self-extracting installer, ASUSTOR's firmware image): the
             # payload is carved; the script part stays as the gap before it
@@ -607,6 +614,14 @@ class Extractor:
             altered = salvage_magics.find(self, path, node.size, matches, start)
             if altered:
                 matches = salvage_magics.supersede(matches, altered, node.size)
+            # an archive whose end record names a start behind the header (a zip behind a vendor header), and a format with
+            # no magic (a v7 tar) behind it: found by the end record or the format's own checksum, never by guess
+            tail = salvage_endrecord.find(self, path, node.size, matches, start)
+            if tail:
+                matches = salvage_magics.supersede(matches, tail, node.size)
+            blind_tar = salvage_zeroprobe.find(self, path, node.size, matches, start)
+            if blind_tar:
+                matches = startonly.merge(matches, blind_tar, node.size)
         if matches and start == 0 and node.fmt in (None, "data") and self._salvageable(node):
             if matches[0].offset > 0:
                 covered = salvage_steps.try_streams(self, node, path, depth, queue, before=matches[0].offset)

@@ -122,7 +122,7 @@ def _parse_header(data: bytes, pos: int) -> dict:
         lmd_bits = struct.unpack_from("<i", data, pos + 40)[0]
         l_st, m_st, d_st = struct.unpack_from("<3H", data, pos + 44)
         fr = list(struct.unpack_from("<360H", data, pos + 50))
-        hsize = 770
+        hsize = 772  # sizeof the C struct: 770 bytes of fields padded to a multiple of 4
     return {"n_raw": n_raw, "n_lit": n_lit, "lit_bytes": lit_bytes, "n_match": n_match, "lit_bits": lit_bits,
             "lit_state": lit_state, "lmd_bytes": lmd_bytes, "lmd_bits": lmd_bits, "hsize": hsize,
             "l": l_st, "m": m_st, "d": d_st, "freq": fr}

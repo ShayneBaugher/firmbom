@@ -629,6 +629,9 @@ class VendorBoot(Handler):
             tbl_off, tbl_size, tbl_n, tbl_esz = info["table"]
             if tbl_n and tbl_esz >= 44 and tbl_n * tbl_esz <= tbl_size and tbl_n <= 64:
                 tbl = read_at(f, offset + tbl_off, tbl_n * tbl_esz)
+                if len(tbl) < tbl_n * tbl_esz:
+                    ctx.warn(f"vendor ramdisk table cut short: {len(tbl) // tbl_esz} of {tbl_n} entries present")
+                    tbl_n = len(tbl) // tbl_esz
                 entries = []
                 for i in range(tbl_n):
                     ctx.check()
