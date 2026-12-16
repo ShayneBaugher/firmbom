@@ -1,0 +1,4565 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:6a318c3f-7005-51df-8b70-6ff696ef7f4e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-16T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 4)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "wago-pfc-750-8x0x:image",
+      "name": "WAGO PFC100/PFC200 G1 controller (750-8100/8101/8102, 750-8202..8208; TI AM335x/AM3505, ARMv7), firmware 03.10.08(22) FW22, update package WAGO_FW0750-8x0x_V031008_IX22_r68457.wup",
+      "version": "03.10.08(22)",
+      "supplier": {
+        "name": "WAGO GmbH & Co. KG"
+      },
+      "description": "WAGO_FW0750-8x0x_V031008_IX22_r68457.wup is a zip of package-info.xml + PFC-Linux_update_V031008_22_r68457.raucb (46,664,088 B). The .raucb is a RAUC bundle: squashfs 4.0 gzip at offset 0 (signature appended) holding manifest.raucm, hooks, barebox.bin.pfc100/pfc200/pfc200v2/pfc200v3, mlo.pfc100/pfc200/pfc200v2/pfc200v3, barebox-compatible-versions and root.tar.gz (44,938,083 B). root.tar.gz is the PTXdist root file system (2878 files, 783 links) with the opkg database in usr/share/opkg/info (302 packages), the kernel as legacy uImage boot/linux ('Linux-5.15.19-rt29w04.00.01') and the board device trees in boot/. Paths are relative to the root.tar.gz root, except barebox.bin.* and mlo.* which are relative to the RAUC bundle squashfs root."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "wago-pfc-750-8x0x:0:wago-pfc-firmware",
+      "name": "wago-pfc-firmware",
+      "supplier": {
+        "name": "WAGO GmbH & Co. KG"
+      },
+      "version": "03.10.08",
+      "purl": "pkg:generic/wago-pfc-firmware@03.10.08",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/netconfd, usr/bin/dataagent, usr/bin/opcua-server, var/www/wbm/pfc.js, etc/config-tools/config_tool_defines, usr/lib/libpackbus.so.1.0.1, usr/sbin/dalshell, usr/lib/libTscLED.so.0.0.3, usr/lib/libIoDrvKbus.so.0.0.1, usr/lib/libwstd.so.1.2.4, usr/sbin/retain_data, etc/REVISIONS, etc/SVNREVISION, usr/lib/libcanopen.so.0.3, usr/lib/libcanopens.so, usr/lib/libcanopenm.so, usr/lib/libcanlayer2.so, usr/lib/wide/libwidecanopens.so, usr/lib/libwidecanopen.so, usr/lib/wide/libwidecanopenm.so, usr/lib/wide/libwidecanlayer2.so, usr/sbin/cbm, usr/lib/libCmpCanConfig.so.0.0.1, usr/lib/libCmpKbusAsyncCom.so.0.0.1, usr/lib/libCmpModbusDiag.so.0.0.2, usr/lib/libIoDrvCanL2.so.0.0.1, usr/lib/libIoDrvCanM.so.0.0.1, usr/lib/libIoDrvCanS.so.0.0.2, usr/lib/libIoDrvDal.so.0.0.1, usr/lib/libIoDrvDps.so.0.0.1, usr/lib/libIoDrvModbusM.so.0.1.1, usr/lib/libIoDrvModbusS.so.0.3.3, usr/lib/libIoDrvSerial.so.0.0.1, usr/lib/libTscAsyncMgr.so.0.0.1, usr/lib/libTscChCfgOnline.so.0.0.1, usr/bin/chplcconfig, usr/lib/libTscComExtra.so.0.0.1, usr/lib/libTscComSwitch.so.0.0.4, usr/lib/libTscCurl.so.0.0.4, usr/lib/libTscDpsLib.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/REVISIONS 'FIRMWARE=03.10.08(22)'; etc/SVNREVISION 'svn68457@wago-pfcXXX' (branch wago-pfc200/V03.10.xx); package-info.xml FirmwareDescription Revision=\"3.10.8\" ReleaseIndex=\"22\"; file name WAGO_FW0750-8x0x_V031008_IX22_r68457.wup; 154 WAGO opkg packages (blspec-pfc, canopen, canopenwide, cbm, cds3-cmpcanconfig, cds3-cmpkbusasynccom, cds3-cmpmodbusdiag, cds3-iodrvcanl2, cds3-iodrvcanm, cds3-iodrvcans ...): CODESYS 3 'Tsc' components (cds3-*), KBus/DAL drivers, config-tools, Web-Based Management wbm-ng 2.16.7 + plugins, netconfd, OPC UA server, Cloud Connectivity dataagent (written by M&M Software for WAGO), board device trees (boot/*.dtb, package dtc)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wago-pfc,pfc-firmware,wago-fw0750-8x0x,wbm-ng"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "03.10.08(22),3.10.8,V031008,FW22"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:1:abseil-cpp",
+      "name": "abseil-cpp",
+      "version": "20211102.0",
+      "purl": "pkg:generic/abseil-cpp@20211102.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libabsl_raw_hash_set.so.2111.0.0, usr/lib/libabsl_random_seed_sequences.so.2111.0.0, usr/lib/libabsl_time.so.2111.0.0, usr/lib/libabsl_spinlock_wait.so.2111.0.0, usr/lib/libabsl_cordz_functions.so.2111.0.0, usr/lib/libabsl_random_internal_pool_urbg.so.2111.0.0, usr/lib/libabsl_strings.so.2111.0.0, usr/lib/libabsl_str_format_internal.so.2111.0.0, usr/lib/libabsl_random_internal_randen_slow.so.2111.0.0, usr/lib/libabsl_random_internal_randen_hwaes.so.2111.0.0, usr/lib/libabsl_debugging_internal.so.2111.0.0, usr/lib/libabsl_low_level_hash.so.2111.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/abseil-cpp.control 'Version: 20211102.0'; build path 'build-target/abseil-cpp-20211102.0' in usr/lib/libabsl_*.so.2111.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:2:aide",
+      "name": "aide",
+      "version": "0.17.4",
+      "purl": "pkg:generic/aide@0.17.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/aide, etc/init.d/aide_check, etc/config-tools/backup-restore/backup_aide_check, etc/aide.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/aide.control 'Version: 0.17.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:3:azure-iot-sdk-c",
+      "name": "azure-iot-sdk-c",
+      "version": "1.6.0",
+      "purl": "pkg:generic/azure-iot-sdk-c@1.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dataagent, usr/share/licenses/oss/license.azure_1.6.0.txt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/azure.control 'Version: 1.6.0'; statically linked into usr/bin/dataagent: build paths 'build-target/azure-iot-sdk-c-1.6.0/{c-utility,iothub_client,umqtt}/...'; the opkg package only installs the licence file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "azure,azure-c-shared-utility,azure-umqtt-c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:4:barebox",
+      "name": "barebox",
+      "version": "2021.10.0",
+      "purl": "pkg:generic/barebox@2021.10.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "bootloader"
+        },
+        {
+          "name": "truth:files",
+          "value": "barebox.bin.pfc100, barebox.bin.pfc200, barebox.bin.pfc200v2, barebox.bin.pfc200v3, mlo.pfc100, mlo.pfc200, mlo.pfc200v2, mlo.pfc200v3, etc/barebox-compatible-versions"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/barebox.control 'Version: 2021.10.0'; XZ payload at 0x5700 of mlo.pfc200v3 (RAUC bundle root) decompresses to 'barebox 2021.10.0w04.00.00_14 #1 Tue Jul 5 11:42'; barebox.bin.* and mlo.* are paths in the RAUC bundle root, not in the root file system"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2021.10.0w04.00.00_14"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:5:bash",
+      "name": "bash",
+      "version": "4.4.18",
+      "purl": "pkg:generic/bash@4.4.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/bash"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/bash.control 'Version: 4.4.18'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:6:boost",
+      "name": "boost",
+      "version": "1.68.0",
+      "purl": "pkg:generic/boost@1.68.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libboost_date_time.so.1.68.0, usr/lib/libboost_log.so.1.68.0, usr/lib/libboost_thread.so.1.68.0, usr/lib/libboost_regex.so.1.68.0, usr/lib/libboost_serialization.so.1.68.0, usr/lib/libboost_filesystem.so.1.68.0, usr/lib/libboost_system.so.1.68.0, usr/lib/libboost_log_setup.so.1.68.0, usr/lib/libboost_atomic.so.1.68.0, usr/lib/libboost_program_options.so.1.68.0, usr/lib/libboost_chrono.so.1.68.0, usr/lib/libboost_wserialization.so.1.68.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/boost.control 'Version: 1.68.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:7:bootpc",
+      "name": "bootpc",
+      "version": "0.64",
+      "purl": "pkg:generic/bootpc@0.64",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/bootpc, usr/sbin/bootpc-startup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/bootpc.control 'Version: 0.64'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:8:busybox",
+      "name": "busybox",
+      "version": "1.34.1",
+      "purl": "pkg:generic/busybox@1.34.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/busybox, etc/busybox.conf, etc/sysctl.conf, etc/init.d/inetd, etc/init.d/crond, etc/init.d/sysctl, etc/udhcpc.script"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/busybox.control 'Version: 1.34.1'; 'BusyBox v1.34.1' in usr/bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:9:bzip2",
+      "name": "bzip2",
+      "version": "1.0.6",
+      "purl": "pkg:generic/bzip2@1.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbz2.so.1.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/bzip2.control 'Version: 1.0.6'; '1.0.6, 6-Sept-2010' in usr/lib/libbz2.so.1.0.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:10:c-ares",
+      "name": "c-ares",
+      "version": "1.18.1",
+      "purl": "pkg:generic/c-ares@1.18.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcares.so.2.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/c-ares.control 'Version: 1.18.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:11:ca-certificates",
+      "name": "ca-certificates",
+      "version": "3.78",
+      "purl": "pkg:generic/ca-certificates@3.78",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/ssl/certs/ca-certificates.crt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ca-certificates.control 'Version: NSS.3.78.RTM'; CA bundle taken from Mozilla NSS 3.78; the version is the NSS release"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mozilla-ca-certificates,nss-ca-bundle"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "NSS.3.78.RTM"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:12:cifx-toolkit",
+      "name": "cifx-toolkit",
+      "supplier": {
+        "name": "Hilscher"
+      },
+      "version": "1.2.0.0",
+      "purl": "pkg:generic/cifx-toolkit@1.2.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcifXToolkit.so.1.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/cifxtoolkit.control 'Version: 1.2.0.0'; 'cifX Toolkit 1.2.0.0' in usr/lib/libcifXToolkit.so.1.2.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cifxtoolkit,libcifXToolkit"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:13:codesys-control",
+      "name": "codesys-control",
+      "supplier": {
+        "name": "CODESYS GmbH (3S-Smart Software Solutions)"
+      },
+      "version": "3.5.17.30",
+      "purl": "pkg:generic/codesys-control@3.5.17.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libCmpBlkDrvUdp.so.5.17.3.0, usr/lib/libcds3sys.so, usr/lib/libCmpBlkDrvTcp.so.5.17.3.0, usr/lib/libCmpXMLParser.so.5.17.3.0, usr/lib/libCmpBlkDrvCom.so.5.17.3.0, usr/bin/codesys3, usr/share/codesys3/3S.default.dat, usr/share/codesys3/3S.0x1204.dat, usr/share/codesys3/3S.0x120D.dat, usr/share/codesys3/3S.0x1205.dat, usr/share/codesys3/3S.0x120E.dat, usr/share/codesys3/3S.0x1206.dat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/codesys3.control 'Version: 3.5.17.3.0'; 'CODESYS Control' and '3.5.17.30' in usr/bin/codesys3; component libraries usr/lib/lib*.so.5.17.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "codesys3,codesys,codesys-runtime,codesys-control-runtime"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.5.17.3.0,3.5.17.3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:14:codesys-v2-runtime",
+      "name": "codesys-v2-runtime",
+      "supplier": {
+        "name": "CODESYS GmbH (3S-Smart Software Solutions)"
+      },
+      "version": "2.4.7.51.1",
+      "purl": "pkg:generic/codesys-v2-runtime@2.4.7.51.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/plclinux_rt, home/codesys2_skel/fontz/truetype/Times New Roman.ttf, home/codesys2_skel/fontz/truetype/Ariali.ttf, home/codesys2_skel/error_ini.xml, home/codesys2_skel/fontz/truetype/Arialb.ttf, etc/rts3s.cfg, home/codesys2_skel/fontz/truetype/Arialz.ttf, home/codesys2_skel/fontz/truetype/Arial.ttf, home/codesys2_skel/fontz/truetype/Courier.ttf, home/codesys2_skel/fontz/truetype/Courieri.ttf, home/codesys2_skel/fontz/truetype/Times New Romani.ttf, home/codesys2_skel/fontz/truetype/Courierb.ttf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/plclinuxrt.control 'Version: 2.4.7.51.1'; usr/sbin/plclinux_rt states '[runtime port v1 (2.4.7.56+)]' (runtime port version) while the opkg version is 2.4.7.51.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "plclinuxrt,plclinux_rt,codesys2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.4.7.56"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:15:codesys-v2-webserver",
+      "name": "codesys-v2-webserver",
+      "supplier": {
+        "name": "CODESYS GmbH (3S-Smart Software Solutions)"
+      },
+      "version": "1.1.9.22",
+      "purl": "pkg:generic/codesys-v2-webserver@1.1.9.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/webserver, var/www/webvisu/webvisu.htm, etc/init.d/codesys_webserver, etc/webserver_conf.xml, etc/init.d/generate_password"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/plclinuxrt-webserver.control 'Version: 1.1.9.22'; '3S-Smart' strings in usr/sbin/webserver (CoDeSys 2 web visualisation server)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "plclinuxrt-webserver"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:16:coreutils",
+      "name": "coreutils",
+      "version": "8.31",
+      "purl": "pkg:generic/coreutils@8.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/cp, usr/bin/du"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/coreutils.control 'Version: 8.31'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:17:cpufrequtils",
+      "name": "cpufrequtils",
+      "version": "008",
+      "purl": "pkg:generic/cpufrequtils@008",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/cpufreq-info, usr/lib/libcpufreq.so.0.0.0, usr/bin/cpufreq-set"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/cpufrequtils.control 'Version: 008'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:18:curl",
+      "name": "curl",
+      "version": "7.81.0",
+      "purl": "pkg:generic/curl@7.81.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/curl, usr/lib/libcurl.so.4.7.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libcurl.control 'Version: 7.81.0'; 'curl/7.81.0' in usr/bin/curl and 'libcurl/7.81.0' in usr/lib/libcurl.so.4.7.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:19:daemonize",
+      "name": "daemonize",
+      "version": "1.4",
+      "purl": "pkg:generic/daemonize@1.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/daemonize"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/daemonize.control 'Version: 1.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:20:dbus",
+      "name": "dbus",
+      "version": "1.12.20",
+      "purl": "pkg:generic/dbus@1.12.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dbus-send, usr/libexec/dbus-daemon-launch-helper, usr/lib/libdbus-1.so.3.19.13, usr/bin/dbus-uuidgen, usr/bin/dbus-daemon, usr/bin/dbus-cleanup-sockets, usr/bin/dbus-run-session, usr/bin/dbus-launch, usr/bin/dbus-monitor, usr/share/dbus-1/session.conf, usr/share/dbus-1/system.conf, etc/init.d/dbus"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dbus.control 'Version: 1.12.20'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:21:dbus-glib",
+      "name": "dbus-glib",
+      "version": "0.104",
+      "purl": "pkg:generic/dbus-glib@0.104",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdbus-glib-1.so.2.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dbus-glib.control 'Version: 0.104'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:22:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.83",
+      "purl": "pkg:generic/dnsmasq@2.83",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dnsmasq, etc/dnsmasq.conf, etc/init.d/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dnsmasq.control 'Version: 2.83'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:23:dosfstools",
+      "name": "dosfstools",
+      "version": "4.1",
+      "purl": "pkg:generic/dosfstools@4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mkfs.fat, usr/sbin/fsck.fat, usr/sbin/fatlabel"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dosfstools.control 'Version: 4.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:24:dropbear",
+      "name": "dropbear",
+      "version": "2022.82",
+      "purl": "pkg:generic/dropbear@2022.82",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dbclient, usr/bin/scp, usr/bin/dropbearkey, usr/sbin/dropbear, etc/dropbear/dropbear.conf, etc/dropbear/dropbear_rsa_host_key, etc/init.d/dropbear, etc/dropbear/dropbear_ecdsa_host_key, etc/dropbear/dropbear_dss_host_key, etc/config-tools/backup-restore/backup_dropbear_host_keys"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dropbear.control 'Version: 2022.82'; 'SSH-2.0-dropbear_2022.82' in usr/bin/dbclient"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:25:dt-utils",
+      "name": "dt-utils",
+      "version": "2019.01.0",
+      "purl": "pkg:generic/dt-utils@2019.01.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/fdtdump, usr/lib/libdt-utils.so.4.0.0, usr/bin/barebox-state"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/dt-utils.control 'Version: 2019.01.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:26:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.45.6",
+      "purl": "pkg:generic/e2fsprogs@1.45.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/tune2fs, usr/sbin/e2label, usr/lib/libcom_err.so.2.1, usr/lib/libext2fs.so.2.4, usr/sbin/e2fsck, usr/sbin/resize2fs, usr/sbin/mke2fs, usr/lib/libe2p.so.2.3, etc/mke2fs.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/e2fsprogs.control 'Version: 1.45.6'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:27:ebtables",
+      "name": "ebtables",
+      "version": "2.0.10-4",
+      "purl": "pkg:generic/ebtables@2.0.10-4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libebt_802_3.so, usr/lib/libebt_stp.so, usr/lib/libebt_standard.so, usr/lib/libebt_redirect.so, usr/lib/libebt_nflog.so, usr/lib/libebt_vlan.so, usr/sbin/ebtables, usr/lib/libebtable_nat.so, usr/lib/libebt_nat.so, usr/lib/libebtc.so, usr/lib/libebtable_filter.so, usr/sbin/ebtables-restore"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ebtables.control 'Version: 2.0.10+4'; 'ebtables v2.0.10-4 (December 2011)' in usr/lib/libebtc.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.10+4,2.0.10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:28:eclipse-tahu-sparkplug-b",
+      "name": "eclipse-tahu-sparkplug-b",
+      "version": "0.9a",
+      "purl": "pkg:generic/eclipse-tahu-sparkplug-b@0.9a",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsparkplug_b.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libsparkplug.control 'Version: 0.9a'; Sparkplug B C library (Eclipse Tahu) used by usr/bin/dataagent"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsparkplug,sparkplug_b,tahu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:29:elfutils",
+      "name": "elfutils",
+      "version": "0.180",
+      "purl": "pkg:generic/elfutils@0.180",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libelf-0.180.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libelf.control 'Version: 0.180'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libelf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:30:es6-promise",
+      "name": "es6-promise",
+      "version": "4.2.4",
+      "purl": "pkg:generic/es6-promise@4.2.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner '@overview es6-promise ... @version v4.2.4+314e4831' in var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:31:ethtool",
+      "name": "ethtool",
+      "version": "5.7",
+      "purl": "pkg:generic/ethtool@5.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ethtool.control 'Version: 5.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:32:expat",
+      "name": "expat",
+      "version": "2.4.7",
+      "purl": "pkg:generic/expat@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexpat.so.1.8.7, usr/lib/libCmpXMLParser.so.5.17.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/expat.control 'Version: 2.4.7'; 'expat_2.4.7' in usr/lib/libexpat.so.1.8.7; a second copy 'expat_2.4.1' is statically linked into the CODESYS component usr/lib/libCmpXMLParser.so.5.17.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.4.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:33:findutils",
+      "name": "findutils",
+      "version": "4.7.0",
+      "purl": "pkg:generic/findutils@4.7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/find"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/findutils.control 'Version: 4.7.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:34:flex",
+      "name": "flex",
+      "version": "2.5.39",
+      "purl": "pkg:generic/flex@2.5.39",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfl.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/flex.control 'Version: 2.5.39'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:35:fuse",
+      "name": "fuse",
+      "version": "3.4.1",
+      "purl": "pkg:generic/fuse@3.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/fusermount3, usr/sbin/mount.fuse3, usr/lib/libfuse3.so.3.4.1, usr/lib/udev/rules.d/99-fuse3.rules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/fuse3.control 'Version: 3.4.1'; build path '/fuse-3.4.1/lib/fuse.c' in usr/lib/libfuse3.so.3.4.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "fuse3,libfuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:36:gcc",
+      "name": "gcc",
+      "version": "9.2.1",
+      "purl": "pkg:generic/gcc@9.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgcc_s.so.1, usr/lib/libstdc++.so.6.0.28"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/gcclibs.control 'Version: 9.2.1'; 'GCC: (GNU) 9.2.1 20191025' in kernel module .comment sections; libstdc++.so.6.0.28"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgcc,libstdc++,gcclibs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:37:gdb",
+      "name": "gdb",
+      "version": "9.2",
+      "purl": "pkg:generic/gdb@9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/gdbserver"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/gdbserver.control 'Version: 9.2'; build paths '/gdbserver-9.2/gdb/gdbserver/...' in usr/bin/gdbserver"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gdbserver"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:38:glib",
+      "name": "glib",
+      "version": "2.64.4",
+      "purl": "pkg:generic/glib@2.64.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgobject-2.0.so.0.6400.4, usr/lib/libgio-2.0.so.0.6400.4, usr/bin/gdbus, usr/lib/libgmodule-2.0.so.0.6400.4, usr/lib/libglib-2.0.so.0.6400.4, usr/lib/libgthread-2.0.so.0.6400.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/glib.control 'Version: 2.64.4'; 'glib-2.64.4' build paths in usr/lib/libglib-2.0.so.0.6400.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2,glib-2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:39:glibc",
+      "name": "glibc",
+      "version": "2.30",
+      "purl": "pkg:generic/glibc@2.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/librt-2.30.so, usr/lib/libdl-2.30.so, usr/lib/libnss_dns-2.30.so, usr/bin/locale, usr/bin/iconv, usr/lib/libm-2.30.so, usr/lib/libthread_db-1.0.so, usr/lib/libcrypt-2.30.so, usr/lib/libnss_hesiod-2.30.so, usr/lib/libnss_files-2.30.so, usr/lib/gconv/ISO8859-15.so, usr/lib/gconv/gconv-modules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/glibc.control 'Version: 2.23' (packages glibc ldd locales); 'GNU C Library (GNU libc) stable release version 2.30.' in usr/lib/libc-2.30.so; the opkg control file says 'Version: 2.23' but every installed file is *-2.30.so, so 2.30 is used; locale-archive (package locales) and the ptxdist ldd script (package ldd 2.7) are folded in"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.23"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:40:gmp",
+      "name": "gmp",
+      "version": "6.1.2",
+      "purl": "pkg:generic/gmp@6.1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgmp.so.10.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libgmp.control 'Version: 6.1.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:41:grpc",
+      "name": "grpc",
+      "version": "1.44.0",
+      "purl": "pkg:generic/grpc@1.44.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgpr.so.22.0.0, usr/lib/libgrpc++.so.1.44.0, usr/lib/libgrpc.so.22.0.0, usr/lib/libupb.so.22.0.0, usr/lib/libaddress_sorting.so.22.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/grpc.control 'Version: 1.44.0'; build paths 'build-target/grpc-1.44.0/...' in usr/lib/libgrpc.so.22.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:42:gzip",
+      "name": "gzip",
+      "version": "1.10",
+      "purl": "pkg:generic/gzip@1.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/gzip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/gzip.control 'Version: 1.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:43:hasher",
+      "name": "hasher",
+      "version": "1.2.0",
+      "purl": "pkg:generic/hasher@1.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner 'Hasher <http://github.com/millermedeiros/hasher> ... @version 1.2.0' in var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "hasher.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:44:htop",
+      "name": "htop",
+      "version": "2.2.0",
+      "purl": "pkg:generic/htop@2.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/htop"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/htop.control 'Version: 2.2.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:45:iperf",
+      "name": "iperf",
+      "version": "2.0.13",
+      "purl": "pkg:generic/iperf@2.0.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/iperf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/iperf.control 'Version: 2.0.13'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:46:iproute2",
+      "name": "iproute2",
+      "version": "5.7.0",
+      "purl": "pkg:generic/iproute2@5.7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/tc/pareto.dist, usr/lib/tc/normal.dist, usr/lib/tc/experimental.dist, usr/lib/tc/paretonormal.dist, usr/sbin/bridge, usr/sbin/ip, usr/sbin/tc, etc/iproute2/rt_realms, etc/iproute2/rt_protos, etc/iproute2/rt_scopes, etc/iproute2/group, etc/iproute2/nl_protos"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/iproute2.control 'Version: 5.7.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:47:iptables",
+      "name": "iptables",
+      "version": "1.8.3",
+      "purl": "pkg:generic/iptables@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libipt_LOG.so, usr/lib/libipt_realm.so, usr/lib/libxt_LED.so, usr/lib/libip4tc.so.2.0.0, usr/lib/libxt_tos.so, usr/lib/libipt_ECN.so, usr/lib/libxt_NFQUEUE.so, usr/lib/libxt_addrtype.so, usr/lib/libxt_pkttype.so, usr/lib/libxt_NOTRACK.so, usr/lib/libxt_CLASSIFY.so, usr/lib/libxt_length.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/iptables.control 'Version: 1.8.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:48:ipwatchd",
+      "name": "ipwatchd",
+      "version": "1.2.1",
+      "purl": "pkg:generic/ipwatchd@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ipwatchd-script, usr/sbin/ipwatchd, etc/init.d/ipwatchd, etc/ipwatchd.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ipwatchd.control 'Version: 1.2.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:49:jquery",
+      "name": "jquery",
+      "version": "3.3.1",
+      "purl": "pkg:generic/jquery@3.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner 'jQuery JavaScript Library v3.3.1' (includes 'Sizzle CSS Selector Engine v2.3.3') in the webpack bundle var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sizzle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:50:js-cookie",
+      "name": "js-cookie",
+      "version": "2.2.1",
+      "purl": "pkg:generic/js-cookie@2.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner 'JavaScript Cookie v2.2.1' in var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:51:js-signals",
+      "name": "js-signals",
+      "version": "1.0.0",
+      "purl": "pkg:generic/js-signals@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner 'JS Signals ... Version: 1.0.0 - Build: 268' and VERSION:\"1.0.0\" in var/www/wbm/pfc.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "signals"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:52:jsoncpp",
+      "name": "jsoncpp",
+      "version": "1.9.3",
+      "purl": "pkg:generic/jsoncpp@1.9.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/config-tools/vpncfg, usr/share/licenses/oss/license.jsoncpp_1.9.3.txt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/jsoncpp.control 'Version: 1.9.3'; Json::Value code statically linked into etc/config-tools/vpncfg; the opkg package only installs the licence file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:53:kmod",
+      "name": "kmod",
+      "version": "27",
+      "purl": "pkg:generic/kmod@27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libkmod.so.2.3.5, usr/bin/kmod"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libkmod.control 'Version: 27'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libkmod"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:54:less",
+      "name": "less",
+      "version": "530",
+      "purl": "pkg:generic/less@530",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/less"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/less.control 'Version: 530'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:55:libarchive",
+      "name": "libarchive",
+      "version": "3.3.3",
+      "purl": "pkg:generic/libarchive@3.3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libarchive.so.13.3.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libarchive.control 'Version: 3.3.3'; 'libarchive 3.3.3' in usr/lib/libarchive.so.13.3.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:56:libbpf",
+      "name": "libbpf",
+      "version": "0.2.0",
+      "purl": "pkg:generic/libbpf@0.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbpf.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libbpf.control 'Version: 0.2.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:57:libbridge",
+      "name": "libbridge",
+      "version": "1.5.0",
+      "purl": "pkg:generic/libbridge@1.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/netconfd, usr/share/licenses/oss/license.libbridge_1.5.0.txt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libbridge.control 'Version: 1.5.0'; br_add_bridge etc. statically linked into usr/bin/netconfd; the opkg package only installs the licence file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "bridge-utils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:58:libbsd",
+      "name": "libbsd",
+      "version": "0.8.2",
+      "purl": "pkg:generic/libbsd@0.8.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbsd.so.0.8.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libbsd.control 'Version: 0.8.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:59:libcap",
+      "name": "libcap",
+      "version": "2.41",
+      "purl": "pkg:generic/libcap@2.41",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcap.so.2.41, usr/sbin/getpcaps, usr/sbin/capsh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libcap.control 'Version: 2.41'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:60:libcgroup",
+      "name": "libcgroup",
+      "version": "0.41",
+      "purl": "pkg:generic/libcgroup@0.41",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/lscgroup, usr/bin/cgexec, usr/lib/libcgroup.so.1.0.41, usr/bin/lssubsys, usr/bin/cgclassify, usr/sbin/cgconfigparser, etc/cgrules.conf, etc/cgconfig.conf, etc/init.d/cgroupsconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libcgroup.control 'Version: 0.41'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:61:libconfig",
+      "name": "libconfig",
+      "version": "1.7.2",
+      "purl": "pkg:generic/libconfig@1.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libconfig.so.11.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libconfig.control 'Version: 1.7.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:62:libffi",
+      "name": "libffi",
+      "version": "3.3",
+      "purl": "pkg:generic/libffi@3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libffi.so.7.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libffi.control 'Version: 3.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:63:libgcrypt",
+      "name": "libgcrypt",
+      "version": "1.8.5",
+      "purl": "pkg:generic/libgcrypt@1.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgcrypt.so.20.2.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libgcrypt.control 'Version: 1.8.5'; 'Libgcrypt 1.8.5' in usr/lib/libgcrypt.so.20.2.5"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:64:libgpg-error",
+      "name": "libgpg-error",
+      "version": "1.36",
+      "purl": "pkg:generic/libgpg-error@1.36",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgpg-error.so.0.27.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libgpg-error.control 'Version: 1.36'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:65:libmnl",
+      "name": "libmnl",
+      "version": "1.0.4",
+      "purl": "pkg:generic/libmnl@1.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmnl.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libmnl.control 'Version: 1.0.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:66:libmodbus",
+      "name": "libmodbus",
+      "version": "3.0.5",
+      "purl": "pkg:generic/libmodbus@3.0.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmodbus.so.750.0.39"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libmodbus.control 'Version: 3.0.5'; WAGO-patched fork: library file usr/lib/libmodbus.so.750.0.39 (SONAME is not the upstream one)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:67:libmodbus-tglx",
+      "name": "libmodbus-tglx",
+      "version": "0.9.20",
+      "purl": "pkg:generic/libmodbus-tglx@0.9.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libModbus-0.9.20.so.1.0.19"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libmodbus-tglx.control 'Version: 0.9.20'; usr/lib/libModbus-0.9.20.so.1.0.19"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "modbus-tglx"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:68:libnet",
+      "name": "libnet",
+      "version": "1.1.6",
+      "purl": "pkg:generic/libnet@1.1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnet.so.1.7.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libnet.control 'Version: 1.1.6'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:69:libnftnl",
+      "name": "libnftnl",
+      "version": "1.1.3",
+      "purl": "pkg:generic/libnftnl@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnftnl.so.11.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libnftnl.control 'Version: 1.1.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:70:libnl",
+      "name": "libnl",
+      "version": "3.5.0",
+      "purl": "pkg:generic/libnl@3.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-idiag-3.so.200.26.0, usr/lib/libnl-xfrm-3.so.200.26.0, usr/lib/libnl-nf-3.so.200.26.0, usr/lib/libnl-genl-3.so.200.26.0, usr/lib/libnl-3.so.200.26.0, usr/lib/libnl-route-3.so.200.26.0, etc/libnl/classid, etc/libnl/pktloc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libnl3.control 'Version: 3.5.0'; symbol version 'libnl_3_5' in usr/lib/libnl-3.so.200.26.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:71:libnsl",
+      "name": "libnsl",
+      "version": "1.2.0",
+      "purl": "pkg:generic/libnsl@1.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnsl.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libnsl.control 'Version: 1.2.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:72:libpcap",
+      "name": "libpcap",
+      "version": "1.10.1",
+      "purl": "pkg:generic/libpcap@1.10.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcap.so.1.10.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libpcap.control 'Version: 1.10.1'; 'libpcap version 1.10.1' in usr/lib/libpcap.so.1.10.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:73:libqmi",
+      "name": "libqmi",
+      "version": "1.24.4",
+      "purl": "pkg:generic/libqmi@1.24.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libqmi-glib.so.5.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libqmi.control 'Version: 1.24.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:74:libsocketcan",
+      "name": "libsocketcan",
+      "version": "0.0.11",
+      "purl": "pkg:generic/libsocketcan@0.0.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsocketcan.so.2.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libsocketcan.control 'Version: 0.0.11'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:75:libssh2",
+      "name": "libssh2",
+      "version": "1.9.0",
+      "purl": "pkg:generic/libssh2@1.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libssh2.so.1.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libssh2.control 'Version: 1.9.0'; 'libssh2_1.9.0' in usr/lib/libssh2.so.1.0.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:76:libtirpc",
+      "name": "libtirpc",
+      "version": "1.2.6",
+      "purl": "pkg:generic/libtirpc@1.2.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtirpc.so.3.0.0, etc/netconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libtirpc.control 'Version: 1.2.6'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:77:libuio",
+      "name": "libuio",
+      "version": "0.2.8",
+      "purl": "pkg:generic/libuio@0.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libuio.so.2.2.0, usr/bin/lsuio"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libuio.control 'Version: 0.2.8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:78:libusb",
+      "name": "libusb",
+      "version": "1.0.23",
+      "purl": "pkg:generic/libusb@1.0.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libusb-1.0.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libusb.control 'Version: 1.0.23'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusb-1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:79:libxml2",
+      "name": "libxml2",
+      "version": "2.9.13",
+      "purl": "pkg:generic/libxml2@2.9.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxml2.so.2.9.13"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libxml2.control 'Version: 2.9.13'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:80:libxslt",
+      "name": "libxslt",
+      "version": "1.1.33",
+      "purl": "pkg:generic/libxslt@1.1.33",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxslt.so.1.1.33, usr/lib/libexslt.so.0.8.20"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libxslt.control 'Version: 1.1.33'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexslt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:81:lighttpd",
+      "name": "lighttpd",
+      "version": "1.4.64",
+      "purl": "pkg:generic/lighttpd@1.4.64",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/lighttpd/mod_access.so, usr/lib/lighttpd/mod_accesslog.so, usr/lib/lighttpd/mod_authn_file.so, usr/lib/lighttpd/mod_extforward.so, usr/lib/lighttpd/mod_auth.so, usr/lib/lighttpd/mod_scgi.so, usr/lib/lighttpd/mod_indexfile.so, usr/lib/lighttpd/mod_vhostdb.so, usr/lib/lighttpd/mod_expire.so, usr/lib/lighttpd/mod_fastcgi.so, usr/lib/lighttpd/mod_redirect.so, usr/lib/lighttpd/mod_deflate.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/lighttpd.control 'Version: 1.4.64'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:82:linux",
+      "name": "linux",
+      "version": "5.15.19",
+      "purl": "pkg:generic/linux@5.15.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "boot/linux"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/kernel.control 'Version: 5.15.19' (packages kernel-modules kernel); legacy uImage name 'Linux-5.15.19-rt29w04.00.01' at boot/linux+0x20; module directory usr/lib/modules/5.15.19-rt29w04.00.01 (PREEMPT_RT patch rt29); kernel-modules package (14 upstream .ko) folded in"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,kernel,linux-rt"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.15.19-rt29,5.15.19-rt29w04.00.01"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:83:linux-pam",
+      "name": "linux-pam",
+      "version": "1.5.2",
+      "purl": "pkg:generic/linux-pam@1.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/unix_chkpwd, usr/lib/libpam.so.0.85.1, usr/lib/security/pam_unix.so, usr/sbin/unix_update, usr/lib/security/pam_deny.so, usr/lib/security/pam_pwhistory.so, usr/lib/security/pam_access.so, usr/lib/security/pam_warn.so, usr/lib/libpamc.so.0.82.1, usr/lib/security/pam_permit.so, usr/lib/libpam_misc.so.0.82.1, usr/lib/security/pam_rootok.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/pam.control 'Version: 1.5.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pam,libpam"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:84:logrotate",
+      "name": "logrotate",
+      "version": "3.15.0",
+      "purl": "pkg:generic/logrotate@3.15.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/logrotate, etc/logrotate.conf, etc/logrotate.d/wagolog.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/logrotate.control 'Version: 3.15.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:85:lsof",
+      "name": "lsof",
+      "version": "4.91",
+      "purl": "pkg:generic/lsof@4.91",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/lsof"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/lsof.control 'Version: 4.91+dfsg'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.91+dfsg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:86:mii-diag",
+      "name": "mii-diag",
+      "version": "2.11",
+      "purl": "pkg:generic/mii-diag@2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mii-diag"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/mii-diag.control 'Version: 2.11'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:87:mosquitto",
+      "name": "mosquitto",
+      "version": "1.6.7",
+      "purl": "pkg:generic/mosquitto@1.6.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/mosquitto_sub, usr/lib/libmosquitto.so.1.6.7, usr/bin/mosquitto_pub"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/mosquitto.control 'Version: 1.6.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmosquitto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:88:mtd-utils",
+      "name": "mtd-utils",
+      "version": "2.1.1",
+      "purl": "pkg:generic/mtd-utils@2.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ubiformat, usr/sbin/nandwrite, usr/sbin/flashcp, usr/sbin/mkfs.ubifs, usr/sbin/ubirmvol, usr/sbin/ubinfo, usr/sbin/mkfs.jffs2, usr/sbin/ubimkvol, usr/sbin/ubiattach, usr/sbin/flash_unlock, usr/sbin/nanddump, usr/sbin/jffs2dump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/mtd-utils.control 'Version: 2.1.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:89:nano",
+      "name": "nano",
+      "version": "2.9.8",
+      "purl": "pkg:generic/nano@2.9.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/nano"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/nano.control 'Version: 2.9.8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:90:ncurses",
+      "name": "ncurses",
+      "version": "6.2",
+      "purl": "pkg:generic/ncurses@6.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libncursesw.so.6.2, usr/share/terminfo/x/xterm-xfree86, usr/share/terminfo/x/xterm, usr/share/terminfo/v/vt220, usr/share/terminfo/a/ansi, usr/share/terminfo/d/dumb, usr/share/terminfo/x/xterm-color, usr/share/terminfo/s/screen-256color, usr/share/terminfo/s/screen, usr/share/terminfo/x/xterm-256color, usr/share/terminfo/l/linux, usr/share/terminfo/v/vt100"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ncurses.control 'Version: 6.2'; 'ncurses 6.2.20200212' in usr/lib/libncursesw.so.6.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:91:net-snmp",
+      "name": "net-snmp",
+      "version": "5.9.1",
+      "purl": "pkg:generic/net-snmp@5.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/snmpstatus, usr/bin/snmpbulkwalk, usr/lib/libnetsnmptrapd.so.40.1.0, usr/bin/snmptrap, usr/lib/libnetsnmpmibs.so.40.1.0, usr/lib/libnetsnmpagent.so.40.1.0, usr/lib/libnetsnmphelpers.so.40.1.0, usr/bin/snmpset, usr/bin/snmpvacm, usr/bin/snmptable, usr/bin/snmpbulkget, usr/bin/snmpget"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/net-snmp.control 'Version: 5.9.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:92:netkit-ftp",
+      "name": "netkit-ftp",
+      "version": "0.17",
+      "purl": "pkg:generic/netkit-ftp@0.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ftp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/netkit-ftp.control 'Version: 0.17'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:93:nfs-utils",
+      "name": "nfs-utils",
+      "version": "2.2.1",
+      "purl": "pkg:generic/nfs-utils@2.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/lib/nfs/rmtab, usr/sbin/showmount, usr/sbin/nfsiostat, var/lib/nfs/state, usr/sbin/start-statd, usr/sbin/nfsstat, var/lib/nfs/etab, usr/sbin/mount.nfs, usr/sbin/rpc.statd, usr/sbin/sm-notify"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/nfsutils.control 'Version: 2.2.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nfsutils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:94:nlohmann-json",
+      "name": "nlohmann-json",
+      "version": "3.10.4",
+      "purl": "pkg:generic/nlohmann-json@3.10.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/netconfd, usr/lib/libnetconf.so.1.1.0, usr/bin/ledserverd, usr/lib/libdiagnostic.so, usr/share/licenses/oss/license.nlohmann-json_3.10.4.txt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/nlohmann-json.control 'Version: 3.10.4'; header-only library; 'nlohmann' type names compiled into usr/bin/netconfd, usr/lib/libnetconf.so.1.1.0 and others; the opkg package only installs the licence file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:95:ntfs-3g",
+      "name": "ntfs-3g",
+      "version": "2017.3.23",
+      "purl": "pkg:generic/ntfs-3g@2017.3.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ntfs-3g.probe, usr/bin/lowntfs-3g, usr/bin/ntfs-3g, usr/lib/libntfs-3g.so.88.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ntfs-3g.control 'Version: 2017.3.23'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:96:ntpclient",
+      "name": "ntpclient",
+      "version": "365",
+      "purl": "pkg:generic/ntpclient@365",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/adjtimex, usr/sbin/ntpclient, etc/init.d/ntpclient, etc/ntpclient.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ntpclient.control 'Version: 365'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:97:openssh",
+      "name": "openssh",
+      "version": "8.9p1",
+      "purl": "pkg:generic/openssh@8.9p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ssh-keygen, usr/sbin/sftp-server, usr/bin/ssh, etc/ssh/ssh_config"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/openssh.control 'Version: 8.9p1'; 'OpenSSH_8.9p1' in usr/bin/ssh"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:98:openssl",
+      "name": "openssl",
+      "version": "1.1.1n",
+      "purl": "pkg:generic/openssl@1.1.1n",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/openssl, usr/lib/libcrypto.so.1.1, usr/lib/libssl.so.1.1, usr/lib/ssl/openssl.cnf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/openssl.control 'Version: 1.1.1n'; 'OpenSSL 1.1.1n  15 Mar 2022' in usr/lib/libcrypto.so.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:99:openvpn",
+      "name": "openvpn",
+      "version": "2.5.5",
+      "purl": "pkg:generic/openvpn@2.5.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/openvpn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/openvpn.control 'Version: 2.5.5'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:100:opkg",
+      "name": "opkg",
+      "version": "0.4.1",
+      "purl": "pkg:generic/opkg@0.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/opkg, usr/lib/libopkg.so.1.0.0, usr/share/opkg/intercept/update-modules, etc/opkg/opkg.conf, usr/share/opkg/intercept/depmod, usr/share/opkg/intercept/ldconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/opkg.control 'Version: 0.4.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:101:passwdqc",
+      "name": "passwdqc",
+      "version": "2.0.2",
+      "purl": "pkg:generic/passwdqc@2.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/security/pam_passwdqc.so, usr/lib/libpasswdqc.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/passwdqc.control 'Version: 2.0.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:102:pcre",
+      "name": "pcre",
+      "version": "8.44",
+      "purl": "pkg:generic/pcre@8.44",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcre.so.1.2.12"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libpcre.control 'Version: 8.44'; '8.44 2020-02-12' in usr/lib/libpcre.so.1.2.12"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:103:pcre2",
+      "name": "pcre2",
+      "version": "10.35",
+      "purl": "pkg:generic/pcre2@10.35",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/php7-cgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'10.35 2020-05-09' and php_pcre2_* symbols in usr/bin/php7-cgi (PHP's bundled PCRE2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:104:php",
+      "name": "php",
+      "version": "7.4.28",
+      "purl": "pkg:generic/php@7.4.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/php7-cgi, etc/php7/php.ini"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/php7.control 'Version: 7.4.28'; build paths 'build-target/php-7.4.28/...' and 'Zend Engine v3.4.0' in usr/bin/php7-cgi"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "php7,php-cgi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:105:php-pecl-pam",
+      "name": "php-pecl-pam",
+      "version": "2.2.3",
+      "purl": "pkg:generic/php-pecl-pam@2.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/php/pam.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/php-pam.control 'Version: 2.2.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "php-pam,pecl-pam"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:106:popt",
+      "name": "popt",
+      "version": "1.16",
+      "purl": "pkg:generic/popt@1.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpopt.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libpopt.control 'Version: 1.16'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpopt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:107:portmap",
+      "name": "portmap",
+      "version": "6.0",
+      "purl": "pkg:generic/portmap@6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/portmap, etc/init.d/portmapd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/portmap.control 'Version: 6.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:108:ppp",
+      "name": "ppp",
+      "version": "2.4.8",
+      "purl": "pkg:generic/ppp@2.4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/pppd/2.4.8/passprompt.so, usr/sbin/pppd, usr/sbin/pppdump, usr/lib/pppd/2.4.8/rp-pppoe.so, usr/sbin/pppstats, usr/bin/pon, usr/lib/pppd/2.4.8/passwordfd.so, usr/lib/pppd/2.4.8/winbind.so, usr/lib/pppd/2.4.8/radattr.so, usr/lib/pppd/2.4.8/pppoatm.so, usr/lib/pppd/2.4.8/radius.so, usr/lib/pppd/2.4.8/radrealms.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/ppp.control 'Version: 2.4.8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:109:procps-ng",
+      "name": "procps-ng",
+      "version": "3.3.16",
+      "purl": "pkg:generic/procps-ng@3.3.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ps, usr/lib/libprocps.so.8.0.2, usr/bin/top"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/procps.control 'Version: 3.3.16'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "procps"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:110:protobuf",
+      "name": "protobuf",
+      "version": "3.19.4",
+      "purl": "pkg:generic/protobuf@3.19.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libprotobuf-lite.so.3.19.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/protobuf.control 'Version: 3.19.4'; 'protobuf-cpp-3.19.4' build path in usr/lib/libprotobuf-lite.so.3.19.4.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:111:ptxdist",
+      "name": "ptxdist",
+      "version": "2020.08.0",
+      "purl": "pkg:generic/ptxdist@2020.08.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/os-release, usr/lib/init/rc-once.sh, etc/init.d/networking, etc/resolv.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/os-release.control 'Version: 1.0' (packages initmethod-bbinit machine-id os-release rc-once rootfs usr-rootfs); usr/lib/os-release 'NAME=PTXdist', 'VERSION=\"2020.08.0\"', 'PRETTY_NAME=\"PTXdist / WAGO-PFC\"'; PTXdist generic root file system packages (rootfs, usr-rootfs, initmethod-bbinit, rc-once, machine-id) folded in"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ptxdist-bsp"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:112:pure-ftpd",
+      "name": "pure-ftpd",
+      "version": "1.0.47",
+      "purl": "pkg:generic/pure-ftpd@1.0.47",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pure-ftpd, etc/init.d/pureftpd, etc/pure-ftpd.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/pureftpd.control 'Version: 1.0.47'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pureftpd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:113:pv",
+      "name": "pv",
+      "version": "1.6.6",
+      "purl": "pkg:generic/pv@1.6.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/pv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/pv.control 'Version: 1.6.6'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:114:qflash",
+      "name": "qflash",
+      "supplier": {
+        "name": "Quectel"
+      },
+      "version": "1.0.9",
+      "purl": "pkg:generic/qflash@1.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/qflash/qflash, usr/bin/qflash/readme"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/qflash.control 'Version: 1.0.9'; Quectel modem firmware flashing tool (opkg Maintainer \"Qualcomm\"); bundles TinyXML (tinyxml.cpp strings)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "quectel-qflash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:115:rauc",
+      "name": "rauc",
+      "version": "1.2",
+      "purl": "pkg:generic/rauc@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/rauc, usr/share/dbus-1/system.d/de.pengutronix.rauc.conf, usr/share/dbus-1/system-services/de.pengutronix.rauc.service, usr/libexec/rauc-service.sh, usr/sbin/rauc_failsafe.sh, etc/rauc/system.conf.pfcv1, etc/rauc/system.conf.pfcv2, etc/rauc/system.conf.pfcv3, etc/rauc/ca.cert.pem"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/rauc.control 'Version: 1.2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:116:re2",
+      "name": "re2",
+      "version": "2022-02-01",
+      "purl": "pkg:generic/re2@2022-02-01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libre2.so.9.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/re2.control 'Version: 2022+02+01'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2022+02+01"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:117:readline",
+      "name": "readline",
+      "version": "8.0",
+      "purl": "pkg:generic/readline@8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libreadline.so.8.0, etc/inputrc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/readline.control 'Version: 8.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:118:rpcbind",
+      "name": "rpcbind",
+      "version": "1.2.5",
+      "purl": "pkg:generic/rpcbind@1.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/rpcbind"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/rpcbind.control 'Version: 1.2.5'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:119:sed",
+      "name": "sed",
+      "version": "4.7",
+      "purl": "pkg:generic/sed@4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/sed"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/sed.control 'Version: 4.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:120:setserial",
+      "name": "setserial",
+      "version": "2.17",
+      "purl": "pkg:generic/setserial@2.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/setserial"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/setserial.control 'Version: 2.17'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:121:shadow",
+      "name": "shadow",
+      "version": "4.8.1",
+      "purl": "pkg:generic/shadow@4.8.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/useradd, usr/sbin/groupadd, usr/sbin/sulogin, usr/bin/passwd, usr/sbin/usermod, usr/sbin/groupmod, usr/bin/login, usr/sbin/nologin, usr/sbin/userdel, usr/sbin/groupdel, usr/bin/su, usr/bin/groups"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/shadow.control 'Version: 4.8.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:122:spawn-fcgi",
+      "name": "spawn-fcgi",
+      "version": "1.6.4",
+      "purl": "pkg:generic/spawn-fcgi@1.6.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/spawn-fcgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/spawn-fcgi.control 'Version: 1.6.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:123:sqlite",
+      "name": "sqlite",
+      "version": "3.28.0",
+      "purl": "pkg:generic/sqlite@3.28.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsqlite3.so.0.8.6, usr/bin/codesys3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/sqlite.control 'Version: 3280000'; '3.28.0' and source id '2019-04-16 19:49:53 884b4b7e...' in usr/lib/libsqlite3.so.0.8.6; a second copy with source id '2020-08-14 13:23:32 fca8dc8b...' (SQLite 3.33.0) is statically linked into usr/bin/codesys3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3280000,3.33.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:124:squashfs-tools",
+      "name": "squashfs-tools",
+      "version": "4.4",
+      "purl": "pkg:generic/squashfs-tools@4.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/unsquashfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/squashfs-tools.control 'Version: 4.4'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:125:strace",
+      "name": "strace",
+      "version": "5.7",
+      "purl": "pkg:generic/strace@5.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/strace"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/strace.control 'Version: 5.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:126:strongswan",
+      "name": "strongswan",
+      "version": "5.9.5",
+      "purl": "pkg:generic/strongswan@5.9.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/plugins/libstrongswan-pkcs7.so, usr/lib/plugins/libstrongswan-gcm.so, usr/lib/plugins/libstrongswan-revocation.so, usr/lib/plugins/libstrongswan-updown.so, usr/lib/plugins/libstrongswan-random.so, usr/lib/plugins/libstrongswan-pkcs8.so, usr/lib/plugins/libstrongswan-curl.so, usr/lib/plugins/libstrongswan-af-alg.so, usr/lib/plugins/libstrongswan-pgp.so, usr/bin/pki, usr/lib/plugins/libstrongswan-dnskey.so, usr/lib/plugins/libstrongswan-fips-prf.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/strongswan.control 'Version: 5.9.5'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:127:sudo",
+      "name": "sudo",
+      "version": "1.9.5p2",
+      "purl": "pkg:generic/sudo@1.9.5p2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/libexec/sudo/system_group.so, usr/libexec/sudo/sudo_noexec.so, usr/bin/sudo, usr/libexec/sudo/group_file.so, etc/sudoers"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/sudo.control 'Version: 1.9.5p2'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:128:swconfig",
+      "name": "swconfig",
+      "purl": "pkg:generic/swconfig",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/swconfig, usr/lib/libswconfig.so.0.0.0, etc/init.d/featuredetect_switch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/share/opkg/info/swconfig.control 'Version: 0'; opkg 'Version: 0' (OpenWrt swconfig, no release stated)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "openwrt-swconfig"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:129:sysfsutils",
+      "name": "sysfsutils",
+      "version": "2.1.0",
+      "purl": "pkg:generic/sysfsutils@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsysfs.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/libsysfs.control 'Version: 2.1.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsysfs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:130:syslog-ng",
+      "name": "syslog-ng",
+      "version": "3.34.1",
+      "purl": "pkg:generic/syslog-ng@3.34.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/syslog-ng/libafsocket.so, usr/lib/syslog-ng/libsecure-logging.so, usr/lib/syslog-ng/libafuser.so, usr/lib/syslog-ng/libkvformat.so, usr/lib/syslog-ng/libappmodel.so, usr/lib/syslog-ng/libbasicfuncs.so, usr/lib/syslog-ng/libgraphite.so, usr/lib/syslog-ng/libjson-plugin.so, usr/lib/syslog-ng/libafprog.so, usr/lib/syslog-ng/libtfgetent.so, usr/lib/syslog-ng/libcryptofuncs.so, usr/lib/syslog-ng/libaffile.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/syslogng.control 'Version: 3.34.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "syslogng"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:131:tar",
+      "name": "tar",
+      "version": "1.32",
+      "purl": "pkg:generic/tar@1.32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/tar.control 'Version: 1.32'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:132:tcpdump",
+      "name": "tcpdump",
+      "version": "4.99.1",
+      "purl": "pkg:generic/tcpdump@4.99.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/tcpdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/tcpdump.control 'Version: 4.99.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:133:tinyxml",
+      "name": "tinyxml",
+      "purl": "pkg:generic/tinyxml",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/qflash/qflash"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'tinyxml.cpp', 'tinyxmlparser.cpp' and TiXml* class names in usr/bin/qflash/qflash; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:134:tzdata",
+      "name": "tzdata",
+      "purl": "pkg:generic/tzdata",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/share/zoneinfo/zoneinfos, etc/localtime, etc/timezone, etc/TZname, usr/share/zoneinfo/zoneinfo.tar.bz2, etc/TZ, usr/share/zoneinfo/allzones"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/share/opkg/info/timezone.control 'Version: 1.0'; usr/share/zoneinfo/zoneinfo.tar.bz2 (615 entries, no version file); opkg 'timezone 1.0' is the PTXdist packaging version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:135:uci",
+      "name": "uci",
+      "purl": "pkg:generic/uci",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libuci.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/share/opkg/info/libuci.control 'Version: gitmaster'; opkg 'Version: gitmaster' (OpenWrt UCI library, git snapshot; no release stated)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuci"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:136:udev",
+      "name": "udev",
+      "version": "182",
+      "purl": "pkg:generic/udev@182",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/udev/udevd, usr/bin/udevadm, usr/lib/libudev.so.0.13.1, usr/lib/udev/rules.d/75-net-description.rules, usr/lib/udev/rules.d/60-persistent-storage.rules, usr/lib/udev/rules.d/95-udev-late.rules, usr/lib/udev/rules.d/60-persistent-input.rules, usr/lib/udev/rules.d/78-sound-card.rules, usr/lib/udev/rules.d/50-udev-default.rules, usr/lib/udev/rules.d/75-tty-description.rules, etc/init.d/udev, usr/lib/udev/rules.d/60-persistent-alsa.rules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/udev.control 'Version: 182'; 'udev-182' in usr/lib/udev/udevd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:137:unified-automation-ansi-c-sdk",
+      "name": "unified-automation-ansi-c-sdk",
+      "supplier": {
+        "name": "Unified Automation GmbH"
+      },
+      "version": "1.9.2",
+      "purl": "pkg:generic/unified-automation-ansi-c-sdk@1.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libuastack.so, usr/bin/opcua-server"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/opcuacsdk.control 'Version: 1.9.2'; 'Generated with Unified Automation Ansi C SDK using OpenSSL', '1.9.2.463' and build path 'build-target/opcuacsdk-1.9.2/src/uaserver/...' in usr/bin/opcua-server (server SDK statically linked); stack in usr/lib/libuastack.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "opcuacsdk,uastack,ua-ansi-c-sdk"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.9.2.463"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:138:unzip",
+      "name": "unzip",
+      "version": "6.0",
+      "purl": "pkg:generic/unzip@6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/unzip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/unzip.control 'Version: 6.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:139:usbutils",
+      "name": "usbutils",
+      "version": "007",
+      "purl": "pkg:generic/usbutils@007",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/share/usb.ids"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/usbutils.control 'Version: 007'; only usr/share/usb.ids is installed (no lsusb binary)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:140:util-linux",
+      "name": "util-linux",
+      "version": "2.36",
+      "purl": "pkg:generic/util-linux@2.36",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/mountpoint, usr/sbin/swapon, usr/bin/ipcs, usr/sbin/blkid, usr/bin/mount, usr/bin/uuidgen, usr/lib/libblkid.so.1.1.0, usr/sbin/cfdisk, usr/lib/libfdisk.so.1.1.0, usr/sbin/findfs, usr/lib/libsmartcols.so.1.1.0, usr/lib/libmount.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/util-linux-ng.control 'Version: 2.36'; 'util-linux 2.36' in usr/bin/chrt and others"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "util-linux-ng"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:141:watchdog",
+      "name": "watchdog",
+      "version": "5.15",
+      "purl": "pkg:generic/watchdog@5.15",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/watchdog, etc/watchdog.conf, etc/init.d/watchdog"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/watchdog.control 'Version: 5.15'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:142:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "version": "2.10",
+      "purl": "pkg:generic/wpa_supplicant@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/wpa_passphrase, usr/sbin/wpa_supplicant, usr/share/dbus-1/system-services/fi.w1.wpa_supplicant1.service, usr/share/dbus-1/system.d/wpa_supplicant.conf, etc/wpa_supplicant.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/wpa-supplicant.control 'Version: 2.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wpa-supplicant,hostap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:143:xmlstarlet",
+      "name": "xmlstarlet",
+      "version": "1.6.1",
+      "purl": "pkg:generic/xmlstarlet@1.6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/xmlstarlet"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/xmlstarlet.control 'Version: 1.6.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:144:xz",
+      "name": "xz",
+      "version": "5.2.5",
+      "purl": "pkg:generic/xz@5.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblzma.so.5.2.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/xz.control 'Version: 5.2.5'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzma"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:145:zip",
+      "name": "zip",
+      "version": "3.0",
+      "purl": "pkg:generic/zip@3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/zip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/zip.control 'Version: 3.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wago-pfc-750-8x0x:146:zlib",
+      "name": "zlib",
+      "version": "1.2.11",
+      "purl": "pkg:generic/zlib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libz.so.1.2.11"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/share/opkg/info/zlib.control 'Version: 1.2.11'; 'deflate 1.2.11' in usr/lib/libz.so.1.2.11"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}
