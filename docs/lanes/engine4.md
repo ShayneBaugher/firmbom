@@ -76,20 +76,38 @@ A superblock that cannot be read (cut, flipped, signed `OSTSGNDT`, garbage) leav
 Why not applied: the part payload is libostree's own bytecode (its format document calls it an implementation detail), applying it
 needs the base commit's file objects, and the result would be the same files a commit checkout already gives. Not done: reading the
 objects out of a delta from nothing; signed superblocks beyond naming them.
-Fixture: `tests/fixtures/eng4/ostree_deltas.zip` (README there); `test_eng4_ostree_delta.py` (20 tests).
+Fixture: `tests/fixtures/eng4/ostree_deltas.zip` (README there); `test_eng4_ostree_delta.py` (13 tests).
 
 ## 5. Bound and measure
 
 The cost of the new work is in the parent process only: the three added member hooks run once per container attach (a name filter
 first: `sparsechunk`/`rawprogram` names, `deltas/` paths, an EWF `.E01`-shaped name), and `Engine._siblings` once for the scan input
-and only for a handler that declares a pattern. Timing: see the table at the end of this file.
+and only for a handler that declares a pattern.
+
+Measured on the 13 closed-source bench inputs (`bench/closed-source/corpus.json`; extraction only, isolated workers as in a scan, one run of
+the base `d06307d2` source and one of this branch, `D:\firmbom-work\u4\dl\engine\timing.py`; the machine was shared with other scans, so
+wall times are not comparable and the parent process's CPU seconds, where all the new work runs, are what is compared):
+
+| | base | branch |
+|---|---|---|
+| parent-process CPU, 13 inputs | 114.0 s | 111.7 s (-2.1 %: noise; per input -17 % to +20 %, the large ones within +-5 %) |
+| time inside `_sibling_entries` (all hooks) | 0.46 s | 0.75 s (+0.3 s, +0.26 % of the parent CPU, less of the total with the workers) |
+| nodes produced | identical on all 13 | identical on all 13 |
+
+The budget is +3 % of CPU: met. The hooks fire only on names that can belong to a set, so the cost is the name filter per member.
 
 ## Verification
 
 Tests (all pass, no WSL needed): `test_eng4_sparseset.py` 18, `test_eng4_hooks.py` 4, `test_eng4_zip64.py` 7,
-`test_eng4_ostree_delta.py` 20; with `test_arc_split`, `test_fs3_ewf_set`, `test_eng3_vendor`, `test_partitions_boot`,
+`test_eng4_ostree_delta.py` 13 (42 in all); with `test_arc_split`, `test_fs3_ewf_set`, `test_eng3_vendor`, `test_partitions_boot`,
 `test_size_ratchet`, `test_architecture` green. One failure in `test_review_defects.py::test_uefi_lzma_dictionary_is_bounded_by_its_output`
 is the test itself: `lzma.compress` with a 1 GiB dictionary raises MemoryError on this shared machine (not related to this lane).
+
+Fuzz (`python -m bench fuzz <handler> --seed 1 --out D:\firmbom-work\u4\dl\engine\fuzz`): `trx` 40 s, 3,769 executions, 628 matched, no
+finding. `android-sparse-set` and `qcom-flash-set` cannot be fuzzed by that tool: their probes accept only a file with a part or
+`rawprogram` name and the tool runs inputs under its own file names (60 s, 68,375 executions, 0 matched, 0 seeds). Their join logic is
+exercised instead by the seeded damage test (150 rounds of bit flips, cuts and header words over a three-part set: only `JoinError`
+or a correctly sized image), the hostile cases above, and, for the fall-back path, `and_sparse`'s own fuzz in the harden lane.
 
 ## Needs outside this lane
 
