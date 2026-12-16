@@ -302,3 +302,20 @@ def test_yaffs2_nand_geometries_beyond_2048_64_are_read(tmp_path, name):
     got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
     assert got == {"fruits/apple.txt": 6, "fruits/banana.txt": 7, "fruits/cherry.txt": 7, "fruits/tomato.txt": 7,
                    "vegetables/kale.txt": 5, "vegetables/potato.txt": 7}
+
+def test_zip_member_with_another_name_in_its_local_header_is_still_read(tmp_path):
+    """python's zipfile refuses a member whose local header names another file than the central directory; the
+    archive is still readable (7-zip and unblob read it): content kept, central name used, the difference reported."""
+    bio = io.BytesIO()
+    with zipfile.ZipFile(bio, "w") as z:
+        z.writestr("blue.txt", b"blue\n")
+        z.writestr("red.txt", b"red\n")
+    raw = bytearray(bio.getvalue())
+    at = raw.index(b"blue.txt")  # the local header's copy comes first
+    raw[at:at + 8] = b"navy.txt"
+    tree, _ = scan(tmp_path, bytes(raw), "renamed.zip")
+    root = tree.nodes[0]
+    assert root.fmt == "zip"
+    got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind != "dir"}
+    assert got == {"blue.txt": 5, "red.txt": 4}, got
+    assert any("local header" in w for w in root.meta.get("warnings", [])), root.meta

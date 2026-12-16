@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import io
 import stat
 import struct
@@ -117,10 +118,31 @@ class Zip(Handler):
                     ctx.warn(f"{name}: {e}")
                     ctx.add_other(name, "unsupported-compression")
                 except (zipfile.BadZipFile, EOFError, OSError, ValueError) as e:
+                    if "differ" in str(e) and self._read_renamed(ctx, zf, zi, name, mode):
+                        continue
                     ctx.warn(f"{name}: {e}")
             if enc:
                 ctx.warn(f"{enc} encrypted members not extracted")
             synthesize_block_images(ctx)
+
+
+    @staticmethod
+    def _read_renamed(ctx, zf, zi, name, mode) -> bool:
+        """A member whose local header names another file than the central directory (python refuses it): read it with
+        the local header's name and keep the central directory's name, as the other extractors do."""
+        try:
+            zf.fp.seek(zi.header_offset)
+            hdr = zf.fp.read(30)
+            nlen = struct.unpack_from("<H", hdr, 26)[0]
+            local = zf.fp.read(nlen)
+            alt = copy.copy(zi)
+            alt.orig_filename = local.decode("cp437" if not zi.flag_bits & 0x800 else "utf-8", "replace")
+            with zf.open(alt) as member:
+                ctx.add_file(name, member, mode=mode)
+            ctx.warn(f"{name}: the local header says {alt.orig_filename!r}; kept the central directory name")
+            return True
+        except (zipfile.BadZipFile, EOFError, OSError, ValueError, struct.error, NotImplementedError):
+            return False
 
 
 class Tar(Handler):
