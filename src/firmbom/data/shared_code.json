@@ -1,0 +1,6 @@
+{
+  "_comment": "A project whose strings or code also live in another project's own files: component name -> signature ids. A sighting of the component without a release, in a file that is one of those projects' own by name, is that project's code.",
+  "hostapd": ["wpa_supplicant"],
+  "libfcgi": ["php"],
+  "cpupower": ["cpufrequtils"]
+}
