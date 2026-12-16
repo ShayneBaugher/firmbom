@@ -39,3 +39,19 @@ firmbom. Script: `D:\firmbom-work\u3\dl\fs\sh\mky1.sh` (not committed).
 `y1_fruits_le.yffs`, `y1_fruits_be.yffs`, `y1_links.yaffs`: copied unchanged from the MIT-licensed onekey-sec/unblob test
 set (`tests/integration/filesystem/yaffs/__input__`); written by other tools, the big-endian one on a big-endian host
 (mkyaffsimage only writes host byte order). Expected contents are that repository's `__output__` files.
+
+## ext2/3/4 damage (`tests/test_fs3_ext.py`)
+
+All four are 16 MiB, 1 KiB-block images written by e2fsprogs 1.47 (`mke2fs -q -t ext4|ext2 -b 1024 -d tree img 16M`,
+`tree` = invented files, one symlink, 30 small files), xz-packed (about 26 KB each). Script:
+`D:\firmbom-work\u3\dl\fs\sh\mkext.sh`.
+
+| file | damage |
+|---|---|
+| `ext_salv_sb.img.xz` | ext4, primary superblock bytes 0-0x37 and 0x3a-0xff overwritten, magic kept |
+| `ext_salv_gdt.img.xz` | ext4, primary group descriptor block zeroed |
+| `ext_salv_ext2.img.xz` | ext2, primary group descriptor block zeroed |
+| `ext_jrn.img.xz` | ext4 with two committed journal transactions that overwrite the first block of `data/a.txt` and `data/c.txt` (`debugfs -w`: `jo`, `jw -b N file`, `jc`), not checkpointed |
+
+`ext_base_manifest.txt`: `path kind sha256-or-target` of the source tree. `ext_jrn_manifest.txt`: the same listing taken
+from `ext_jrn.img` after `e2fsck -fy` replayed its journal (the independent oracle for the replay).

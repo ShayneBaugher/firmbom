@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, NamedTuple
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
-from . import squashfs_legacy, squashfs_v1
+from . import fs3_ext, squashfs_legacy, squashfs_v1
 
 MAX_DIR_DEPTH = 256
 MAX_DIR_BYTES = 64 << 20  # a directory's entries are read into memory: no real directory is larger
@@ -522,6 +522,37 @@ class Ext(Handler):
         sb = read_at(f, offset + 1024, 1024)
         if len(sb) < 1024 or sb[0x38:0x3A] != b"\x53\xef":
             return None
+        info = self._sb_info(sb, size - offset)
+        if info is not None:
+            gd = read_at(f, offset + (info["first_data"] + 1) * info["block_size"], 32)
+            if len(gd) >= 16 and 0 < struct.unpack_from("<I", gd, 8)[0] < info["blocks"]:
+                return self._match(offset, size - offset, info)
+        return self._salvage_probe(f, offset, size, sb)
+
+    def _salvage_probe(self, f, offset, size, primary):
+        """The primary superblock or first group descriptor is unusable: look for a backup superblock."""
+        for group, boff, bs in fs3_ext.backup_candidates(primary, size - offset):
+            bsb = read_at(f, offset + boff, 1024)
+            if len(bsb) < 1024 or bsb[0x38:0x3A] != b"\x53\xef" or struct.unpack_from("<H", bsb, 0x5A)[0] != group:
+                continue
+            info = self._sb_info(bsb, size - offset)
+            if info is None or info["block_size"] != bs:
+                continue
+            gd = read_at(f, offset + boff - boff % bs + bs, 32)
+            if len(gd) < 16 or not 0 < struct.unpack_from("<I", gd, 8)[0] < info["blocks"]:
+                continue
+            info["backup_group"] = group
+            info["backup_offset"] = boff
+            return self._match(offset, size - offset, info)
+        return None
+
+    def _match(self, offset, remaining, info):
+        length = min(info["blocks"] * info["block_size"], remaining)
+        return Match(self.name, offset, length, info["fmt"], {k: v for k, v in info.items() if k != "fmt"} | {
+            "revision": info["revision"]})
+
+    def _sb_info(self, sb, remaining):
+        """Superblock-only consistency checks; the facts of a plausible volume, else None."""
 
         def u32(o: int) -> int:
             return struct.unpack_from("<I", sb, o)[0]
@@ -561,14 +592,7 @@ class Ext(Handler):
             return None
         if inodes_count != inodes_per_group * groups:
             return None
-        remaining = size - offset
         if remaining < 2048:
-            return None
-        gd = read_at(f, offset + (first_data + 1) * bs, 32)
-        if len(gd) < 16:
-            return None
-        inode_table = struct.unpack_from("<I", gd, 8)[0]
-        if inode_table == 0 or inode_table >= blocks:
             return None
         if feat_incompat & EXT_INCOMPAT_EXTENTS_OR_FLEX or is64:
             fmt = "ext4"
@@ -576,12 +600,30 @@ class Ext(Handler):
             fmt = "ext3"
         else:
             fmt = "ext2"
-        length = min(blocks * bs, remaining)
-        return Match(self.name, offset, length, fmt, {
-            "block_size": bs, "blocks": blocks, "inodes": inodes_count, "revision": rev,
-            "journal": bool(feat_compat & EXT_COMPAT_HAS_JOURNAL),
-        })
+        return {"fmt": fmt, "block_size": bs, "blocks": blocks, "inodes": inodes_count, "revision": rev,
+                "journal": bool(feat_compat & EXT_COMPAT_HAS_JOURNAL), "first_data": first_data, "groups": groups,
+                "desc_size": desc_size, "needs_recovery": bool(feat_incompat & 0x4)}
+    def _journal(self, vol, stream, bs, info, ctx) -> dict:
+        """Committed, not yet checkpointed journal transactions as replacement blocks ({} when none or unreadable)."""
+        if not info.get("journal"):
+            return {}
+        try:
+            jf = vol.inodes[8].open("rb")
 
+            def read_jblock(n: int) -> bytes:
+                jf.seek(n * bs)
+                return jf.read(bs).ljust(bs, b"\0")
+
+            blocks = fs3_ext.replay_journal(read_jblock, bs, ctx)
+        except LimitExceeded:
+            raise
+        except Exception as ex:  # noqa: BLE001 - an unreadable journal leaves the volume as it is on disk
+            ctx.warn(f"ext: journal not replayed: {type(ex).__name__}: {ex}")
+            return {}
+        if blocks:
+            ctx.warn(f"ext: replayed {len(blocks)} blocks of committed journal transactions (not yet on disk)")
+            ctx.meta["ext"]["journal_replayed_blocks"] = len(blocks)
+        return blocks
     def extract(self, src, offset, length, ctx, m):
         bs = m.info.get("block_size", 1024)
         blocks = m.info.get("blocks", 0)
@@ -594,11 +636,23 @@ class Ext(Handler):
             raise NotThisFormat(f"ext4 library unavailable: {type(ex).__name__}: {ex}") from ex
         try:
             with open(src, "rb") as f:
-                stream = io.BufferedReader(Window(f, offset, length), 1 << 16)
+                window = io.BufferedReader(Window(f, offset, length), 1 << 16)
+                stream: Any = window
+                if "backup_group" in m.info:
+                    patches = fs3_ext.salvage_patches(window, 0, 0, bs, m.info["backup_group"], m.info["backup_offset"],
+                                                      m.info["groups"], m.info["desc_size"])
+                    stream = io.BufferedReader(fs3_ext.Overlay(window, bs, patches), 1 << 16)
+                    ctx.warn(f"ext: primary superblock or group descriptors unusable; read the backup in block group "
+                             f"{m.info['backup_group']}")
+                    ctx.meta["ext"]["backup_group"] = m.info["backup_group"]
                 try:
                     vol = Volume(stream, ignore_checksum=True)
                 except Exception as ex:  # noqa: BLE001
                     raise NotThisFormat(f"ext superblock rejected: {type(ex).__name__}: {ex}") from ex
+                replay = self._journal(vol, stream, bs, m.info, ctx)
+                if replay:
+                    stream = io.BufferedReader(fs3_ext.Overlay(stream, bs, [], replay), 1 << 16)
+                    vol = Volume(stream, ignore_checksum=True)
                 _ExtWalker(vol, bs, blocks, ctx).walk()
         except (LimitExceeded, NotThisFormat):
             raise
