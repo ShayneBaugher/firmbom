@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import struct
@@ -71,4 +72,35 @@ def test_te_hostile_input_is_not_claimed(tmp_path: Path):
         p.write_bytes(bad)
         r = scan(p, tmp_path / "w2", isolate=False)
         assert not any(n.path.endswith("image.efi") for n in r.tree.nodes)
+
+def _varstore(tmp_path):
+    p = tmp_path / "VARS.fd"
+    p.write_bytes(gzip.decompress((FIX / "OVMF_VARS_4M.ms.fd.gz").read_bytes()))
+    return p
+
+
+def test_varstore_variables_and_secure_boot_certificates(tmp_path: Path):
+    p = _varstore(tmp_path)
+    r = scan(p, tmp_path / "w", isolate=False)
+    nodes = {n.path.split("/", 1)[1]: n for n in r.tree.nodes if "/" in n.path}
+    size = {k.split("/")[-1]: n.size for k, n in nodes.items() if k.endswith(".bin")}
+    # the sizes virt-fw-vars (python package virt-firmware) lists for the variables in force
+    assert size["db-D719B2CB-3D3A-4596-A3BC-DAD00E67656F.bin"] == 7636
+    assert size["dbx-D719B2CB-3D3A-4596-A3BC-DAD00E67656F.bin"] == 76
+    assert size["KEK-8BE4DF61-93CA-11D2-AA0D-00E098032B8C.bin"] == 3936
+    assert size["PK-8BE4DF61-93CA-11D2-AA0D-00E098032B8C.bin"] == 870
+    assert len([k for k in size]) == 30
+    certs = [n for k, n in nodes.items() if ".certs/" in k and k.endswith(".der")]
+    assert len(certs) == 5 + 3 + 1
+    assert all(n.size > 300 for n in certs)
+    assert any(c.name == "Microsoft UEFI CA 2023" for c in r.components)
+
+
+def test_varstore_damaged_is_not_claimed(tmp_path: Path):
+    raw = bytearray(gzip.decompress((FIX / "OVMF_VARS_4M.ms.fd.gz").read_bytes()))
+    for bad in (bytes(raw[:2000]), bytes(raw[:72 + 28]) + b"\xff" * 200, bytes(raw[:100]) + b"\x00" * 500):
+        p = tmp_path / "bad.fd"
+        p.write_bytes(bad)
+        r = scan(p, tmp_path / "w", isolate=False)
+        assert not any(".certs/" in n.path for n in r.tree.nodes)
 

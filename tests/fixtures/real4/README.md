@@ -8,3 +8,7 @@
 - `pei-small.te` (1,496 bytes): a UEFI Terse Executable (a PEI module, AArch64) cut unchanged from the firmware volume of
   `QEMU_EFI.fd` in the Ubuntu 24.04 `qemu-efi-aarch64` 2024.02-2ubuntu0.10 package (EDK2, BSD-2-Clause-Patent;
   the TE with the fewest bytes found by searching the volume for the `VZ` signature at the start of a file section).
+- `OVMF_VARS_4M.ms.fd.gz` (gzip of the unchanged 540,672-byte file): the NVRAM variable store with Secure Boot keys of the
+  Ubuntu 24.04 `ovmf` 2024.02-2ubuntu0.10 package (`/usr/share/OVMF/OVMF_VARS_4M.ms.fd`, EDK2 BSD-2-Clause-Patent).
+  Independent view: `virt-fw-vars -i OVMF_VARS_4M.ms.fd --output-json` (python package `virt-firmware`) lists 30 variables
+  (db 7636 bytes, dbx 76, KEK 3936, PK 870, certdb, boot entries ...); the handler emits the same 30 by name and size.
