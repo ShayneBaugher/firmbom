@@ -202,3 +202,50 @@ def test_fmp_authenticated_image_hostile_input_is_not_claimed(tmp_path: Path):
         d.mkdir()
         r, _nodes_ = _nodes(d, data)
         assert r.tree.nodes[0].fmt != "fmp-auth-image", name
+
+
+def _fpt(partitions: dict[str, bytes], wrapper: bool = False) -> bytes:
+    """An ME region: 16 bytes of 0xFF, the Flash Partition Table at 0x10, partitions 0x1000 apart."""
+    region = bytearray(b"\xff" * 0x1000)
+    region[0x10:0x30] = struct.pack("<4sIBBB", b"$FPT", len(partitions), 0x20, 0x10, 0x20).ljust(0x20, b"\0")
+    table = b""
+    for name, data in partitions.items():
+        table += struct.pack("<4s4sIIIIII", name.encode(), b"\0" * 4, len(region), len(data), 0, 0, 0, 0)
+        region += data + bytes(-len(data) % 0x1000)
+    region[0x30:0x30 + len(table)] = table
+    return (b"MSS1\x10\x00\x00\x00" + bytes(8) if wrapper else b"") + bytes(region)
+
+
+def test_intel_cpd_modules_and_manifest_version(tmp_path: Path):
+    _r, nodes = _nodes(tmp_path, (FIX / "me-pchc.cpd").read_bytes())
+    root = _r.tree.nodes[0]
+    assert root.fmt == "intel-cpd" and root.meta["format_info"]["firmware_version"] == "16.1.0.1014"
+    assert root.meta["format_info"]["partition"] == "PCHC"
+    assert any(n.endswith(".man") for n in nodes)
+
+
+@pytest.mark.parametrize("wrapper", [False, True])
+def test_intel_fpt_partitions_are_opened(tmp_path: Path, wrapper: bool):
+    cpd = (FIX / "me-pchc.cpd").read_bytes()
+    r, nodes = _nodes(tmp_path, _fpt({"PCHC": cpd, "IVBP": bytes(100)}, wrapper=wrapper))
+    assert r.tree.nodes[0].fmt == "intel-fpt"
+    assert nodes["PCHC.bin"].fmt == "intel-cpd" and nodes["PCHC.bin"].size == len(cpd)
+    assert nodes["IVBP.bin"].size == 100
+
+
+def test_intel_me_hostile_input_is_not_claimed(tmp_path: Path):
+    cpd = (FIX / "me-pchc.cpd").read_bytes()
+    good = _fpt({"PCHC": cpd})
+    cases = {
+        "count": good[:0x14] + struct.pack("<I", 100000) + good[0x18:],
+        "version": good[:0x18] + b"\x99" + good[0x19:],
+        "name": good[:0x30] + b"../x" + good[0x34:],
+        "beyond": good[:0x38] + struct.pack("<I", 1 << 30) + good[0x3C:],
+        "cpd-count": b"$CPD" + struct.pack("<I", 1 << 20) + cpd[8:],
+        "cpd-cut": cpd[:64],
+    }
+    for name, data in cases.items():
+        d = tmp_path / name
+        d.mkdir()
+        r, _n = _nodes(d, data)
+        assert r.tree.nodes[0].fmt not in ("intel-fpt", "intel-cpd"), name
