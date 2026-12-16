@@ -27,3 +27,15 @@ bytes), a character and a block device, a FIFO and a socket.
 (`tests/integration/filesystem/squashfs/squashfs_v1/*/__input__`). They were written by someone else's tool, which makes
 them the independent check of the layout; the expected file hashes in the test come from that repository's own
 `__output__` directories.
+
+## yaffs1 (`tests/test_fs3_yaffs1.py`)
+
+`y1_mk.img` (78 KB, little endian): `mkyaffsimage tree out` built from the Android mirror of the yaffs2 tree
+(https://android.googlesource.com/platform/external/yaffs2, `yaffs2/utils/mkyaffsimage.c` + `yaffs_ecc.c`,
+`gcc -w -O2 -I.. -DCONFIG_YAFFS_UTIL`), 53 objects: files of 0, 513, 1024, 20000 bytes (multi-chunk), a hard link, a
+symlink, an empty directory. `y1_manifest.txt` is made from the source tree (`path kind sha256-or-target`), not from
+firmbom. Script: `D:\firmbom-work\u3\dl\fs\sh\mky1.sh` (not committed).
+
+`y1_fruits_le.yffs`, `y1_fruits_be.yffs`, `y1_links.yaffs`: copied unchanged from the MIT-licensed onekey-sec/unblob test
+set (`tests/integration/filesystem/yaffs/__input__`); written by other tools, the big-endian one on a big-endian host
+(mkyaffsimage only writes host byte order). Expected contents are that repository's `__output__` files.

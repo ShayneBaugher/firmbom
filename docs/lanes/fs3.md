@@ -27,3 +27,22 @@ test set, LE and BE) give the same three file hashes as their reference output.
 
 Not read: uid/gid values, mkfs time; vendor-magic (`shsq`, `qshs`, ...) 1.0 images are accepted by the reader but
 **not verified on a real sample**.
+
+## yaffs1 (`handlers/fs3_yaffs1.py`): opened
+
+512-byte chunks with a 16-byte spare area (`yaffs_Spare`, packed tags 1), both byte orders, headers and data chunks
+with serial-number supersede, deleted chunks (page status 0) and bad blocks skipped, files, directories, symlinks, hard
+links, special objects (named only). Probe: root header at offset 0 with matching tags (chunk 0, object 1, serial 0,
+byte count 0x3ff) and at least one more valid chunk among the first 32. A header size claim beyond the data chunks
+present (by more than 1 MiB) is clipped with a warning rather than zero-filled.
+
+Verified: a real `mkyaffsimage` image (Android mirror of the yaffs2 sources, 53 objects, multi-chunk files, hard link,
+symlink): every hash and link target equals the source tree. Big-endian and link cases on three images written by other
+tools (unblob test set). Not verified on a real sample: serial-number supersede and deleted-chunk handling after
+in-place updates (no sample has them); 1024-byte-chunk yaffs1 builds (closed, not detected).
+
+## Environment note
+
+Installing `gcc-multilib` in `binsbom` (needed only to build the 32-bit squashfs 1.x writer) removed the cross
+compilers (aarch64, arm-gnueabihf, mips, mipsel, powerpc, riscv64 gcc/g++). They were reinstalled afterwards from the
+archive; nothing else changed. A 32-bit build is still present as a binary under `D:\firmbom-work\u3\dl\fs\sq1`.
