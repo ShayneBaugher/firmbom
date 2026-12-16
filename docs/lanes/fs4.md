@@ -10,9 +10,9 @@ drivers inside a throwaway qemu VM (see `tests/fixtures/fs4/README.md`); big ima
 |---|---|---|
 | NILFS2 | named with superblock facts (`fs_named.py`) | **opened** (`fs4_nilfs2.py`) |
 | JFS | named with facts | **opened** (`fs4_jfs.py`) |
-| WIM LZMS (ESD) | named, not read | see below |
-| UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | see below |
-| bcachefs, ZFS | named with facts | see below |
+| WIM LZMS (ESD) | named, not read | **opened** (see "WIM LZMS and solid resources") |
+| UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | **VAT opened; metadata partition and VAT verified** (see "UDF 2.50") |
+| bcachefs, ZFS | named with facts | **named-closed, unchanged** (see "bcachefs and ZFS") |
 | WIM LZMS (ESD, solid, `--compress=LZMS`) | named, not read ("LZMS is not read") | **opened** (`fs4_lzms.py`, `wim.py`) |
 | UDF 2.50/2.60 (metadata partition, VAT) | metadata partition read; VAT reported only | **opened** (`udf.py`: VAT read added), verified against the kernel driver |
 | ReFS | `data` | **named-closed** (`fs4_refs.py`), not verified on a real sample |
@@ -111,3 +111,20 @@ byte-flipped blocks fail fast.
 
 Not done: speed (pure Python: roughly 0.5 MB/s, so a multi-gigabyte ESD takes hours and the engine's limits apply first),
 WIMBoot / pointer-only WIMs, encrypted or pipable WIMs, named data streams, hard-link groups beyond what the lookup hash gives.
+
+## bcachefs and ZFS: named-closed, not opened (`handlers/fs_named.py`, unchanged)
+
+Both stay named with the facts their superblocks give (bcachefs version and device count; ZFS pool facts from a real pool
+image). They were not opened in this round, deliberately, after the first four formats and the UDF/WIM work:
+
+* bcachefs: reading even an uncompressed, unencrypted single-device volume means walking the btree (bkey format with
+  per-node packed key formats, extents with checksums and replicas, the inode, dirent and xattr btrees, journal replay for
+  data not yet written into the trees). The on-disk format is still moving between kernel releases (the Linux 6.8 module in
+  the reference VM and the installed bcachefs-tools disagree about minor versions), so a reader written now would be checked
+  against a moving reference. `bcachefs-tools` and `bcachefs.ko` are available in the lane environment for a later round.
+* ZFS: a single-vdev, unencrypted reader needs the uberblock ring, the block-pointer tree with DVA indirection, the DMU
+  object sets, the ZAP (micro and fat) directory format, dnode block layouts and LZ4/LZJB/gzip/zstd record decompression.
+  The OpenZFS module is in the reference kernel packages, but no pool-building tool was installed in this round.
+
+Neither is guessed at: they end named with a reason. `apfs.py` was not changed: it reads the current tree and says so for
+volumes with snapshots; no tool in the lane environment writes APFS, so snapshot handling is not verified.
