@@ -302,10 +302,7 @@ class Lzfse(Handler):
             if total > min(ctx.budget_bytes, max(64 << 20, RATIO * n)):
                 raise NotThisFormat("LZFSE output over the limit")
             data = read_at(f, offset, n)
-        # a bvx1 block header is 772 bytes (its structure is padded to 4 bytes); the shared decoder (handlers/_lzfse.py,
-        # outside this lane) reads the payload at 770: the two pad bytes are taken out of the copy it is given
-        data = b"".join(data[s:s + 770] + data[s + 772:s + sz] if tag == LZ_V1 else data[s:s + sz]
-                        for s, sz, tag in chain) + LZ_END
+        data = b"".join(data[s:s + sz] for s, sz, tag in chain) + LZ_END
         try:
             out = lzfse_decompress(data, total) if total else b""
         except Exception as e:  # noqa: BLE001 - AppleCompError and struct errors
