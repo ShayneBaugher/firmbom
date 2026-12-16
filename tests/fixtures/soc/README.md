@@ -54,3 +54,11 @@ of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
 |---|---|
 | `preloader_emmc_mt7986.bin`, `preloader_spinand_mt7986.bin` | preloaders published with OpenWrt 24.10.0 (`https://downloads.openwrt.org/releases/24.10.0/targets/mediatek/filogic/`: `openwrt-24.10.0-mediatek-filogic-bananapi_bpi-r3-emmc-preloader.bin`, `...-bpi-r3-snand-preloader.bin`; GPL-2.0 U-Boot / MediaTek BL2 sources). The SHA-256 stored at the end of each GFH image equals the one recomputed by Python |
 | `nor.bin`, `sdmmc_arm64.bin`, `snand_2k64.bin` | U-Boot `mkimage` 2025.10: `-T mtk_image -a 0x201000 -n "media=nor"`, `"media=sdmmc;arm64=1"`, `"media=snand;nandinfo=2k+64"`; input = 3,000 bytes of `random.Random(7).randrange(256)` (SHA-256 `1adcd999...`). `mkimage -l` reports the same media, load address, architecture, page and spare size |
+
+## allwinner/
+
+| fixture | origin |
+|---|---|
+| `debian_a64_sunxi_spl.bin` | `usr/lib/u-boot/a64-olinuxino/sunxi-spl.bin` of Debian `u-boot-sunxi` (32,768 bytes, GPL-2.0 U-Boot SPL; real eGON image with the device tree name in its header) |
+| `egon_dt.bin`, `egon_env.bin`, `egon_riscv.bin` | U-Boot `mkimage` 2025.10 `-T sunxi_egon` (`-n sun50i-a64-demo` for the first, `-A riscv` for the third); input = 5,000 bytes of `random.Random(13).randrange(256)` padded with zeros to a multiple of 512 (SHA-256 `4eb2020f...`) |
+| `toc0_demo.bin` | `mkimage -T sunxi_toc0 -A arm -a 0x20000`; firmware = 3,000 bytes of the same generator (SHA-256 `6f3826d6...`); the root and firmware keys are two throw-away 2048-bit RSA keys made with `openssl genrsa`, the private keys are not kept |
