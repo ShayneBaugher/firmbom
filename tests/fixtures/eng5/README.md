@@ -22,3 +22,20 @@ boundary of volumes 1 and 2 (non-solid set) and the files of the solid set run t
 are 9,216 bytes each, the last 3,676 / 3,864.
 
 The old-style names (`X.rar X.r00 X.r01`) are tested with the libarchive volumes in `tests/fixtures/rar/` renamed.
+
+## `r5.rarset`
+
+The envelope of firmbom's own member hook (`handlers/eng5_rarset.py`) around the four `r5.part0N.rar` volumes: `FBRARSET`,
+u32 version 1, u32 count 4, four u64 lengths, the volumes byte for byte. Built with a few lines of Python (`struct`), it is
+here as a seed for `bench fuzz rar-volume-set` (the fuzzer takes seeds from fixtures whose magic a handler claims).
+
+## `aavmf_pe.efi`, `aavmf_te.te`
+
+Two modules cut from `QEMU_EFI.fd` of Ubuntu 24.04's `qemu-efi-aarch64` 2024.02-2ubuntu0.10 (`apt-get download
+qemu-efi-aarch64`, `dpkg-deb -x`, then `firmbom scan` and copy of the members): `HighMemDxe.efi` (PE32+, 12,288 bytes) and
+`Tcg2ConfigPei.te` (TE, 1,536 bytes). EDK II (BSD-2-Clause-Patent) build output. The expected facts in
+`test_eng5_pefacts.py` were compared with `pefile` 2024.8.26 over all 99 PE modules of this image and all 127 PE modules
+of OVMF.fd / OVMF_CODE_4M.fd (same package set): entry point, image base and size, subsystem, time stamp, section names and
+debug path agree for every one. The TE has no second reader to compare with; its section data offset (`PointerToRawData -
+(StrippedSize - 40)`) was checked by the instruction at the entry point (`stp x29, x30, [sp, #-16]!`) and the first
+base-relocation block landing there.

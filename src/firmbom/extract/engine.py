@@ -136,6 +136,7 @@ class Extractor:
         self._salvage_idx: list[tuple[bytes, int, Any]] | None = None  # magics of the not-carvable handlers
         self._salvage_magics: dict[bytes, list[tuple[int, Any]]] | None = None  # magics of 4 bytes and more
         self._pairs_done: set[int] = set()  # nodes already tried as one chip of an interleaved ROM pair
+        self._pe_facts: dict[str, dict | None] = {}  # sha256 of a UEFI module image -> its header facts
 
     def close(self) -> None:
         """End the isolated handler process; scan() and scan_dir() do this when they return."""
@@ -1165,6 +1166,7 @@ class Extractor:
 
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
         entries = entries + self._sibling_entries(node, entries)
+        self._module_facts(entries)
         if is_fs:
             # The node keeps its own membership (node.root/rel) in any outer filesystem;
             # its children form a new tree rooted at it.
@@ -1197,6 +1199,20 @@ class Extractor:
             if e.kind == "file":
                 queue.append((child.id, depth + 1))
 
+
+    def _module_facts(self, entries: list[Entry]) -> None:
+        """What the PE or TE image of each UEFI module states about itself (machine, subsystem, module type, debug
+        path), as ``meta["pe_module"]`` of the member (handlers/eng5_pefacts.py). Bounded header reads; one result per
+        distinct image."""
+        from .handlers import eng5_pefacts
+        for e in entries:
+            if e.kind != "file" or not e.sha256 or "uefi_guid" not in e.meta or not e.rel.endswith((".efi", ".te")):
+                continue
+            if e.sha256 not in self._pe_facts:
+                self._pe_facts[e.sha256] = eng5_pefacts.module_facts(self.tree.blob_path(e.sha256))
+            facts = self._pe_facts[e.sha256]
+            if facts:
+                e.meta["pe_module"] = dict(facts)
 
     def _sibling_entries(self, node: Node, entries: list[Entry]) -> list[Entry]:
         """Members only the set of a container's members explains: numbered parts of a split archive joined into
