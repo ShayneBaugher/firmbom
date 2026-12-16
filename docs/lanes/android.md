@@ -13,7 +13,7 @@ downstream changes name; every old metadata key is kept too, new information sit
 | `and_dtbo.py` `dt-table` | `dt-table` | `dtbo.img` / `dtb.img` (magic 0xd7b7ab1e): one `dtbo_NN.dtb` per entry, with id, rev, custom words, model and compatible |
 | `and_payload.py` `android-payload` | `android-ota` | `payload.bin` (CrAU v2): own protobuf reader; full partitions are rebuilt (REPLACE, REPLACE_BZ, REPLACE_XZ, ZERO, DISCARD), every operation hash and the partition hash are checked, a partition that fails is not emitted; incremental partitions stay closed with a reason naming the base they need (the `old_partition_info` hash); closed partitions keep an `android-ota-closed` entry so the metadata survives |
 | `and_super.py` `android-lp` | `android-super` | dynamic partitions: geometry and every metadata slot (and the backup copies), a partition is emitted once if its extents are the same across slots, otherwise as `<name>.slotN.img`; `super_empty.img` (metadata only) is named and listed; retrofit and truncated partitions closed with a reason |
-| `and_boot.py` `android-boot-image` | `android-boot` | boot, recovery, vendor-less boot headers v0-v4 and `init_boot` (no kernel): kernel, ramdisk, second, recovery_dtbo, dtb, the v4 `boot_signature`; `extra_cmdline`, load addresses, header-id SHA-1 recomputed (`id_verified`, information only) |
+| `and_boot.py` `android-boot-image` | `android-boot` | boot and recovery images, headers v0-v4, and `init_boot` (no kernel): kernel, ramdisk, second, recovery_dtbo, dtb, the v4 `boot_signature`; `extra_cmdline`, load addresses, header-id SHA-1 recomputed (`id_verified`, information only) |
 | `and_sparse.py` `android-sparse-image` | `android-sparse` | simg: CRC32 chunks and the header image checksum checked, chunk summary, the data of one file of a split image lands at its offset (`sparse_starts_with_skip_blocks`), expansion bounded against a tiny file claiming terabytes of DONT_CARE |
 
 ## How each was checked
@@ -24,11 +24,12 @@ Independent data (not made by this code): LineageOS 23.2 `beyond1lte` (block-bas
 `mkdtboimg.py`, `simg2img`/`img2simg`/`simg2simg` (Ubuntu android-sdk-libsparse), `mkfs.erofs`/`fsck.erofs`,
 `protoc` with `update_metadata.proto`.
 
-* **payload.bin of the sargo OTA**: all 19 partitions rebuilt, `operation_hashes_checked` equals the operation count and
+* **payload.bin of the sargo OTA**: all 18 partitions rebuilt, `operation_hashes_checked` equals the operation count and
   `verified: true` for each (abl, aop, boot, cmnlib, cmnlib64, devcfg, dtbo, hyp, keymaster, modem, product, qupfw,
   system, system_ext, tz, vendor, xbl, xbl_config) plus `vbmeta`. Inside: boot (v2) with kernel/ramdisk/dtb, dtbo with its ten
   device trees, system/product/system_ext/vendor opened as ext4 behind their AVB footers, the vbmeta public key. The scan
   made 124,183 nodes and took 98 minutes on a loaded machine (`D:\firmbom-work\u2\dl\android\scan_sargo.out`).
+* **Block-based OTA zip of beyond1lte** (`blockimg.py` via the zip handler, not changed here): odm, product, system, system_ext and vendor were rebuilt from `*.new.dat.br` + `transfer.list` (2.5 GB product, 1.1 GB system), each opened behind its AVB footer by `avb-footer`; boot, dtb, dtbo, recovery, vbmeta in the zip are read by the new handlers. 31,879 nodes, 118 minutes on a loaded machine (`scan_b1lte.out`). One defect seen: the carvers also cut `@0x...zip` / `.zip` pieces out of the raw brotli streams of `*.new.dat.br` (noise nodes, some with zip warnings); that is in the carving rules of the engine, outside this lane.
 * **AVB**: the RSA-4096 signature of the real `vbmeta.img` verifies; the boot hash descriptor of the real `boot.img`
   verifies; the sha1/sha256 hash tree of an `avbtool`-built ext4 verifies (the digest slot is the next power of two,
   20-byte SHA-1 digests sit in 32-byte slots; this was the one thing the first version got wrong).
