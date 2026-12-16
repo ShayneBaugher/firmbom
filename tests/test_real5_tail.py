@@ -177,3 +177,28 @@ def test_te_with_the_data_a_header_later_is_rebuilt(tmp_path: Path):
         if s.SizeOfRawData:
             src = s.PointerToRawData - stripped + 40
             assert raw[src:src + s.SizeOfRawData] == pe_bytes[s.PointerToRawData:s.PointerToRawData + s.SizeOfRawData]
+
+
+def test_fmp_authenticated_image_splits_signature_and_firmware(tmp_path: Path):
+    head = (FIX / "fmp-auth-head.bin").read_bytes()
+    firmware = bytes(range(256)) * 40
+    r, nodes = _nodes(tmp_path, head + firmware)
+    assert r.tree.nodes[0].fmt == "fmp-auth-image"
+    assert nodes["payload.bin"].sha256 == hashlib.sha256(firmware).hexdigest()
+    sig = nodes["signature.p7s"]
+    assert sig.size == len(head) - 32 and r.tree.blob_path(sig).read_bytes() == head[32:]
+
+
+def test_fmp_authenticated_image_hostile_input_is_not_claimed(tmp_path: Path):
+    head = (FIX / "fmp-auth-head.bin").read_bytes()
+    cases = {
+        "no payload": head,
+        "cut signature": head[:2000],
+        "wrong length": head[:8] + struct.pack("<I", 100) + head[12:] + bytes(500),
+        "not der": head[:32] + b"\x31" + head[33:] + bytes(500),
+    }
+    for name, data in cases.items():
+        d = tmp_path / name.replace(" ", "_")
+        d.mkdir()
+        r, _nodes_ = _nodes(d, data)
+        assert r.tree.nodes[0].fmt != "fmp-auth-image", name
