@@ -291,3 +291,14 @@ def test_ufs_directory_records_of_ufs2_and_solaris_are_read(tmp_path, name, file
     assert tree.nodes[0].fmt == "ufs" and not tree.nodes[0].meta.get("unextracted"), tree.nodes[0].meta
     got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
     assert {k: v for k, v in got.items() if k in files} == files
+
+@pytest.mark.parametrize("name", ["2048.16.le", "16384.64.ecc.be", "8192.512.le"])
+def test_yaffs2_nand_geometries_beyond_2048_64_are_read(tmp_path, name):
+    """Page and spare sizes of vendor NAND dumps (spare 16 with 14 tag bytes, 16 KiB pages, 512-byte spares), from the
+    unblob test set (MIT, filesystem/yaffs/__input__/sample.<page>.<spare>[.ecc].<endian>.yaffs2)."""
+    raw = lzma.decompress((Path(__file__).parent / "fixtures" / "hard" / f"yaffs2-{name}.yaffs2.xz").read_bytes())
+    tree, _ = scan(tmp_path, raw, "n.yaffs2")
+    assert tree.nodes[0].fmt == "yaffs2" and not tree.nodes[0].meta.get("unextracted"), tree.nodes[0].meta
+    got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
+    assert got == {"fruits/apple.txt": 6, "fruits/banana.txt": 7, "fruits/cherry.txt": 7, "fruits/tomato.txt": 7,
+                   "vegetables/kale.txt": 5, "vegetables/potato.txt": 7}

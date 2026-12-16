@@ -1181,7 +1181,8 @@ YAFFS_BE = b"\x00\x00\x00\x03\x00\x00\x00\x01\xff\xff"
 _Y_FIRST = [YAFFS_LE, YAFFS_BE, b"\x01\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x01\x00\x00\x00\x01\xff\xff",
             b"\x02\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x02\x00\x00\x00\x01\xff\xff"]
 _Y_TYPES = {1: "file", 2: "symlink", 3: "dir", 4: "hardlink", 5: "special"}
-_Y_LAYOUTS = [(2048, 64), (4096, 128), (512, 16)]
+_Y_LAYOUTS = [(2048, 64), (4096, 128), (512, 16)] + [(p, s) for p in (2048, 4096, 8192, 16384) for s in (16, 32, 64, 128, 256, 512)
+                                                      if (p, s) not in ((2048, 64), (4096, 128))]  # NAND geometries seen in vendor dumps
 _Y_TAG_OFFSETS = (0, 2)  # tags at the start of the spare area (mkyaffs2image) or after the bad-block marker (nanddump)
 # struct yaffs_obj_hdr: type u32 @0, parent u32 @4, checksum u16 @8, name[256] @10, (2 bytes padding),
 # yst_mode u32 @268, uid @272, gid @276, atime @280, mtime @284, ctime @288, file_size_low @292, equiv_id @296,
@@ -1221,6 +1222,14 @@ def _y_tags(tags: bytes, e: str) -> tuple[int, int, int, int, bool]:
     return seq, obj_id, chunk_id, n_bytes, chunk_id == 0
 
 
+def _y_spare(raw: bytes, toff: int) -> bytes:
+    """A 16-byte spare area behind a 2-byte bad-block marker holds only the first 14 bytes of the 16-byte tags; the
+    two missing bytes are the top half of n_bytes, which is 0 for any chunk of at most 64 KiB."""
+    if len(raw) == toff + 14:
+        return raw + bytes(2)
+    return raw
+
+
 def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str, int] | None:
     """Pick (page, spare, endian, tag offset): the layout whose first 16 chunk strides start with the most valid
     object headers.
@@ -1246,7 +1255,7 @@ def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str, int] |
                     break
                 f.seek(pos)
                 pg = f.read(page)
-                spare_b = f.read(spare)
+                spare_b = _y_spare(f.read(spare), toff)
                 if len(spare_b) < toff + 16 or _y_header(pg, e0) is None:
                     continue
                 _seq, obj_id, _cid, _n, is_header = _y_tags(spare_b[toff:toff + 16], e0)
@@ -1294,7 +1303,7 @@ class Yaffs2(Handler):
                 pos = offset + i * stride
                 f.seek(pos)
                 chunk = f.read(page)
-                spare_b = f.read(spare)
+                spare_b = _y_spare(f.read(spare), toff)
                 if len(spare_b) < toff + 16:
                     break
                 seq, obj_id, chunk_id, n_bytes, is_header = _y_tags(spare_b[toff:toff + 16], e)
