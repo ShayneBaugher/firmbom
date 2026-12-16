@@ -268,3 +268,13 @@ def test_v7_tar_without_the_ustar_magic_is_read(tmp_path):
 def test_text_and_noise_are_not_mistaken_for_v7_tar(tmp_path, blob):
     tree, _ = scan(tmp_path, blob, "x.bin")
     assert tree.nodes[0].fmt != "tar"
+
+@pytest.mark.parametrize("name,version", [("minix-v1-be", 1), ("minix-v3-be", 3)])
+def test_minix_big_endian_volumes_are_read(tmp_path, name, version):
+    """Volumes made on a big-endian host (two images from the MIT-licensed unblob test set, see the fixtures README)."""
+    data = lzma.decompress((Path(__file__).parent / "fixtures" / "hard" / f"{name}.img.xz").read_bytes())
+    tree, _ = scan(tmp_path, data, "v.img")
+    root = tree.nodes[0]
+    assert root.fmt == "minix" and not root.meta.get("unextracted"), root.meta
+    got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
+    assert got == {"apple.txt": 6, "fruit/banana.txt": 7, "fruit/cherry.txt": 7}

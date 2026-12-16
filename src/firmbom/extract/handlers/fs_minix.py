@@ -65,9 +65,10 @@ def _parse_sb(raw: bytes, e: str = "<") -> dict[str, Any] | None:
 
 
 class _Minix(Reader):
-    def __init__(self, f: Any, base: int, end: int):
+    def __init__(self, f: Any, base: int, end: int, e: str = "<"):
         super().__init__(f, base, end, _Bad)
-        sb = _parse_sb(self.read(1024, 64) if self.limit >= 1088 else b"")
+        self.e = e  # byte order of the volume: "<" (PC, the usual) or ">" (a big-endian host built it)
+        sb = _parse_sb(self.read(1024, 64) if self.limit >= 1088 else b"", e)
         if sb is None:
             raise _Bad("not a Minix superblock")
         self.sb = sb
@@ -82,16 +83,16 @@ class _Minix(Reader):
             raise _Bad(f"inode {n} out of range")
         raw = self.read(sb["itab"] * self.bs + (n - 1) * self.isz, self.isz)
         if self.version == 1:
-            mode, _uid, size, mtime = struct.unpack_from("<HHII", raw, 0)
-            zones = list(struct.unpack_from("<9H", raw, 14))
+            mode, _uid, size, mtime = struct.unpack_from(f"{self.e}HHII", raw, 0)
+            zones = list(struct.unpack_from(f"{self.e}9H", raw, 14))
         else:
-            mode, _nl, _uid, _gid, size, _at, mtime = struct.unpack_from("<HHHHIII", raw, 0)
-            zones = list(struct.unpack_from("<10I", raw, 24))
+            mode, _nl, _uid, _gid, size, _at, mtime = struct.unpack_from(f"{self.e}HHHHIII", raw, 0)
+            zones = list(struct.unpack_from(f"{self.e}10I", raw, 24))
         return {"ino": n, "mode": mode, "size": size, "mtime": mtime, "zones": zones}
 
     def _ptrs(self, block: int) -> Iterator[int]:
         raw = self.read(self.blk_off(block), self.bs)
-        yield from struct.unpack(f"<{self.per}{'H' if self.ptr == 2 else 'I'}", raw)
+        yield from struct.unpack(f"{self.e}{self.per}{'H' if self.ptr == 2 else 'I'}", raw)
 
     def max_size(self) -> int:
         """Most bytes a file can address through direct and indirect pointers."""
@@ -156,7 +157,7 @@ class _Minix(Reader):
         raw = self.read_all(ino, MAX_DIR_BYTES)
         isz = 2 if self.version < 3 else 4
         for pos in range(0, len(raw) - self.entsz + 1, self.entsz):
-            n = int.from_bytes(raw[pos:pos + isz], "little")
+            n = int.from_bytes(raw[pos:pos + isz], "little" if self.e == "<" else "big")
             if n:
                 yield raw[pos + isz:pos + self.entsz].split(b"\0", 1)[0], n
 
@@ -238,19 +239,16 @@ class Minix(Handler):
         return self.match(offset, total if total <= size - offset else None, version=sb["version"])
 
     def extract(self, src: Path, offset: int, length: int | None, ctx: ExtractContext, m: Match) -> None:
-        if m.info.get("big_endian"):
-            ctx.add_other("minix-volume", "minix-big-endian")
-            ctx.warn("minix: big-endian volume (byte-swapped superblock) is recognised but not read")
-            return
+        e = ">" if m.info.get("big_endian") else "<"
         with open(src, "rb") as f:
             f.seek(0, 2)
             fsize = f.tell()
             end = fsize if length is None else min(fsize, offset + length)
             try:
-                fs = _Minix(f, offset, end)
+                fs = _Minix(f, offset, end, e)
             except _Bad as ex:
                 raise NotThisFormat(str(ex)) from ex
-            ctx.meta.update({"minix_version": fs.version, "block_size": fs.bs, "name_length": fs.sb["namelen"]})
+            ctx.meta.update({"minix_version": fs.version, "block_size": fs.bs, "name_length": fs.sb["namelen"], "byte_order": "big" if e == ">" else "little"})
             if fs.sb["zones"] << fs.sb["logz"] > fs.limit // fs.bs:
                 ctx.warn("minix: image is shorter than the file system it describes")
             try:
