@@ -92,3 +92,7 @@ of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
 | fixture | origin |
 |---|---|
 | `debian_arndale_spl.bin` | `usr/lib/u-boot/arndale/arndale-spl.bin` of Debian `u-boot-exynos_2025.01-3+deb13u1_armhf.deb` (14,336 bytes, Exynos5250 SPL; the last four bytes are the byte sum of the rest, 0x002788bc) |
+
+## marvell/
+
+`v1_spi.kwb`, `v1_uart.kwb`, `v0_nand.kwb`: U-Boot `mkimage` 2025.10 `-T kwbimage -a 0x00800000 -e 0x00800000 -n <cfg>` with `VERSION 1` / `BOOT_FROM spi` (two `DATA` register lines, `BAUDRATE 115200`), `VERSION 1` / `BOOT_FROM uart`, and `VERSION 0` / `BOOT_FROM nand` (`NAND_PAGE_SIZE 0x800`, two `DATA` lines); input = 6,000 bytes of `random.Random(41).randrange(256)` (SHA-256 `26439f2a...`). `mkimage -l` reports the same boot medium, version, data size and offset (56, 128 and 512 bytes), load and entry address.
