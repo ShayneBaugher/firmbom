@@ -44,7 +44,8 @@ MAX_SIBLING_DIR = 200_000  # directory entries looked at when a handler asks for
 MAX_SIBLINGS = 4096  # names offered
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
-CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
+FS_TAIL_FORMATS = frozenset({"fat", "exfat", "ntfs", "ext2", "ext3", "ext4"})  # volumes that a partition rounds up
+CARVE_LEAVES ={None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
 
 class Tree:
@@ -495,7 +496,12 @@ class Extractor:
                 self._unextracted(node, m0.fmt, f"max_total_bytes {self.limits.max_total_bytes} exhausted")
             return
 
-        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole")):
+        # a format at 0 that stops a little short of the file is the whole file: a partition is rounded up to the next
+        # alignment, so a file system ends some KiB before it (a 1.2 GB FAT seed partition 16 KiB longer than its
+        # volume). The tail is a recorded gap; carving 1.2 GB for it spent the whole probe budget
+        near_whole = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
+                      and node.size - m0.length <= min(1 << 20, node.size >> 8))
+        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole):
             ok = self._extract_into(node, m0, path, depth, queue)
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
