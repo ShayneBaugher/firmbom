@@ -46,6 +46,31 @@ def lzip():
     put("p_plz.lz", run("plzip -c -B 8192", p))
 
 
+@group
+def zstd():
+    p = payload()
+    h = len(p) // 2
+    put("p.zst", run("zstd -q -19 -c", p))
+    put("p_multi.zst", run("zstd -q -c", p[:h]) + run("zstd -q -c", p[h:]))
+    put("p_blocks.zst", run("zstd -q -B1024 --no-check -c", p))  # many blocks, no content checksum
+    import zstandard  # python3-zstandard: a trained dictionary, so that the frame carries a dictionary id
+    samples = [p[i:i + 300] for i in range(0, len(p), 150)]
+    d = zstandard.train_dictionary(1200, samples, dict_id=0x5EED)
+    put("p_dict.zst", zstandard.ZstdCompressor(dict_data=d).compress(p))
+
+
+@group
+def lz4():
+    p = payload()
+    h = len(p) // 2
+    put("p.lz4", run("lz4 -q -9 -c", p))
+    put("big_b4.lz4", run("lz4 -q -B4 -BD -c", p * 12))  # 64 KiB linked blocks, several of them
+    put("p_nosum.lz4", run("lz4 -q --no-frame-crc -c", p))
+    put("p_blocksum.lz4", run("lz4 -q -BX -c", p))
+    put("p_multi.lz4", run("lz4 -q -c", p[:h]) + run("lz4 -q -c", p[h:]))
+    put("p_legacy.lz4", run("lz4 -q -l -c", p))
+
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

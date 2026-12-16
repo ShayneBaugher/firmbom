@@ -330,58 +330,6 @@ class LzmaAlone(Handler):
         return _measure(f, offset, size, _lzma_alone)
 
 
-class Zstd(Handler):
-    uses_source_name = True
-    name = "zstd"
-    magics = [(0, b"\x28\xb5\x2f\xfd")]
-    priority = 60
-
-    def probe(self, f, offset, size):
-        try:
-            import zstandard
-        except ImportError:
-            return None
-        try:  # a stream reader yields what is asked for: a bounded probe whatever the frame claims
-            data = read_at(f, offset, PROBE_IN)
-            out = zstandard.ZstdDecompressor(max_window_size=ZSTD_MAX_WINDOW).stream_reader(
-                io.BytesIO(data)).read(PROBE_OUT)
-        except Exception:  # noqa: BLE001
-            return None
-        if not out:
-            return None
-        return self.match(offset, None)
-
-    def extract(self, src, offset, length, ctx, m):
-        import zstandard
-
-        with open(src, "rb") as f:
-            w = io.BufferedReader(Window(f, offset, length), 1 << 18)
-            reader = zstandard.ZstdDecompressor(max_window_size=ZSTD_MAX_WINDOW).stream_reader(
-                w, read_across_frames=True)
-            ctx.add_file(_out_name(m, (".tzst", ".zst", ".zstd")), reader)
-
-
-class Lz4Frame(Handler):
-    uses_source_name = True
-    name = "lz4"
-    magics = [(0, b"\x04\x22\x4d\x18")]
-    priority = 60
-
-    def probe(self, f, offset, size):
-        try:
-            import lz4.frame  # noqa: F401
-        except ImportError:
-            return None
-        return self.match(offset, None)
-
-    def extract(self, src, offset, length, ctx, m):
-        import lz4.frame
-
-        with open(src, "rb") as f:
-            w = io.BufferedReader(Window(f, offset, length), 1 << 18)
-            ctx.add_file(_out_name(m, (".lz4",)), lz4.frame.LZ4FrameFile(w, "rb"))
-
-
 class Lz4Legacy(Handler):
     uses_source_name = True
     """LZ4 legacy frame (Linux kernel / initramfs lz4 -l)."""
@@ -630,4 +578,4 @@ class _GenReader(io.RawIOBase):
         return n
 
 
-HANDLERS = [Gzip, Zlib, Bzip2, Xz, LzmaAlone, Zstd, Lz4Frame, Lz4Legacy, Lzop]
+HANDLERS = [Gzip, Zlib, Bzip2, Xz, LzmaAlone, Lz4Legacy, Lzop]  # zstd and lz4 frames: cod_frames.py

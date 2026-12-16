@@ -17,3 +17,11 @@ bzip3 1.4.0, brotli 1.1.0, GNU tar 1.35, GNU cpio 2.15, Info-ZIP zip 3.0, p7zip 
 | `p.lz` | `lzip -9 -c` of the payload |
 | `p_multi.lz` | two `lzip -c` members of the two halves, concatenated |
 | `p_plz.lz` | `plzip -c -B 8192` (several members) |
+
+## zstd, lz4 (frames)
+
+`zstd` and `lz4` frame files made with `zstd -19`, `zstd -q` per half (two frames), `zstd -B1024 --no-check` (many blocks),
+the `zstandard` module with a trained dictionary (`p_dict.zst`, dictionary id 0x5EED, the dictionary is not shipped),
+`lz4 -9`, `lz4 --no-frame-crc`, `lz4 -BX` (block checksums), two `lz4 -c` frames, `lz4 -B4 -BD` of twelve copies of the
+payload (`big_b4.lz4`, several 64 KiB linked blocks) and `lz4 -l` (legacy). The skippable-frame, trailing-byte and damage
+cases are made by the tests from these files.
