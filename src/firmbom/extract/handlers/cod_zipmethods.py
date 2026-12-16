@@ -1,6 +1,7 @@
 """Zip members stored with a method Python's ``zipfile`` does not decode.
 
-Methods handled here (APPNOTE 6.3.10, section 4.4.5): 9 Deflate64, 93 Zstandard, 95 XZ. Each member is read raw
+Methods handled here (APPNOTE 6.3.10, section 4.4.5): 1 Shrink, 2-5 Reduce, 6 Implode (``cod3_zipold``), 9 Deflate64, 93
+Zstandard, 95 XZ. Each member is read raw
 (local header, then the compressed bytes), decoded in memory within the file budget, and accepted only when its
 CRC-32 and size agree with the central directory. Methods that stay closed are named by ``why_closed``. No handler of
 its own.
@@ -14,19 +15,18 @@ import struct
 import zipfile
 import zlib
 
+from . import cod3_zipold
 from .cod_inflate import InflateError, inflate
 
 HANDLERS: list = []
 
 MAX_RAW = 512 << 20  # the largest compressed member read into memory
 CLOSED = {
-    1: "Shrink (not decoded: no verified decoder yet)",
-    2: "Reduce (not decoded)", 3: "Reduce (not decoded)", 4: "Reduce (not decoded)", 5: "Reduce (not decoded)",
-    6: "Implode (not decoded)", 10: "PKWARE DCL implode (not decoded)", 18: "IBM TERSE (no public decoder)",
+    10: "PKWARE DCL implode (not decoded)", 18: "IBM TERSE (no public decoder)",
     19: "IBM LZ77 z/Architecture (no public decoder)", 97: "WavPack (not decoded)",
     98: "PPMd var. I (not decoded)", 99: "AES-encrypted (password needed)",
 }
-HANDLED = (9, 93, 95)
+HANDLED = (1, 2, 3, 4, 5, 6, 9, 93, 95)
 
 
 class MemberError(Exception):
@@ -48,11 +48,17 @@ def raw_bytes(fp, zi: zipfile.ZipInfo) -> bytes:
     return data
 
 
-def decode(method: int, raw: bytes, usize: int, limit: int) -> bytes:
+def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0) -> bytes:
     """The decoded member; MemberError when the method is not handled or the data is damaged."""
     if usize > limit:
         raise MemberError("member larger than the file budget")
     try:
+        if method == 1:
+            return cod3_zipold.unshrink(raw, usize)
+        if 2 <= method <= 5:
+            return cod3_zipold.unreduce(raw, usize, method - 1)
+        if method == 6:
+            return cod3_zipold.explode(raw, usize, flags)
         if method == 9:
             out, _ = inflate(raw, True, usize)
             return out
@@ -70,7 +76,7 @@ def decode(method: int, raw: bytes, usize: int, limit: int) -> bytes:
 
 
 def member(fp, zi: zipfile.ZipInfo, limit: int) -> bytes:
-    data = decode(zi.compress_type, raw_bytes(fp, zi), zi.file_size, limit)
+    data = decode(zi.compress_type, raw_bytes(fp, zi), zi.file_size, limit, zi.flag_bits)
     if len(data) != zi.file_size or zlib.crc32(data) != zi.CRC:
         raise MemberError("decoded member does not match its size and CRC-32")
     return data
