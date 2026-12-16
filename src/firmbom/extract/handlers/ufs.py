@@ -243,7 +243,9 @@ def _decode(b: bytes) -> str:
 
 def _entries(fs: _Ufs, raw: bytes) -> Iterator[tuple[int, int, bytes]]:
     """(inode, d_type, name) of the live records in directory data (512-byte DIRBLKSIZ chunks)."""
-    old_le = fs.inodefmt < 2 and fs.e == "<"
+    # the old record (u16 namlen) is UFS1 little-endian only: by the superblock's inode format when that says so,
+    # else (Solaris keeps other data in that field) by the record itself, as a new record never has namlen 0
+    old_le = not fs.ufs2 and fs.e == "<" and fs.inodefmt < 2
     for chunk in range(0, len(raw), 512):
         blk = raw[chunk: chunk + 512]
         pos = 0
@@ -251,7 +253,7 @@ def _entries(fs: _Ufs, raw: bytes) -> Iterator[tuple[int, int, bytes]]:
             ino, reclen = struct.unpack_from(fs.e + "IH", blk, pos)
             if reclen < 8 or reclen & 3 or pos + reclen > len(blk):
                 break
-            if old_le:
+            if old_le or (not fs.ufs2 and fs.e == "<" and blk[pos + 7] == 0 and blk[pos + 6]):
                 namlen, dtype = struct.unpack_from(fs.e + "H", blk, pos + 6)[0], 0
             else:
                 dtype, namlen = blk[pos + 6], blk[pos + 7]

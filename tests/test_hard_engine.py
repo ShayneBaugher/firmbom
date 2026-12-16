@@ -278,3 +278,16 @@ def test_minix_big_endian_volumes_are_read(tmp_path, name, version):
     assert root.fmt == "minix" and not root.meta.get("unextracted"), root.meta
     got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
     assert got == {"apple.txt": 6, "fruit/banana.txt": 7, "fruit/cherry.txt": 7}
+
+@pytest.mark.parametrize("name,files", [
+    ("ufs2-min", {"foo.txt": 10, "fruits/apple/apple1": 17, "fruits/orange/orange1": 17}),
+    ("solaris-ufs1-min", {"foo.txt": 10, "fruits/apple/apple1": 17, "fruits/orange/orange1": 18}),
+])
+def test_ufs_directory_records_of_ufs2_and_solaris_are_read(tmp_path, name, files):
+    """UFS2 always has the new record (type, u8 namlen) whatever its inode-format field says, and Solaris UFS1 keeps
+    other data in that field and has the old record (u16 namlen); both read from 2 MiB images in the unblob test set."""
+    data = lzma.decompress((Path(__file__).parent / "fixtures" / "hard" / f"{name}.img.xz").read_bytes())
+    tree, _ = scan(tmp_path, data, "v.img")
+    assert tree.nodes[0].fmt == "ufs" and not tree.nodes[0].meta.get("unextracted"), tree.nodes[0].meta
+    got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes[1:] if n.kind == "file"}
+    assert {k: v for k, v in got.items() if k in files} == files
