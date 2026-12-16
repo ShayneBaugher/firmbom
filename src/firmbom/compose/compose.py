@@ -94,6 +94,7 @@ from .passes.placement import (EXACT_BASES, FACT_PROPS, FINGERPRINT_PROPS, LANG_
                                _variant_names, _yara_marker, _yara_marker_only, file_relates)
 from .passes.placement import PlacementPasses
 from .passes.merges import MergePasses
+from .passes.stated import StatedReleases
 _ANDROID_ABI = re.compile(r"\.(?:apk|aab|xapk|apks|apex)/(?:[^/]+/)*?lib/(arm64-v8a|armeabi-v7a|armeabi|x86_64|x86|"
                           r"mips64|mips|riscv64)/[^/]+\.so$")
 
@@ -149,6 +150,8 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
     ("_changelog_fixes", {}),
     # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
     ("_reconcile_declared", {}),
+    # (releases stated beside a component: its vendor's package, a source directory, a licence file's name)
+    ("_stated_releases", {}),
     # 8. a version below the release its own symbol versions require cannot be right
     ("_check_version_floors", {}),
     # 9. a package's library whose file name states another release of the same series
@@ -158,7 +161,8 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 
 
-class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses):
+class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses,
+               StatedReleases):
     def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts
