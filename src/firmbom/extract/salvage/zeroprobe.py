@@ -27,6 +27,7 @@ def find(engine: Any, path: Any, size: int, matches: list[Match], start: int = 0
         return []
     found: list[Match] = []
     probes = 0
+    max_probes = MAX_PROBES * len(hs)  # the cap bounds the offsets tried, whatever number of handlers share them
     regions = startonly.regions_of(matches, size, start)
     with open(path, "rb") as f:
         for lo, hi in regions[:startonly.MAX_REGIONS]:
@@ -36,7 +37,7 @@ def find(engine: Any, path: Any, size: int, matches: list[Match], start: int = 0
                 if off + BLOCK > hi:
                     break
                 for h in sorted(hs, key=lambda h: -h.priority):
-                    if probes >= MAX_PROBES:
+                    if probes >= max_probes:
                         engine.tree.stats.limits_hit.append(f"{path.name}: magicless-format search capped ({probes} probes)")
                         found.extend(startonly._select(valid, hi))
                         return found

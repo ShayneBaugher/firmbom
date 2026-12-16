@@ -77,7 +77,7 @@ def test_qcow2_v3_stored_compressed_zero_and_unallocated(tmp_path):
 
 def test_qcow2_unsupported_feature_is_not_expanded(tmp_path):
     img = tmp_path / "x.qcow2"
-    img.write_bytes(_qcow2_v3({0: b"ACME"}, size=1 << 16, incompat=0x10))  # extended L2 entries
+    img.write_bytes(_qcow2_v3({0: b"ACME"}, size=1 << 16, incompat=0x4))  # external data file (extended L2 entries are read by fs3_qcow2x)
     tree = Extractor(tmp_path / "w").scan(img)
     assert not _disks(tree)
 

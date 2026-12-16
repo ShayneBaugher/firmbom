@@ -14,6 +14,7 @@ from firmbom.cli import main
 from firmbom.extract import external
 from firmbom.extract.base import Limits
 from firmbom.extract.engine import Extractor
+from firmbom.extract.salvage import endrecord as salvage_endrecord
 from firmbom.scan import scan
 
 from test_review_regressions import _root, _tar
@@ -85,6 +86,8 @@ def test_unblob_recovers_nested_slots(tmp_path, monkeypatch):
     src = tmp_path / "release.tar.gz"
     src.write_bytes(gzip.compress(_tar({"nested/release.zip": release})))
     original = Extractor.carve
+    # the engine also finds a zip behind a short header from its end record; keep this vendor blob opaque to it
+    monkeypatch.setattr(salvage_endrecord, "find", lambda *a, **k: [])
 
     def opaque_vendor(self, path, size, start=0):
         with path.open("rb") as f:
