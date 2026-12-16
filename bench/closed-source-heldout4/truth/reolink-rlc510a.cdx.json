@@ -1,0 +1,1570 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3d1e7e2a-b829-5a61-b385-8bd1addd5ad6",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-16T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 4)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "reolink-rlc510a:image",
+      "name": "Reolink RLC-510A 5MP PoE bullet IP camera (board IPC_MS1NA45MP, SigmaStar SSC377/Infinity6C \"Maruko\", ARMv7), firmware v3.0.0.4348_2411261176",
+      "version": "v3.0.0.4348_2411261176",
+      "supplier": {
+        "name": "Reolink"
+      },
+      "description": "RLC_510A_241126.zip holds a PDF guide and IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak (24,045,100 bytes). The .pak is a Reolink container: magic 13 59 72 32, then 0x40-byte section records (name, version, start, length): cis @0x69c (SigmaStar CIS), uboot @0x12849c (SigmaStar IPL + xz U-Boot at +0xc0040), kernel @0x36849c (uImage, xz), rootfs @0x52d62c (squashfs 4.0 xz, 177 files, 362 symlinks) and app @0xeb362c (squashfs 4.0 xz, 223 files, mounted at /mnt/app). Paths are relative to the rootfs with the app squashfs placed at mnt/app; '<pak>#offset' entries are raw regions of the .pak. Not encrypted."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "reolink-rlc510a:0:reolink-ipc-firmware",
+      "name": "reolink-ipc-firmware",
+      "supplier": {
+        "name": "Reolink"
+      },
+      "version": "v3.0.0.4348_2411261176",
+      "purl": "pkg:generic/reolink-ipc-firmware@v3.0.0.4348_2411261176",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/device, mnt/app/netserver, mnt/app/netclient, mnt/app/cgiserver.cgi, mnt/app/router, mnt/app/recorder, mnt/app/rtsp, mnt/app/onvif, mnt/app/cloud, mnt/app/push, mnt/app/alarmcenter, mnt/app/factory, mnt/app/ftp, mnt/app/upgrade, mnt/app/update, mnt/app/do_before_app, mnt/app/ip_client, mnt/app/random_ip, mnt/app/rpctool, mnt/app/watchdog_monitor_start, mnt/app/libbase.so, mnt/app/libbchpc.so, mnt/app/libnetpublic.so, mnt/app/libp2p.so, mnt/app/libp2pc.so, mnt/app/libStorageFileManager.so, mnt/app/libstreambuffer.so, mnt/app/dvr.xml, mnt/app/enc.xml, mnt/app/version.json, mnt/app/version_file, etc/init.d/rcS, etc/init.d/start_app, etc/init.d/net_init.sh, etc/init.d/serial_check.sh, usr/sbin/ddns/ddnsrc, usr/share/wifiscripts/up.sh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "mnt/app/version.json 'board IPC_MS1NA45MP', 'main_ver 4348_2411261176', app 'ver v3.0.0.4348_2411261176'; mnt/app/version_file '4348_2411261176'; file name IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak; build paths /home/xd/ipc/v26/ipc_20230322_V26 and cbb/lib/MSTAR377 in the binaries. Reolink-written daemons, CGI server, ONVIF/RTSP front ends, P2P/cloud/push clients, their libraries, config XML and rootfs init/DDNS/Wi-Fi scripts"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "reolink,rlc-510a,baichuan"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "reolink-rlc510a:1:reolink-web-ui",
+      "name": "reolink-web-ui",
+      "supplier": {
+        "name": "Reolink"
+      },
+      "version": "1.0.286-pre-12",
+      "purl": "pkg:generic/reolink-web-ui@1.0.286-pre-12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/index.html.org, mnt/app/www/js/accountLogin.39d3478f.js, mnt/app/www/css/accountLogin.dd424260.css, mnt/app/www/js/CGI-API.js, mnt/app/www/js/BcH5Player.js, mnt/app/www/js/ControllerMain.js, mnt/app/www/js/myScript.js, mnt/app/www/js/PlayerPreview.js, mnt/app/www/css/index.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "mnt/app/www/js/accountLogin.39d3478f.js 'VUE_APP_VERSION:\"1.0.286-pre-12\"'; Reolink Vue web client and legacy JS player/controllers"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "reolink-web"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:2:linux",
+      "name": "linux",
+      "version": "5.10.61",
+      "purl": "pkg:generic/linux@5.10.61",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak#0x36849c, config/modules/5.10/fat.ko, config/modules/5.10/vfat.ko, config/modules/5.10/nfs.ko, config/modules/5.10/sunrpc.ko, config/modules/5.10/ntfs.ko, config/modules/5.10/mmc_core.ko, config/modules/5.10/usb-storage.ko, lib/modules/usb_ko/usbcore.ko, lib/modules/usb_ko/ehci-hcd.ko, lib/modules/wifi/cfg80211.ko, lib/modules/wifi/rfkill.ko, lib/modules/wifi/firmware_class.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "kernel uImage (name 'MVX4##I6C#g#######KL_LX510##[BR:', xz payload) 'Linux version 5.10.61 (xyy@ubuntu) (arm-sigmastar-linux-uclibcgnueabihf-9.1.0-gcc (crosstool-NG 1.24.0) 9.1.0 ...) #6 PREEMPT'; all modules 'vermagic=5.10.61 preempt mod_unload ARMv7 thumb2 p2v8'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "kernel,linux-kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:3:u-boot",
+      "name": "u-boot",
+      "version": "2015.01",
+      "purl": "pkg:generic/u-boot@2015.01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak#0x1e84dc, etc/fw_printenv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "xz stream at uboot section +0xc0040 (pak offset 0x1e84dc) 'U-Boot 2015.01 (Sep 09 2024 - 09:53:26)', 'SigmaStar # ' prompt; etc/fw_printenv is the U-Boot env tool ('fw_printenv/fw_setenv, a command line interface to U-Boot environment'), no version of its own"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uboot,fw_printenv,u-boot-tools"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:4:sigmastar-ipl",
+      "name": "sigmastar-ipl",
+      "supplier": {
+        "name": "SigmaStar"
+      },
+      "purl": "pkg:generic/sigmastar-ipl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak#0x69c, IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak#0x12849c"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: pak 'cis' section begins 'MSTARSEMIUSFDCIS' (SigmaStar SPI-NAND CIS/partition info) and the 'uboot' section begins 'IPL_' with 'IPL_CUST' (SigmaStar initial program loader); version.json gives only internal build numbers (cis 5892, uboot 10533)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ipl,ipl_cust"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:5:sigmastar-mi-sdk",
+      "name": "sigmastar-mi-sdk",
+      "supplier": {
+        "name": "SigmaStar"
+      },
+      "purl": "pkg:generic/sigmastar-mi-sdk",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "config/lib/libmi_sys.so, config/lib/libmi_isp.so, config/lib/libmi_venc.so, config/lib/libmi_ai.so, config/lib/libmi_ao.so, config/lib/libmi_ipu.so, config/lib/libmi_ive.so, config/lib/libmi_vdf.so, config/lib/libispalgo.so, config/lib/libcus3a.so, config/lib/libcam_os_wrapper.so, config/lib/libAEC_LINUX.so, config/lib/libAPC_LINUX.so, config/lib/libMD_LINUX.so, config/lib/libOD_LINUX.so, config/lib/libADAS_LINUX.so, config/lib/libg711.so, config/lib/libg726.so, config/lib/libfbc_decode.so, config/modules/5.10/mi_all.ko, config/modules/5.10/OS05A10_MIPI.ko, config/modules/5.10/sc5239_MIPI.ko, config/modules/5.10/phy-sstar-u2phy.ko, config/modules/5.10/kdrv_sdmmc.ko, config/modules/5.10/drv_ms_cus_srcfg.ko, config/venc_fw/chagall.bin, config/dla/ppvd.img, config/iqfile/isp_api.xml, customer/riu_r, customer/sstarBandWidth, customer/io_check_maruko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Sigmastar Module mi_sys version: project_commit.37fc3a2 sdk_commit.3ed7737 mhal_commit.6a8e4b0 build_time.20230321192440' (libmi_sys.so, libispalgo.so, libcus3a.so); mi_all.ko 'author=SigmaStar', build path '_i6c_cn_ipc_stable_linux_tiny/sdk'; no release number stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sigmastar,mstar,mi_sys,mi_all,i6c,ssc377"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:6:busybox",
+      "name": "busybox",
+      "version": "1.31.1",
+      "purl": "pkg:generic/busybox@1.31.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.31.1 (2023-03-06 14:41:56 CST)' and 'udhcp 1.31.1' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udhcpc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:7:uclibc-ng",
+      "name": "uclibc-ng",
+      "version": "1.0.31",
+      "purl": "pkg:generic/uclibc-ng@1.0.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libuClibc-1.0.31.so, lib/ld-uClibc-1.0.31.so, lib/libthread_db-1.0.31.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file names libuClibc-1.0.31.so / ld-uClibc-1.0.31.so / libthread_db-1.0.31.so (libc.so.0, ld-uClibc.so.1 symlinks); toolchain arm-sigmastar-linux-uclibcgnueabihf"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uclibc,libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:8:gcc",
+      "name": "gcc",
+      "version": "9.1.0",
+      "purl": "pkg:generic/gcc@9.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libstdc++.so.6.0.26, lib/libgcc_s.so.1, lib/libatomic.so.1.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (crosstool-NG 1.24.0) 9.1.0' in the runtime libraries; libstdc++.so.6.0.26 is the GCC 9 libstdc++ (GLIBCXX_3.4.26); libatomic.so.1.2.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc,libatomic"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:9:mbedtls",
+      "name": "mbedtls",
+      "version": "2.28.9",
+      "purl": "pkg:generic/mbedtls@2.28.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libmbedcrypto.so, lib/libmbedtls.so, lib/libmbedx509.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Mbed TLS 2.28.9' in lib/libmbedcrypto.so; libmbedtls.so/libmbedx509.so from the same build (NEEDED libmbedcrypto.so)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed-tls,polarssl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:10:openssl",
+      "name": "openssl",
+      "version": "3.3.2",
+      "purl": "pkg:generic/openssl@3.3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/libcrypto.so, mnt/app/libssl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 3.3.2 3 Sep 2024' in mnt/app/libcrypto.so; libssl.so has OPENSSL_3.3.0 symbol versions; nginx 'built with OpenSSL 3.3.2 3 Sep 2024'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcrypto,libssl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:11:live555",
+      "name": "live555",
+      "version": "2022.10.01",
+      "purl": "pkg:generic/live555@2022.10.01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblive555.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/liblive555.so: version string '2022.10.01' (liveMedia library version) next to live555/LiveMedia/*.cpp source paths"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "livemedia,live555-streaming-media"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:12:nginx",
+      "name": "nginx",
+      "version": "1.22.1",
+      "purl": "pkg:generic/nginx@1.22.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/nginx, mnt/app/nginx_conf/conf/nginx.conf, mnt/app/nginx_conf/conf/mime.types"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'nginx/1.22.1' in mnt/app/nginx; configure arguments embedded in the binary"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:13:zlib",
+      "name": "zlib",
+      "version": "1.2.8",
+      "purl": "pkg:generic/zlib@1.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/nginx"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'deflate 1.2.8 Copyright 1995-2013 Jean-loup Gailly and Mark Adler' in mnt/app/nginx; configure '--with-zlib=.../thirdParty/zlib-1.2.8/source'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:14:pcre",
+      "name": "pcre",
+      "version": "8.20",
+      "purl": "pkg:generic/pcre@8.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/nginx"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "nginx configure '--with-pcre=/home/lzq/nginx_all/nginx_20220602_v5/thirdParty/pcre-8.20/'; pcre_compile/pcre_exec/pcre_study symbols and 'PCRE JIT support' in mnt/app/nginx; the PCRE banner itself is not present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:15:nginx-http-flv-module",
+      "name": "nginx-http-flv-module",
+      "version": "1.2.10",
+      "purl": "pkg:generic/nginx-http-flv-module@1.2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/nginx"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'http_flv_version\":\"1.2.10\"' and '<nginx_http_flv_version>1.2.10' in mnt/app/nginx; configure '--add-module=./nginx-http-flv-module-master'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "http-flv-module"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:16:spawn-fcgi",
+      "name": "spawn-fcgi",
+      "version": "1.6.3",
+      "purl": "pkg:generic/spawn-fcgi@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/spawn-fcgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'spawn-fcgi v1.6.3' in mnt/app/spawn-fcgi"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:17:fcgi",
+      "name": "fcgi",
+      "purl": "pkg:generic/fcgi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/cgiserver.cgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'fcgiapp.c' source name and FCGI_* strings in mnt/app/cgiserver.cgi (FastCGI developer kit libfcgi); no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfcgi,fcgi2,fastcgi"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:18:miniupnpc",
+      "name": "miniupnpc",
+      "version": "1.6",
+      "purl": "pkg:generic/miniupnpc@1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/upnpc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "user agent 'MiniUPnPc/1.6' in mnt/app/upnpc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "upnpc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:19:gsoap",
+      "name": "gsoap",
+      "version": "2.8",
+      "purl": "pkg:generic/gsoap@2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/onvif"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'gSOAP/2.8' server header and soap_serve_request/soap_bind/soap_match_tag in mnt/app/onvif; patch level not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gsoap2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:20:jsoncpp",
+      "name": "jsoncpp",
+      "purl": "pkg:generic/jsoncpp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/cgiserver.cgi, mnt/app/netserver, mnt/app/router, mnt/app/cloud, mnt/app/push, mnt/app/factory, mnt/app/upgrade"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Json::Value / Json::Reader / Json::StyledWriter C++ symbols in the listed binaries; no version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:21:tinyxml",
+      "name": "tinyxml",
+      "purl": "pkg:generic/tinyxml",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/device, mnt/app/netserver, mnt/app/cgiserver.cgi, mnt/app/router, mnt/app/onvif, mnt/app/recorder, mnt/app/rtsp, mnt/app/libnetpublic.so, mnt/app/alarmcenter"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: TiXmlDocument/TiXmlElement symbols and source names tinyxml/src/tinyxml.cpp, tinyxml/src/tinyxmlparser.c in the listed binaries; nginx configure '--with-tinyxml=.../libtinyxml'; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tinyxml1"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:22:fdk-aac",
+      "name": "fdk-aac",
+      "purl": "pkg:generic/fdk-aac",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/device"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: mnt/app/device: library-info titles 'AAC Encoder' and 'FDK Tools', aacEncOpen calls ('aacEncOpen error', 'init fdk handle error'); no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfdk-aac,fraunhofer-fdk-aac"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:23:speexdsp",
+      "name": "speexdsp",
+      "purl": "pkg:generic/speexdsp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/device"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: mnt/app/device: 'Unknown speex_echo_ctl request: ' (speexdsp echo canceller message); no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "speex"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:24:cjson",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "config/modules/5.10/mi_all.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: cJSON_Parse/cJSON_GetObjectItem/cJSON_CreateObjectReference/cJSON_CreateStringArray symbols in config/modules/5.10/mi_all.ko; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cJSON"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:25:parted",
+      "name": "parted",
+      "version": "3.3",
+      "purl": "pkg:generic/parted@3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/parted, sbin/partprobe"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GNU Parted 3.3' in sbin/parted; sbin/partprobe statically carries libparted (same strings)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libparted,partprobe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:26:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.45.4",
+      "purl": "pkg:generic/e2fsprogs@1.45.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/partprobe, sbin/parted"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source path '/home/ypy/open/e2fsprogs-1.45.4/e2fsprogs-1.45.4/lib/uuid' and uuid_generate in sbin/partprobe (libuuid, static); sbin/parted also calls uuid_generate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuuid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:27:mtd-utils",
+      "name": "mtd-utils",
+      "version": "1.4.8",
+      "purl": "pkg:generic/mtd-utils@1.4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ubiformat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ubiformat version 1.4.8 - a tool to format ...' and 'mtd-utils-d37fcc0' in usr/sbin/ubiformat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ubiformat,ubi-utils"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "d37fcc0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:28:rtl88x2cu",
+      "name": "rtl88x2cu",
+      "supplier": {
+        "name": "Realtek"
+      },
+      "version": "5.12.1",
+      "purl": "pkg:generic/rtl88x2cu@5.12.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/wifi/wifi_8812ko/wlan.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.12.1-12-g21bffd1.20201116_beta', 'description=Realtek Wireless Lan Driver'; source path rtl88x2CU_WiFi_linux_v5.12.1-14-ge3f808d.20201214_COEX20200922-1e1e"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "rtl8812cu,rtl88x2cu-wifi-driver,realtek-wlan"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.12.1-12-g21bffd1.20201116_beta,5.12.1-14-ge3f808d.20201214"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:29:mt7663-gen4m-driver",
+      "name": "mt7663-gen4m-driver",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mt7663-gen4m-driver",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/wifi/wifi_7663ko/wlan.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: source path 'wlan_driver/gen4m-refs_heads_neptune-mp-mt7663.mp-1827' and mt7663* functions in wlan.ko; 'license=Dual BSD/GPL'; branch name only, no release version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gen4m,mt7663,mediatek-wlan"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:30:mt7663-firmware",
+      "name": "mt7663-firmware",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mt7663-firmware",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/firmware/WIFI_RAM_CODE_MT7663.bin, lib/firmware/mt7663_patch_e2_hdr.bin, lib/firmware/EEPROM_MT7663.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: WIFI_RAM_CODE_MT7663.bin build tag 't-neptune-mp-mt7663.mp-1827-GEN4M_MT7663_PC-20210611152101'; only a build stamp, no release version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mt7663,linux-firmware-mt7663"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:31:ca-certificates",
+      "name": "ca-certificates",
+      "version": "2024-09-24",
+      "purl": "pkg:generic/ca-certificates@2024-09-24",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/cacert.pem"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "mnt/app/cacert.pem '## Certificate data from Mozilla as of: Tue Sep 24 03:12:04 2024 GMT' (curl caextract bundle)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cacert,mozilla-ca-bundle,ca-bundle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:32:jquery",
+      "name": "jquery",
+      "version": "3.6.0",
+      "purl": "pkg:generic/jquery@3.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/jquery.min.js, mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "js/libs/jquery.min.js 'var b=\"3.6.0\"'; chunk-vendors banner 'jQuery JavaScript Library v3.6.0' (includes Sizzle 2.3.6)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sizzle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:33:jquery-ui",
+      "name": "jquery-ui",
+      "version": "1.11.4",
+      "purl": "pkg:generic/jquery-ui@1.11.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/jquery-ui.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "widget definitions 'version:\"1.11.4\"' in js/libs/jquery-ui.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:34:bootstrap",
+      "name": "bootstrap",
+      "version": "4.6.1",
+      "purl": "pkg:generic/bootstrap@4.6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/bootstrap.min.js, mnt/app/www/css/bootstrap.min.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "js/libs/bootstrap.min.js 'VERSION ... return\"4.6.1\"'; css/bootstrap.min.css banner 'Bootstrap v3.2.0' (with normalize.css v3.0.1)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.2.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:35:flv.js",
+      "name": "flv.js",
+      "version": "1.5.0",
+      "purl": "pkg:generic/flv.js@1.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/flv.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "js/libs/flv.min.js version getter returning \"1.5.0\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "flvjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:36:vue",
+      "name": "vue",
+      "version": "2.6.12",
+      "purl": "pkg:generic/vue@2.6.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors 'Vue.js v2.6.12' banner, 'version=\"2.6.12\"'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "vue.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:37:vuex",
+      "name": "vuex",
+      "version": "3.6.0",
+      "purl": "pkg:generic/vuex@3.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors 'vuex v3.6.0' banner, Store 'version:\"3.6.0\"'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:38:vue-router",
+      "name": "vue-router",
+      "version": "3.4.9",
+      "purl": "pkg:generic/vue-router@3.4.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors 'install=ut,ye.version=\"3.4.9\",ye.isNavigationFailure'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:39:vue-i18n",
+      "name": "vue-i18n",
+      "version": "8.22.3",
+      "purl": "pkg:generic/vue-i18n@8.22.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors 'At.version=\"8.22.3\"' next to Intl.NumberFormat handling"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:40:core-js",
+      "name": "core-js",
+      "version": "3.8.2",
+      "purl": "pkg:generic/core-js@3.8.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors shared 'versions' entry 'version:\"3.8.2\",mode:...'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:41:underscore",
+      "name": "underscore",
+      "version": "1.8.3",
+      "purl": "pkg:generic/underscore@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "chunk-vendors banner 'Underscore 1.8.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:42:crypto-js",
+      "name": "crypto-js",
+      "purl": "pkg:generic/crypto-js",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/chunk-vendors.f6c21088.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: chunk-vendors: CryptoJS module layout (lib.BlockCipherMode, mode.CFB, MD5) and the RIPEMD-160 notice '(c) 2012 by Cedric Mesnil'; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cryptojs"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:43:es6-promise",
+      "name": "es6-promise",
+      "purl": "pkg:generic/es6-promise",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/es6-promise.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: file name js/libs/es6-promise.js and Promise polyfill code; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:44:gldatepicker",
+      "name": "gldatepicker",
+      "purl": "pkg:generic/gldatepicker",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/glDatePicker.min.js, mnt/app/www/css/glDatePicker.default.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: '$.fn.glDatePicker' plugin in js/libs/glDatePicker.min.js; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glDatePicker"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "reolink-rlc510a:45:uuidv4",
+      "name": "uuidv4",
+      "purl": "pkg:generic/uuidv4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "mnt/app/www/js/libs/uuidv4.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: UMD global 'uuidv4' in js/libs/uuidv4.min.js; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

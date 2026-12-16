@@ -1,0 +1,33 @@
+{
+  "description": "HELD-OUT set 4: closed-source, publicly downloadable embedded firmware. The images are not redistributed. 'scan' is the file firmbom scans, relative to the image's assessor directory (<corpus>/<name>/): the download itself under dl/, or a file inside it under x/ when the download is a zip of documents plus the image. Downloads are from the vendors' own sites, CDNs or GitHub releases; sizes and SHA-256 are of the download, recorded at download time (2026-12-16).",
+  "images": [
+    {"name": "trendnet-tew827dru", "vendor": "TRENDnet", "product": "TEW-827DRU v2 AC2600 router (MediaTek MT7621 + MT7615, MIPS; Cameo-built, QSDK/OpenWrt 12.09)", "version": "2.11B01",
+     "url": "https://downloads.trendnet.com/tew-827dru_v2/firmware/FW_TEW-827DRU_v2(2.11B01).zip",
+     "size": 15310456, "sha256": "e9bd4140e137ede8997c5d979edd9ffd4a5609dbb43c102d0e9ac23c851ff7ae",
+     "scan": "x/zip/TEW827DRU_FW211B01.bin", "scan_sha256": "9e72bcece6f18bf5d09fefc8dc86befe5981859d2f34cf7eed088145ddf92d04", "kind": "linux"},
+    {"name": "reolink-rlc510a", "vendor": "Reolink", "product": "RLC-510A 5MP PoE camera (SigmaStar SSC377, ARMv7)", "version": "v3.0.0.4348_2411261176",
+     "url": "https://home-cdn.reolink.us/wp-content/uploads/2024/12/160418301734322710.6645.zip?download_name=RLC_510A_241126.zip",
+     "size": 20927936, "sha256": "041c74d55724237e16fb42f781c56c9d7e7a6c97b0bb21e5da31197254bf403b",
+     "scan": "x/IPC_MS1NA45MP.4348_2411261176.RLC-510A.5MP.REOLINK.pak", "scan_sha256": "0ba5dbacfde3635bb3a548b8fb381150945172e30c6c0500fdf97a6300f9dfba", "kind": "linux"},
+    {"name": "advantech-icr320x", "vendor": "Advantech", "product": "ICR-3200 series industrial LTE router (TI AM335x, ARMv7)", "version": "6.6.2",
+     "url": "https://fota.advantech.cz/icr/2026-07-28%20(6.6.2)/ICR-320x/ICR-320x.bin",
+     "size": 24029849, "sha256": "dd5d6c857df0bb2c6746ab3f582f61857dce4efb0a711d46d4de0cd434f86004",
+     "scan": "dl/ICR-320x.bin", "kind": "linux"},
+    {"name": "wago-pfc-750-8x0x", "vendor": "WAGO", "product": "PFC100/PFC200 G1 PLC (750-810x/820x, TI AM335x/AM3505; PTXdist Linux, CODESYS)", "version": "03.10.08(22)",
+     "url": "https://github.com/WAGO/pfc-firmware/releases/download/v03.10.08-22/WAGO_FW0750-8x0x_V031008_IX22_r68457.wup",
+     "size": 46664487, "sha256": "cf531c6101f4c52c4bcf698ca56281749e4d5fd83b89431b2584496e4b94d8f7",
+     "scan": "dl/WAGO_FW0750-8x0x_V031008_IX22_r68457.wup", "kind": "linux"},
+    {"name": "keba-kecontact-p30c", "vendor": "KEBA", "product": "KeContact P30 a/b/c/e-series wallbox main controller (TI TM4C129 Cortex-M, FreeRTOS)", "version": "3.11.84",
+     "url": "https://dataspace.keba.com/public/download-shares/JguHHJ8DV2C9d9QBzs8qRwRri1s5uHJ6",
+     "size": 2732635, "sha256": "d23abb0e6076fe7a476655b6b55bf0a1a57f6f329d3de51def35525d7fdf6417",
+     "scan": "x/KeContact P30 3.11.84/KEBA_P30_USB_3.11.84/firmware.bin", "kind": "rtos"},
+    {"name": "nabucasa-zbt2", "vendor": "Nabu Casa", "product": "Home Assistant Connect ZBT-2 Zigbee NCP (Silicon Labs EFR32MG24, bare metal)", "version": "7.5.1.0",
+     "url": "https://github.com/NabuCasa/silabs-firmware-builder/releases/download/v2026.02.23/zbt2_zigbee_ncp_7.5.1.0_None.gbl",
+     "size": 264012, "sha256": "bbba80c0a0ae9f6917a7003af724d9886698288482ab397cafa18f1f3e37477c", "vendor_sha3_256": "6a2c18980ee795dac2fd4aa101a8093845f314055df997f2f7ee49eed74ea0b7",
+     "scan": "dl/zbt2_zigbee_ncp_7.5.1.0_None.gbl", "kind": "rtos"},
+    {"name": "terramaster-f2-210", "vendor": "TerraMaster", "product": "F2-210/F4-210 NAS, TOS 4.2.07 ARM update (Realtek RTD129x, arm64; OpenWrt 15.05.1 user land)", "version": "4.2.07",
+     "url": "https://dl.terra-master.com/cn/TOS_A1.0_Update_ARM4.2_4.2.07_2012241608_2012241608.bz2",
+     "size": 128077288, "sha256": "7c14cd98dd069bd32f07724834d2c37a06bbd7cdd5bb8d12ce4309ceae6bf129",
+     "scan": "dl/TOS_A1.0_Update_ARM4.2_4.2.07_2012241608_2012241608.bz2", "kind": "linux"}
+  ]
+}

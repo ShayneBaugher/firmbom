@@ -1,0 +1,3570 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:cc6bf742-0bfe-5be9-966b-e0c6274abda0",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-16T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 4)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "trendnet-tew827dru:image",
+      "name": "TRENDnet TEW-827DRU v2.0R AC2600 Wi-Fi router (MediaTek MT7621 + MT7615, MIPS 1004Kc), firmware 2.11B01",
+      "version": "2.11B01",
+      "supplier": {
+        "name": "TRENDnet"
+      },
+      "description": "FW_TEW-827DRU_v2(2.11B01).zip holds TEW827DRU_FW211B01.bin (+ release notes, PDF). The .bin is a legacy uImage 'MIPS OpenWrt Linux-3.10' (LZMA kernel at 0x40, 8325568 bytes unpacked; header size covers the whole image) followed by squashfs 4.0 xz at 0x330000 (block 256 KiB, 2207 files, 529 symlinks). Rootfs is a Qualcomm QSDK/OpenWrt 12.09-rc1 tree with a MediaTek SDK kernel; usr/lib/opkg holds 190 package control/list files with versions. Paths are relative to the squashfs root, except TEW827DRU_FW211B01.bin#0x40 (the LZMA kernel)."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "trendnet-tew827dru:0:trendnet-tew827dru-firmware",
+      "name": "trendnet-tew827dru-firmware",
+      "supplier": {
+        "name": "TRENDnet (ODM Cameo Communications)"
+      },
+      "version": "2.11B01",
+      "purl": "pkg:generic/trendnet-tew827dru-firmware@2.11B01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/autofw, sbin/reg_read, sbin/bulkagent, usr/lib/libbulk.so, bin/log_awk, bin/vpn_st, bin/cli, sbin/ip6d, sbin/mtk_led, usr/lib/libvct.so, usr/lib/libxmo.so, bin/llmnr, sbin/mldc, sbin/mldproxy, sbin/ping_watchdog, sbin/cameo-schedule, usr/lib/libproject.so, usr/lib/libipv6.so, usr/lib/libsutil.so, sbin/cameo_sysupgrade, usr/sbin/set_vlan, bin/nmbd, lib/modules/3.10.14+/ipt_FORBID.ko, lib/modules/3.10.14+/ipt_PORTTRIGGER.ko, lib/modules/3.10.14+/ipt_weburl.ko, etc/hotplug.d/iface/80-autofw, etc/config/autofw, etc/bulk/mac_count, www/eap/login.cgi, www/cgi/ssi, www/dlcfg.cgi, www/eap/eap_info.cgi, www/eap/profile.cgi, www/seama.cgi, www/eap/eap_statistic.cgi, www/fwupload.cgi, etc/init.d/ipv6_sysctl, etc/init.d/ip6d_ctl, etc/init.d/mtk_led, etc/init.d/llmnr_script, etc/config/cameo, www/index.asp, www/apply.cgi, www/adm_upload_firmware.asp, bin/bulkcommand.sh, sbin/gen_dut_info.sh, usr/lib/iptables/libipt_FORBID.so, usr/lib/iptables/libipt_PORTTRIGGER.so, usr/lib/iptables/libipt_weburl.so, www/public_tew.js, www/js/general.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/config/cameo 'option fw_version_build '2.11B01'', 'option model_name 'TEW-827DRU'', 'option hw_version 'V2.0R''; TRENDnet Release Notes.txt 'Firmware Version: 2.11B01'; image name TEW827DRU_FW211B01.bin; written by the ODM Cameo Communications (opkg Source cameo/feeds/own/*: 21 packages, cameo-cgi web UI, kmod-cameo-* netfilter modules, bulk/mp test tools, *.asp/*.cgi pages under www)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tew-827dru,cameo-firmware"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:1:openwrt",
+      "name": "openwrt",
+      "version": "12.09-rc1",
+      "purl": "pkg:generic/openwrt@12.09-rc1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/openwrt_version, etc/openwrt_release, etc/banner, sbin/sound, lib/firstboot/99_10_no_fo_cleanup, lib/ramips.sh, lib/firstboot/50_pivot, sbin/mount_root, lib/firstboot/30_reset_copy_rom, lib/upgrade/platform.sh, lib/preinit/70_initramfs_test, lib/preinit/50_choose_console"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/base-files.control 'Version: 117-r40021' (Source: package/base-files); usr/lib/opkg/info/block-mount.control 'Version: 0.2.0-9' (Source: package/block-mount); usr/lib/opkg/info/mtd.control 'Version: 18.1' (Source: package/mtd); etc/openwrt_version '12.09-rc1'; base-files Version '117-r40021' (OpenWrt svn r40021); Qualcomm QSDK tree (qca/feeds) on MediaTek SDK kernel; block-mount 0.2.0, mtd 18.1, maccalc, resolveip are OpenWrt package-tree utilities folded here"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "base-files,qsdk,lede"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "117-r40021,r40021"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:2:linux",
+      "name": "linux",
+      "version": "3.10.14",
+      "purl": "pkg:generic/linux@3.10.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "TEW827DRU_FW211B01.bin#0x40, lib/modules/3.10.14+/ip6_tables.ko, lib/modules/3.10.14+/nf_conntrack_ipv6.ko, lib/modules/3.10.14+/ntfs.ko, lib/modules/3.10.14+/tun.ko, lib/modules/3.10.14+/ip_gre.ko, lib/modules/3.10.14+/xt_layer7.ko, lib/modules/3.10.14+/ip_set.ko, lib/modules/3.10.14+/ppp_async.ko, lib/modules/3.10.14+/sch_htb.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/kernel.control 'Version: 3.10-1-a8e159d4be2b7153af1d3bd025f05be1' (Source: package/kernel); usr/lib/opkg/info/kmod-crypto-aes.control 'Version: 3.10-1' (Source: package/kernel); usr/lib/opkg/info/kmod-crypto-arc4.control 'Version: 3.10-1' (Source: package/kernel); 'Linux version 3.10.14+ (sth@e7f3ad921601) (gcc version 4.6.3 (Buildroot 2012.11.1) ) #2 SMP Mon Feb 26 07:24:58 UTC 2024' in the LZMA kernel at TEW827DRU_FW211B01.bin#0x40 (uImage 'MIPS OpenWrt Linux-3.10'); vermagic=3.10.14+ SMP mod_unload MIPS32_R2 in lib/modules/3.10.14+/*.ko; kernel source path /root/827v2/qsdk/mtk/linux-3.10.14 (MediaTek MT7621 SDK kernel)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,kernel"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.10.14+,3.10-1-a8e159d4be2b7153af1d3bd025f05be1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:3:uclibc",
+      "name": "uclibc",
+      "version": "0.9.33.2",
+      "purl": "pkg:generic/uclibc@0.9.33.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libuClibc-0.9.33.2.so, lib/ld-uClibc-0.9.33.2.so, lib/libpthread-0.9.33.2.so, lib/librt-0.9.33.2.so, lib/libm-0.9.33.2.so, lib/libdl-0.9.33.2.so, lib/libcrypt-0.9.33.2.so, lib/libresolv-0.9.33.2.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libc.control 'Version: -1' (Source: package/toolchain); usr/lib/opkg/info/libpthread.control 'Version: -1' (Source: package/toolchain); usr/lib/opkg/info/librt.control 'Version: -1' (Source: package/toolchain); file names lib/ld-uClibc-0.9.33.2.so, lib/libuClibc-0.9.33.2.so (libc.so.0 -> libuClibc-0.9.33.2.so); opkg libc Version '-1' gives none"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uClibc,libc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:4:gcc",
+      "name": "gcc",
+      "version": "4.6.3",
+      "purl": "pkg:generic/gcc@4.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libgcc.control 'Version: -1' (Source: package/toolchain); 'GCC: (Buildroot 2012.11.1) 4.6.3' in usr/lib/libreadline.so.5.2 / libhistory.so.5.2; kernel built with 'gcc version 4.6.3 (Buildroot 2012.11.1)'; libgcc_s.so.1 itself has no version (opkg libgcc Version '-1')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgcc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:5:busybox",
+      "name": "busybox",
+      "version": "1.19.4",
+      "purl": "pkg:generic/busybox@1.19.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox, etc/init.d/cron, etc/init.d/telnet"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/busybox.control 'Version: 1.19.4-6' (Source: package/busybox); 'BusyBox v1.19.4 (2023-03-01 03:01:26 UTC)' and 'udhcp 1.19.4' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udhcpc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.19.4-6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:6:ca-certificates",
+      "name": "ca-certificates",
+      "version": "20180409",
+      "purl": "pkg:generic/ca-certificates@20180409",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/ssl/certs/ca-certificates.crt, etc/ssl/certs/Deutsche_Telekom_Root_CA_2.crt, etc/ssl/certs/TeliaSonera_Root_CA_v1.crt, etc/ssl/certs/SecureTrust_CA.crt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ca-bundle.control 'Version: 20180409' (Source: package/ca-certificates); usr/lib/opkg/info/ca-certificates.control 'Version: 20180409' (Source: package/ca-certificates)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ca-bundle"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:7:avahi",
+      "name": "avahi",
+      "version": "0.6.31",
+      "purl": "pkg:generic/avahi@0.6.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/avahi-daemon, usr/lib/libavahi-core.so.7.0.2, usr/lib/libavahi-common.so.3.5.3, etc/init.d/avahi-daemon, etc/avahi/avahi-daemon.conf, etc/avahi/services/http.service, etc/avahi/services/ssh.service"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/avahi-daemon.control 'Version: 0.6.31-5' (Source: qca/feeds/packages/libs/avahi); usr/lib/opkg/info/libavahi.control 'Version: 0.6.31-5' (Source: qca/feeds/packages/libs/avahi); SONAMEs libavahi-core.so.7.0.2, libavahi-common.so.3.5.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.6.31-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:8:howl",
+      "name": "howl",
+      "version": "1.0.0",
+      "purl": "pkg:generic/howl@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libhowl.so.0.0.0, usr/lib/libmDNSResponder.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libhowl.control 'Version: 1.0.0-4' (Source: qca/feeds/packages/libs/howl); usr/lib/libhowl.so.0.0.0 and libmDNSResponder.so.0.0.0 (howl mDNS compat libraries)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libhowl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.0-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:9:util-linux",
+      "name": "util-linux",
+      "version": "2.21.2",
+      "purl": "pkg:generic/util-linux@2.21.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/blkid, usr/lib/libblkid.so.1.1.0, usr/lib/libuuid.so.1.3.0, sbin/swaplabel, sbin/swapon, sbin/mkswap"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/blkid.control 'Version: 2.21.2-1' (Source: package/util-linux); usr/lib/opkg/info/libblkid.control 'Version: 2.21.2-1' (Source: package/util-linux); usr/lib/opkg/info/libuuid.control 'Version: 2.21.2-1' (Source: package/util-linux); 'util-linux 2.21.2' in sbin/blkid, sbin/mkswap, sbin/swapon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libuuid"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.21.2-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:10:curl",
+      "name": "curl",
+      "version": "7.29.0",
+      "purl": "pkg:generic/curl@7.29.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/curl, usr/lib/libcurl.so.4.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/curl.control 'Version: 7.29.0-1' (Source: qca/feeds/packages/libs/curl); usr/lib/opkg/info/libcurl.control 'Version: 7.29.0-1' (Source: qca/feeds/packages/libs/curl); 'curl 7.29.0 (' in usr/bin/curl; 'libcurl/7.29.0' in usr/lib/libcurl.so.4.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "7.29.0-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:11:ddns-scripts",
+      "name": "ddns-scripts",
+      "version": "1.0.0",
+      "purl": "pkg:generic/ddns-scripts@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "script"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/ddns/url_escape.sed, usr/lib/ddns/dynamic_dns_updater.sh, usr/lib/ddns/services, usr/lib/ddns/dynamic_dns_functions.sh, etc/config/ddns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ddns-scripts.control 'Version: 1.0.0-21' (Source: qca/feeds/packages/net/ddns-scripts)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.0-21"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:12:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.78",
+      "purl": "pkg:generic/dnsmasq@2.78",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dnsmasq, etc/dnsmasq.conf, etc/hotplug.d/iface/25-dnsmasq, etc/config/dhcp, etc/init.d/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/dnsmasq.control 'Version: 2.78-1' (Source: package/dnsmasq); 'Dnsmasq version %s' + '2.78' strings in usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.78-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:13:firewall",
+      "name": "firewall",
+      "version": "2",
+      "purl": "pkg:generic/firewall@2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "script"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/firewall/core_interface.sh, lib/firewall/core_forwarding.sh, lib/firewall/config.sh, lib/firewall/core.sh, lib/firewall/fw.sh, lib/upgrade/keep.d/firewall, lib/firewall/core_rule.sh, lib/firewall/core_redirect.sh, lib/firewall/core_init.sh, sbin/fw"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/firewall.control 'Version: 2-55.1' (Source: package/firewall); OpenWrt firewall (fw2 shell implementation)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "openwrt-firewall"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2-55.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:14:hotplug2",
+      "name": "hotplug2",
+      "version": "1.0-beta",
+      "purl": "pkg:generic/hotplug2@1.0-beta",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/hotplug2, sbin/udevtrigger, etc/hotplug2.rules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/hotplug2.control 'Version: 1.0-beta-4' (Source: package/hotplug2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0-beta-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:15:iproute2",
+      "name": "iproute2",
+      "version": "3.3.0",
+      "purl": "pkg:generic/iproute2@3.3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ip, lib/debug/tc, usr/sbin/tc, etc/iproute2/rt_tables, etc/hotplug.d/iface/30-teql"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ip.control 'Version: 3.3.0-1' (Source: package/iproute2); usr/lib/opkg/info/tc.control 'Version: 3.3.0-1' (Source: package/iproute2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ip,tc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.3.0-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:16:iptables",
+      "name": "iptables",
+      "version": "1.6.2",
+      "purl": "pkg:generic/iptables@1.6.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/xtables-multi, usr/lib/libiptext.so, usr/lib/libxtables.so.12.0.0, usr/lib/libip4tc.so.0.1.0, usr/lib/libiptext4.so, usr/lib/libiptext6.so, usr/lib/libip6tc.so.0.1.0, usr/lib/iptables/libxt_connbytes.so, usr/lib/iptables/libxt_CONNMARK.so, usr/lib/iptables/libxt_helper.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/iptables.control 'Version: 1.6.2-1' (Source: package/iptables); usr/lib/opkg/info/ip6tables.control 'Version: 1.6.2-1' (Source: package/iptables); usr/lib/opkg/info/libxtables.control 'Version: 1.6.2-1' (Source: package/iptables); SONAME libxtables.so.12 (libxtables.so.12.0.0); Cameo libipt_FORBID/PORTTRIGGER/weburl extensions are counted as vendor"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxtables,ip6tables,xtables-multi"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.6.2-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:17:ipset",
+      "name": "ipset",
+      "version": "6.24",
+      "purl": "pkg:generic/ipset@6.24",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libipset.so.3.6.0, usr/sbin/ipset"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ipset.control 'Version: 6.24-1' (Source: qca/feeds/packages/net/ipset); usr/lib/libipset.so.3.6.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libipset"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.24-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:18:libubox",
+      "name": "libubox",
+      "version": "2013-07-04-11e8afea0f7eb34f8c23a8e589ee659c46f3f8aa",
+      "purl": "pkg:generic/libubox@2013-07-04-11e8afea0f7eb34f8c23a8e589ee659c46f3f8aa",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libubox.so, usr/bin/jshn, lib/libblobmsg_json.so, usr/share/libubox/jshn.sh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libubox.control 'Version: 2013-07-04-11e8afea0f7eb34f8c23a8e589ee659c46f3f8aa' (Source: package/libubox); usr/lib/opkg/info/jshn.control 'Version: 2013-07-04-11e8afea0f7eb34f8c23a8e589ee659c46f3f8aa' (Source: package/libubox); usr/lib/opkg/info/libblobmsg-json.control 'Version: 2013-07-04-11e8afea0f7eb34f8c23a8e589ee659c46f3f8aa' (Source: package/libubox)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jshn,libblobmsg-json"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:19:ubus",
+      "name": "ubus",
+      "version": "2013-01-13-bf566871bd6a633e4504c60c6fc55b2a97305a50",
+      "purl": "pkg:generic/ubus@2013-01-13-bf566871bd6a633e4504c60c6fc55b2a97305a50",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ubus, sbin/ubusd, lib/lua/ubus.so, lib/libubus.so, etc/init.d/ubus"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ubus.control 'Version: 2013-01-13-bf566871bd6a633e4504c60c6fc55b2a97305a50' (Source: package/ubus); usr/lib/opkg/info/ubusd.control 'Version: 2013-01-13-bf566871bd6a633e4504c60c6fc55b2a97305a50' (Source: package/ubus); usr/lib/opkg/info/libubus.control 'Version: 2013-01-13-bf566871bd6a633e4504c60c6fc55b2a97305a50' (Source: package/ubus)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libubus,ubusd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:20:uci",
+      "name": "uci",
+      "version": "g424292.1",
+      "purl": "pkg:generic/uci@g424292.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/uci, lib/config/uci.sh, lib/libuci.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/uci.control 'Version: g424292.1-1' (Source: package/uci); usr/lib/opkg/info/libuci.control 'Version: g424292.1-1' (Source: package/uci); version is the opkg string; upstream uci has no numbered releases"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuci"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "g424292.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:21:netifd",
+      "name": "netifd",
+      "version": "2013-05-13-bc4a4bb127622c76085ecec7fd20448aad7bafaf",
+      "purl": "pkg:generic/netifd@2013-05-13-bc4a4bb127622c76085ecec7fd20448aad7bafaf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/proto/dhcp.sh, lib/netifd/netifd-proto.sh, lib/netifd/dhcp.script, lib/network/config.sh, sbin/netifd, sbin/devstatus, sbin/ifstatus, sbin/ifup, etc/init.d/network, etc/hotplug.d/iface/00-netstate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/netifd.control 'Version: 2013-05-13-bc4a4bb127622c76085ecec7fd20448aad7bafaf' (Source: package/netifd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:22:uhttpd",
+      "name": "uhttpd",
+      "version": "2012-10-30-99f729378f69b2985c559bc8639b2edd06d75233",
+      "purl": "pkg:generic/uhttpd@2012-10-30-99f729378f69b2985c559bc8639b2edd06d75233",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/uhttpd, lib/upgrade/keep.d/uhttpd, usr/lib/uhttpd_tls.so, etc/init.d/uhttpd, etc/config/uhttpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/uhttpd.control 'Version: 2012-10-30-99f729378f69b2985c559bc8639b2edd06d75233' (Source: package/uhttpd); usr/lib/opkg/info/uhttpd-mod-tls.control 'Version: 2012-10-30-99f729378f69b2985c559bc8639b2edd06d75233' (Source: package/uhttpd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uhttpd-mod-tls"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:23:xtables-addons",
+      "name": "xtables-addons",
+      "version": "2.3",
+      "purl": "pkg:generic/xtables-addons@2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/3.10.14+/nf_nat_rtsp.ko, lib/modules/3.10.14+/nf_conntrack_rtsp.ko, etc/modules.d/46-ipt-nathelper-rtsp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/kmod-ipt-nathelper-rtsp.control 'Version: 3.10+2.3-1' (Source: qca/feeds/packages/net/xtables-addons); package version '3.10+2.3-1' = kernel 3.10 + xtables-addons 2.3 (RTSP conntrack/NAT helper)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nf_conntrack_rtsp"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.10+2.3-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:24:l7-protocols",
+      "name": "l7-protocols",
+      "version": "2009-05-28",
+      "purl": "pkg:generic/l7-protocols@2009-05-28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "data"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/l7-protocols/extra/httpcachemiss.pat, etc/l7-protocols/protocols/xboxlive.pat, etc/l7-protocols/protocols/biff.pat, etc/l7-protocols/protocols/quake1.pat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/l7-protocols.control 'Version: 2009-05-28-1' (Source: qca/feeds/packages/net/l7-protocols)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "netfilter-layer7"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2009-05-28-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:25:bzip2",
+      "name": "bzip2",
+      "version": "1.0.6",
+      "purl": "pkg:generic/bzip2@1.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbz2.so.1.0.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libbz2.control 'Version: 1.0.6-1' (Source: qca/feeds/packages/utils/bzip2); usr/lib/libbz2.so.1.0.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbz2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.6-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:26:libdaemon",
+      "name": "libdaemon",
+      "version": "0.14",
+      "purl": "pkg:generic/libdaemon@0.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdaemon.so.0.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libdaemon.control 'Version: 0.14-2' (Source: qca/feeds/packages/libs/libdaemon)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.14-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:27:libevent",
+      "name": "libevent",
+      "version": "2.0.19",
+      "purl": "pkg:generic/libevent@2.0.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libevent-2.0.so.5.1.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libevent2.control 'Version: 2.0.19-1' (Source: qca/feeds/packages/libs/libevent2); '2.0.19-stable' in usr/lib/libevent-2.0.so.5.1.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libevent2"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.19-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:28:libexif",
+      "name": "libexif",
+      "version": "0.6.19",
+      "purl": "pkg:generic/libexif@0.6.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexif.so.12.3.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libexif.control 'Version: 0.6.19-1' (Source: qca/feeds/packages/libs/libexif)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.6.19-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:29:expat",
+      "name": "expat",
+      "version": "2.0.1",
+      "purl": "pkg:generic/expat@2.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexpat.so.1.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libexpat.control 'Version: 2.0.1-1' (Source: qca/feeds/packages/libs/expat); 'expat_2.0.1' in usr/lib/libexpat.so.1.5.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:30:ffmpeg",
+      "name": "ffmpeg",
+      "version": "1.0.1",
+      "purl": "pkg:generic/ffmpeg@1.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libavutil.so.51.73.101, usr/lib/libavformat.so.54.29.104, usr/lib/libavdevice.so.54.2.101, usr/lib/libavcodec.so.54.59.100"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libffmpeg-custom.control 'Version: 1.0.1-1' (Source: qca/feeds/packages/multimedia/ffmpeg); 'Lavf54.29.104' in usr/lib/libavformat.so.54.29.104; libavcodec.so.54.59.100, libavutil.so.51.73.101"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libavcodec,libavformat,libavutil,libffmpeg-custom"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:31:flac",
+      "name": "flac",
+      "version": "1.2.1",
+      "purl": "pkg:generic/flac@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libFLAC.so.8.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libflac.control 'Version: 1.2.1-1' (Source: qca/feeds/packages/libs/flac); 'reference libFLAC 1.2.1 20070917' in usr/lib/libFLAC.so.8.2.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libflac"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:32:gdbm",
+      "name": "gdbm",
+      "version": "1.9.1",
+      "purl": "pkg:generic/gdbm@1.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgdbm.so.4.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libgdbm.control 'Version: 1.9.1-2' (Source: qca/feeds/packages/libs/gdbm); 'GDBM version 1.9.1' in usr/lib/libgdbm.so.4.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgdbm"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.9.1-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:33:libiconv",
+      "name": "libiconv",
+      "version": "1.11.1",
+      "purl": "pkg:generic/libiconv@1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libiconv.so.2.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libiconv-full.control 'Version: 1.11.1-1' (Source: qca/feeds/packages/libs/libiconv-full)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libiconv-full"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.11.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:34:libid3tag",
+      "name": "libid3tag",
+      "version": "0.15.1b",
+      "purl": "pkg:generic/libid3tag@0.15.1b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libid3tag.so.0.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libid3tag.control 'Version: 0.15.1b-3' (Source: qca/feeds/packages/libs/libid3tag)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.15.1b-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:35:libjpeg",
+      "name": "libjpeg",
+      "version": "6b",
+      "purl": "pkg:generic/libjpeg@6b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjpeg.so.62.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libjpeg.control 'Version: 6b-1' (Source: qca/feeds/packages/libs/jpeg); usr/lib/libjpeg.so.62.0.0 (IJG 6b ABI 62)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jpeg"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6b-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:36:json-c",
+      "name": "json-c",
+      "version": "0.9",
+      "purl": "pkg:generic/json-c@0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjson.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libjson.control 'Version: 0.9-2' (Source: package/libjson-c); usr/lib/libjson.so.0.0.1 (pre-0.10 json-c library name)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjson"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:37:lzo",
+      "name": "lzo",
+      "version": "2.06",
+      "purl": "pkg:generic/lzo@2.06",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/liblzo.control 'Version: 2.06-1' (Source: qca/feeds/packages/libs/lzo)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzo"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.06-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:38:miniupnpc",
+      "name": "miniupnpc",
+      "version": "1.8",
+      "purl": "pkg:generic/miniupnpc@1.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libminiupnpc.so.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libminiupnpc.control 'Version: 1.8-1' (Source: qca/feeds/packages/net/miniupnpc); 'MiniUPnPc/1.8' in usr/lib/libminiupnpc.so.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libminiupnpc"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:39:libmnl",
+      "name": "libmnl",
+      "version": "1.0.1",
+      "purl": "pkg:generic/libmnl@1.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmnl.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libmnl.control 'Version: 1.0.1-1' (Source: qca/feeds/packages/libs/libmnl)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:40:ncurses",
+      "name": "ncurses",
+      "version": "5.7",
+      "purl": "pkg:generic/ncurses@5.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtinfo.so.5.7, usr/lib/libform.so.5.7, usr/lib/libpanel.so.5.7, usr/lib/libmenu.so.5.7, usr/lib/libncurses.so.5.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libncurses.control 'Version: 5.7-5' (Source: package/ncurses); 'ncurses 5.7.20081102' in usr/lib/libtinfo.so.5.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libncurses,libtinfo"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.7.20081102,5.7-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:41:libnetfilter_conntrack",
+      "name": "libnetfilter_conntrack",
+      "version": "0.9.1",
+      "purl": "pkg:generic/libnetfilter_conntrack@0.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnetfilter_conntrack.so.3.1.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnetfilter-conntrack.control 'Version: 0.9.1-1' (Source: qca/feeds/packages/libs/libnetfilter-conntrack)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnetfilter-conntrack"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:42:libnfnetlink",
+      "name": "libnfnetlink",
+      "version": "1.0.0",
+      "purl": "pkg:generic/libnfnetlink@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnfnetlink.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnfnetlink.control 'Version: 1.0.0-2' (Source: qca/feeds/packages/libs/libnfnetlink)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.0-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:43:libnl-tiny",
+      "name": "libnl-tiny",
+      "version": "0.1",
+      "purl": "pkg:generic/libnl-tiny@0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-tiny.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libnl-tiny.control 'Version: 0.1-3' (Source: package/libnl-tiny)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.1-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:44:libogg",
+      "name": "libogg",
+      "version": "1.1.4",
+      "purl": "pkg:generic/libogg@1.1.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libogg.so.0.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libogg.control 'Version: 1.1.4-2' (Source: qca/feeds/packages/libs/libogg)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.1.4-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:45:openssl",
+      "name": "openssl",
+      "version": "1.0.2g",
+      "purl": "pkg:generic/openssl@1.0.2g",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcrypto.so.1.0.0, usr/lib/libssl.so.1.0.0, usr/bin/openssl, etc/ssl/openssl.cnf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libopenssl.control 'Version: 1.0.2g-1' (Source: package/openssl); usr/lib/opkg/info/openssl-util.control 'Version: 1.0.2g-1' (Source: package/openssl); 'OpenSSL 1.0.2g  1 Mar 2016' in usr/lib/libcrypto.so.1.0.0, usr/lib/libssl.so.1.0.0 and usr/bin/openssl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libopenssl,openssl-util"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.2g-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:46:libpcap",
+      "name": "libpcap",
+      "version": "1.1.1",
+      "purl": "pkg:generic/libpcap@1.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcap.so.1.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libpcap.control 'Version: 1.1.1-2' (Source: package/libpcap); 'libpcap version 1.1.1' in usr/lib/libpcap.so.1.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.1.1-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:47:readline",
+      "name": "readline",
+      "version": "5.2",
+      "purl": "pkg:generic/readline@5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libhistory.so.5.2, usr/lib/libreadline.so.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libreadline.control 'Version: 5.2-2' (Source: package/libreadline)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libreadline,libhistory"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.2-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:48:sqlite",
+      "name": "sqlite",
+      "version": "3.7.12.1",
+      "purl": "pkg:generic/sqlite@3.7.12.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsqlite3.so.0.8.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libsqlite3.control 'Version: 3071201-1' (Source: qca/feeds/packages/libs/sqlite3); source id '2012-05-22 02:45:53 6d326d44fd1d626aae0e8456e5fa2049f1ce0789' in usr/lib/libsqlite3.so.0.8.6 (= SQLite 3.7.12.1); opkg '3071201'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsqlite3,sqlite3"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3071201,3071201-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:49:libvorbis",
+      "name": "libvorbis",
+      "version": "1.2.3",
+      "purl": "pkg:generic/libvorbis@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libvorbisenc.so.2.0.6, usr/lib/libvorbis.so.0.4.3, usr/lib/libvorbisfile.so.3.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/libvorbis.control 'Version: 1.2.3-1' (Source: qca/feeds/packages/libs/libvorbis); 'Xiph.Org libVorbis 1.2.3' in usr/lib/libvorbis.so.0.4.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.3-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:50:zlib",
+      "name": "zlib",
+      "version": "1.2.7",
+      "purl": "pkg:generic/zlib@1.2.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-library"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libz.so.1.2.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/zlib.control 'Version: 1.2.7-1' (Source: package/zlib); 'deflate 1.2.7 Copyright 1995-2012 Jean-loup Gailly and Mark Adler' in usr/lib/libz.so.1.2.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.7-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:51:miniupnpd",
+      "name": "miniupnpd",
+      "version": "1.8.20130426",
+      "purl": "pkg:generic/miniupnpd@1.8.20130426",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/miniupnpd, etc/config/upnpd, etc/hotplug.d/iface/50-miniupnpd, usr/share/miniupnpd/firewall.include, etc/uci-defaults/99-miniupnpd, etc/init.d/miniupnpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/miniupnpd.control 'Version: 1.8.20130426-2' (Source: qca/feeds/packages/net/miniupnpd); 'MiniUPnPd/1.8' in usr/sbin/miniupnpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8,1.8.20130426-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:52:mt-daapd",
+      "name": "mt-daapd",
+      "version": "0.2.4.2",
+      "purl": "pkg:generic/mt-daapd@0.2.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mt-daapd, usr/share/mt-daapd/admin-root/aspl-license.txt, usr/share/mt-daapd/admin-root/linkOpaque.gif, usr/share/mt-daapd/admin-root/hdr.html, etc/mt-daapd.playlist, usr/share/mt-daapd/admin-root/status.html, usr/share/mt-daapd/admin-root/gpl-license.txt, usr/share/mt-daapd/admin-root/config-update.html, usr/share/mt-daapd/admin-root/required.gif, usr/share/mt-daapd/admin-root/mt-daapd.png"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/mt-daapd.control 'Version: 0.2.4.2-1' (Source: qca/feeds/packages/sound/mt-daapd); 'mt-daapd 0.2.4.2' in usr/sbin/mt-daapd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "firefly"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.2.4.2-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:53:nbtscan",
+      "name": "nbtscan",
+      "version": "1.5.1",
+      "purl": "pkg:generic/nbtscan@1.5.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/nbtscan"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/nbtscan.control 'Version: 1.5.1' (Source: qca/feeds/packages/net/nbtscan); 'NBTscan version 1.5.1' in usr/sbin/nbtscan"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:54:net-tools",
+      "name": "net-tools",
+      "version": "1.60",
+      "purl": "pkg:generic/net-tools@1.60",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/arp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/net-tools-arp.control 'Version: 1.60-2' (Source: qca/feeds/packages/net/net-tools)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "arp"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.60-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:55:ntfs-3g",
+      "name": "ntfs-3g",
+      "version": "2011.4.12",
+      "purl": "pkg:generic/ntfs-3g@2011.4.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ntfs-3g.probe, usr/bin/ntfs-3g, usr/lib/libntfs-3g.so.81.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ntfs-3g.control 'Version: 2011.4.12-1-fuseint' (Source: qca/feeds/packages/utils/ntfs-3g); usr/lib/libntfs-3g.so.81.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libntfs-3g"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2011.4.12-1-fuseint"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:56:ntpclient",
+      "name": "ntpclient",
+      "version": "2007_365",
+      "purl": "pkg:generic/ntpclient@2007_365",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/adjtimex, usr/sbin/rate.awk, usr/sbin/ntpclient, etc/config/ntpclient, etc/hotplug.d/iface/20-ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ntpclient.control 'Version: 2007_365-4' (Source: qca/feeds/packages/net/ntpclient)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2007-365,2007_365-4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:57:openvpn",
+      "name": "openvpn",
+      "version": "2.2.2",
+      "purl": "pkg:generic/openvpn@2.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/openvpn, lib/upgrade/keep.d/openvpn, usr/sbin/clean-all, usr/sbin/list-crl, usr/sbin/build-key-pass, usr/sbin/build-key, usr/sbin/revoke-full, usr/sbin/sign-req, usr/sbin/build-req-pass, usr/sbin/whichopensslcnf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/openvpn.control 'Version: 2.2.2-2' (Source: qca/feeds/packages/net/openvpn); usr/lib/opkg/info/openvpn-easy-rsa.control 'Version: 2.2.2-2' (Source: qca/feeds/packages/net/openvpn); 'OpenVPN 2.2.2' in usr/sbin/openvpn; easy-rsa 2 scripts from the same source package"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "easy-rsa,openvpn-easy-rsa"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.2.2-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:58:ppp",
+      "name": "ppp",
+      "version": "2.4.5",
+      "purl": "pkg:generic/ppp@2.4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/upgrade/keep.d/ppp, usr/sbin/pppd, lib/netifd/ppp-up, lib/netifd/ppp-down, lib/netifd/proto/ppp.sh, usr/sbin/pppoe-discovery, usr/lib/pppd/2.4.5/rp-pppoe.so, usr/lib/pppd/2.4.5/pppol2tp.so, usr/lib/pppd/2.4.5/pptp.so, etc/ppp/filter"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/ppp.control 'Version: 2.4.5-8' (Source: package/ppp); usr/lib/opkg/info/ppp-mod-pppoe.control 'Version: 2.4.5-8' (Source: package/ppp); usr/lib/opkg/info/ppp-mod-pppol2tp.control 'Version: 2.4.5-8' (Source: package/ppp); 'pppd/2.4.5' in usr/sbin/pppd; plugin dir usr/lib/pppd/2.4.5"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.4.5-8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:59:quagga",
+      "name": "quagga",
+      "version": "0.99.21",
+      "purl": "pkg:generic/quagga@0.99.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/quagga.init, usr/lib/libzebra.so.0.0.0, usr/sbin/ripd, usr/sbin/zebra, usr/bin/vtysh, usr/sbin/watchquagga, etc/hotplug.d/iface/70-quagga, etc/init.d/quagga, etc/config/ripd, etc/quagga/ripd.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/quagga.control 'Version: 0.99.21-6' (Source: qca/feeds/packages/net/quagga); usr/lib/opkg/info/quagga-libzebra.control 'Version: 0.99.21-6' (Source: qca/feeds/packages/net/quagga); usr/lib/opkg/info/quagga-ripd.control 'Version: 0.99.21-6' (Source: qca/feeds/packages/net/quagga)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "zebra,ripd,vtysh"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.99.21-6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:60:rp-pppoe",
+      "name": "rp-pppoe",
+      "version": "3.10",
+      "purl": "pkg:generic/rp-pppoe@3.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pppoe-relay, etc/init.d/pppoe-relay, etc/config/pppoe, etc/default/pppoe-relay, etc/hotplug.d/iface/65-pppoe"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/rp-pppoe-relay.control 'Version: 3.10-2' (Source: qca/feeds/packages/net/rp-pppoe)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppoe-relay"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.10-2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:61:samba",
+      "name": "samba",
+      "version": "3.6.25",
+      "purl": "pkg:generic/samba@3.6.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/samba_multicall, etc/config/samba, etc/samba/smb.conf.template, etc/samba/valid.dat, etc/init.d/samba, etc/samba/upcase.dat, etc/samba/lowcase.dat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/samba36-server.control 'Version: 3.6.25-1' (Source: qca/feeds/packages/net/samba36); '3.6.25' version string in usr/sbin/samba_multicall"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "samba36,samba36-server"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.6.25-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:62:tcpdump",
+      "name": "tcpdump",
+      "version": "4.2.1",
+      "purl": "pkg:generic/tcpdump@4.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/tcpdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/tcpdump.control 'Version: 4.2.1-3' (Source: qca/feeds/packages/net/tcpdump); '4.2.1' version string in usr/sbin/tcpdump"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.2.1-3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:63:transmission",
+      "name": "transmission",
+      "version": "2.71",
+      "purl": "pkg:generic/transmission@2.71",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/transmission-daemon, usr/bin/transmission-remote, etc/init.d/transmission, etc/config/transmission, usr/share/transmission/web/javascript/transmission.js, usr/share/transmission/web/style/transmission/images/toolbar-info.png"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/transmission-daemon.control 'Version: 2.71-1' (Source: qca/feeds/packages/net/transmission); usr/lib/opkg/info/transmission-remote.control 'Version: 2.71-1' (Source: qca/feeds/packages/net/transmission); usr/lib/opkg/info/transmission-web.control 'Version: 2.71-1' (Source: qca/feeds/packages/net/transmission); 'Transmission 2.71' in usr/bin/transmission-daemon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "transmission-daemon"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.71-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:64:uboot-envtools",
+      "name": "uboot-envtools",
+      "version": "2012.04.01",
+      "purl": "pkg:generic/uboot-envtools@2012.04.01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfw_env.so, usr/sbin/fw_printenv, lib/uboot-envtools.sh, lib/upgrade/keep.d/uboot-envtools, etc/uci-defaults/uboot-envtools"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/uboot-envtools.control 'Version: 2012.04.01-1' (Source: package/uboot-envtools); fw_printenv from U-Boot 2012.04.01 tools"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "u-boot-tools,fw_printenv"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2012.04.01-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:65:wget",
+      "name": "wget",
+      "version": "1.13.4",
+      "purl": "pkg:generic/wget@1.13.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/wget-ssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/wget.control 'Version: 1.13.4-1' (Source: qca/feeds/packages/net/wget)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wget-ssl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.13.4-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:66:xl2tpd",
+      "name": "xl2tpd",
+      "version": "1.3.1",
+      "purl": "pkg:generic/xl2tpd@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/netifd/proto/l2tp.sh, usr/sbin/xl2tpd, usr/sbin/xl2tpd-control, etc/xl2tpd/xl2tpd.conf, etc/init.d/xl2tpd, etc/ppp/options.xl2tpd, etc/xl2tpd/xl2tp-secrets"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/xl2tpd.control 'Version: 1.3.1-1' (Source: qca/feeds/packages/net/xl2tpd); 'xl2tpd-1.3.1' in usr/sbin/xl2tpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.3.1-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:67:minidlna",
+      "name": "minidlna",
+      "version": "1.1.3",
+      "purl": "pkg:generic/minidlna@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/minidlna, etc/init.d/minidlna, etc/config/minidlna"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-minidlna.control 'Version: 1.1.3-1' (Source: cameo/feeds/gpl/cameo-minidlna); 'MiniDLNA 1.1.3' in usr/bin/minidlna (Cameo GPL feed)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "readymedia"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.1.3-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:68:proftpd",
+      "name": "proftpd",
+      "version": "1.3.4b",
+      "purl": "pkg:generic/proftpd@1.3.4b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ftpcount, usr/bin/ftpwho, usr/bin/ftptop, usr/sbin/proftpd, usr/sbin/ftpshut, etc/proftpd.conf, etc/init.d/proftpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-proftpd.control 'Version: 1.3.4b-1' (Source: cameo/feeds/gpl/cameo-proftpd); 'ProFTPD 1.3.4b' in usr/sbin/proftpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.3.4b-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:69:radvd",
+      "name": "radvd",
+      "version": "1.8.3",
+      "purl": "pkg:generic/radvd@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/radvd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-radvd.control 'Version: 1.8.3-1' (Source: cameo/feeds/gpl/cameo-radvd); '1.8.3' version string in usr/sbin/radvd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8.3-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:70:ndisc6",
+      "name": "ndisc6",
+      "version": "0.9.9",
+      "purl": "pkg:generic/ndisc6@0.9.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/rdnssd, etc/rdnssd-script, etc/rdnssd-script.apmode"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-ndisc.control 'Version: 0.9.9-1' (Source: cameo/feeds/gpl/cameo-ndisc); 'rdnssd: IPv6 Recursive DNS Server discovery Daemon %s' + '0.9.9' in usr/sbin/rdnssd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "rdnssd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9.9-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:71:wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "version": "20080615",
+      "purl": "pkg:generic/wide-dhcpv6@20080615",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dhcp6c, usr/sbin/dhcp6s, usr/sbin/dhcp6relay, usr/sbin/dhcp6ctl, etc/dhcp6c-script, etc/dhcp6c-script.apmode"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-wide-dhcpv6-client.control 'Version: 20080615-11' (Source: cameo/feeds/gpl/cameo-wide-dhcpv6); usr/lib/opkg/info/cameo-wide-dhcpv6-server.control 'Version: 20080615-11' (Source: cameo/feeds/gpl/cameo-wide-dhcpv6); usr/lib/opkg/info/cameo-wide-dhcpv6-relay.control 'Version: 20080615-11' (Source: cameo/feeds/gpl/cameo-wide-dhcpv6)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhcp6c,dhcp6s"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "20080615-11"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:72:lltd-responder",
+      "name": "lltd-responder",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "version": "1.2",
+      "purl": "pkg:generic/lltd-responder@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/lld2d, etc/init.d/lld2d"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/cameo-lld2d.control 'Version: 1' (Source: cameo/feeds/gpl/cameo-lld2d); 'RELEASE 1.2' in usr/sbin/lld2d (Microsoft LLTD Porting Kit responder)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lld2d,microsoft-lltd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:73:wireless-tools",
+      "name": "wireless-tools",
+      "version": "29",
+      "purl": "pkg:generic/wireless-tools@29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/iwconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/mtk-wireless-tools.control 'Version: 29-5' (Source: mtk/feeds/user/mtk-wireless-tools); 'Wireless-Tools version %d' in usr/sbin/iwconfig"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "iwconfig"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "29-5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:74:igmpproxy",
+      "name": "igmpproxy",
+      "version": "0.1-beta2",
+      "purl": "pkg:generic/igmpproxy@0.1-beta2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/igmpproxy.sh, sbin/igmpproxy_config.sh, sbin/igmpproxy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/opkg/info/mtk-igmpproxy.control 'Version: 1' (Source: mtk/feeds/user/mtk-igmpproxy); 'igmpproxy, Version 0.1 beta2, Build 230301' in sbin/igmpproxy (MediaTek SDK copy)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.1,1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:75:mediatek-mt-wifi-driver",
+      "name": "mediatek-mt-wifi-driver",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mediatek-mt-wifi-driver",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "TEW827DRU_FW211B01.bin#0x40, etc_ro/wlan/MT7615E_EEPROM.bin, etc_ro/Wireless/RT2860AP/RT2860AP-DBDC.dat, etc_ro/Wireless/RT2860AP/7615_SingleSKU_BF.dat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/lib/opkg/info/mtk-vendors.control 'Version: 1' (Source: mtk/feeds/mtk-vendors); MediaTek mt_wifi AP driver for MT7615 built into the kernel (TEW827DRU_FW211B01.bin#0x40: 'drivers/net/wireless/mt_wifi_ap/../mt_wifi/embedded/ap/ap.c', mt7615_init, MtCmdCr4Query); MT7615 EEPROM/profile data under etc_ro; no driver version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mt7615,mt_wifi"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:76:mediatek-linux-sdk",
+      "name": "mediatek-linux-sdk",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mediatek-linux-sdk",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnvram-0.9.28.so, bin/nvram_daemon, bin/ralink_init, bin/switch, sbin/reg, sbin/mii_mgr, bin/flash, bin/rt2860apd, lib/libutils.so, bin/wifi_scan, lib/modules/3.10.14+/hw_nat.ko, sbin/gpio"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/lib/opkg/info/mtk-libnvram.control 'Version: 1' (Source: mtk/feeds/lib/mtk-libnvram); usr/lib/opkg/info/mtk-nvram.control 'Version: 1' (Source: mtk/feeds/user/mtk-nvram); usr/lib/opkg/info/mtk-switch.control 'Version: 1' (Source: mtk/feeds/user/mtk-switch); opkg Source mtk/feeds/* (MediaTek SDK userland: nvram, switch, reg, mii_mgr, rt2860apd 802.1X daemon, libutils); hw_nat.ko PPE offload; lib/libnvram-0.9.28.so file name; no SDK release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ralink-sdk,hw_nat,rt2860apd,libnvram"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:77:u-boot",
+      "name": "u-boot",
+      "version": "1.1.3",
+      "purl": "pkg:generic/u-boot@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/uboot.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'U-Boot 1.1.3 (Apr  9 2018 - 14:06:40)' and 'Ralink UBoot Version: %s' / '5.0.0.0' in usr/uboot.bin (MediaTek MT7621 SDK boot loader, shipped as a file)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uboot,ralink-uboot"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.0.0.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:78:uip",
+      "name": "uip",
+      "version": "0.9",
+      "purl": "pkg:generic/uip@0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/uboot.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Server: uIP/0.9 (http://dunkels.com/adam/uip/)' in usr/uboot.bin (failsafe web server)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:79:router-limits-client",
+      "name": "router-limits-client",
+      "supplier": {
+        "name": "Router Limits"
+      },
+      "purl": "pkg:generic/router-limits-client",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "executable"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/trl-client/trl-client, etc/config/TRL"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/trl-client/trl-client, configured by etc/config/TRL (Router Limits content filtering, release note 2.05B11 'Added Router Limits content filtering'); UPX-packed, so no version visible without unpacking"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "trl-client"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:80:upx",
+      "name": "upx",
+      "version": "3.95",
+      "purl": "pkg:generic/upx@3.95",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/trl-client/trl-client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'UPX 3.95' packer stub string in usr/trl-client/trl-client"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:81:qualcomm-streamboost-webui",
+      "name": "qualcomm-streamboost-webui",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qualcomm-streamboost-webui",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/fxNetwork.js, www/js/fxNode.js, www/js/fxPageMenu.js, www/js/app.js, www/js/Arrows.js, www/basic_sb_bandwidth.asp, www/js/angular-translate-partial-fallback-loader.js, www/luci-static/killersteel/html5.js, www/luci-static/resources/streamboost/css/ecm.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Copyright (c) 2014 Qualcomm Atheros, Inc. ... Qualcomm Atheros Confidential and Proprietary' and StreamBoost strings in www/js/fx*.js, www/basic_sb_*.asp; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "streamboost"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:82:luci",
+      "name": "luci",
+      "purl": "pkg:generic/luci",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/luci-static/resources/cbi.js, www/luci-static/resources/xhr.js, www/luci-static/openwrt.org/cascade.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: LuCI static resources only ('LuCI - Lua Configuration Interface' header in www/luci-static/resources/cbi.js); no Lua code, no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:83:bootstrap",
+      "name": "bootstrap",
+      "version": "1.4.0",
+      "purl": "pkg:generic/bootstrap@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/luci-static/killersteel/cascade.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Bootstrap 1.4.0' header in www/luci-static/killersteel/cascade.css"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:84:jquery",
+      "name": "jquery",
+      "version": "1.7.2",
+      "purl": "pkg:generic/jquery@1.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery-1.7.2.min.js, www/js/jquery-1.3.2.min.js, www/jquery.js, www/as/js/jquery.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery v1.7.2' in www/js/jquery-1.7.2.min.js; 'jQuery JavaScript Library v1.4.4' in www/js/jquery-1.3.2.min.js (file name says 1.3.2); 'jQuery JavaScript Library v1.3.1' in www/jquery.js; 'jQuery v1.10.2' in www/as/js/jquery.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.4.4,1.3.1,1.10.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:85:jquery-ui",
+      "name": "jquery-ui",
+      "version": "1.8.21",
+      "purl": "pkg:generic/jquery-ui@1.8.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery-ui-1.8.21.custom.min.js, www/js/jquery-ui-1.8.11.custom.min.js, www/switcherplugin/jquery-ui-1.8.11.custom.min.js, www/as/calendar/jquery-ui.js, www/css/jquery-ui-1.8.7.css, www/css/custom-theme/jquery-ui-1.8.21.custom.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery UI - v1.8.21' in www/js/jquery-ui-1.8.21.custom.min.js; 'jQuery UI 1.8.11' in www/js/jquery-ui-1.8.11.custom.min.js and www/switcherplugin/jquery-ui-1.8.11.custom.min.js; 'jQuery UI - v1.10.3' in www/as/calendar/jquery-ui.js; 'jQuery UI CSS Framework 1.8.7' in www/css/jquery-ui-1.8.7.css"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.8.11,1.10.3,1.8.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:86:angularjs",
+      "name": "angularjs",
+      "version": "1.2.0-rc.3",
+      "purl": "pkg:generic/angularjs@1.2.0-rc.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/angular.min.js, www/js/angular-route.min.js, www/js/angular-mocks.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'AngularJS v1.2.0-rc.3' in www/js/angular.min.js, www/js/angular-route.min.js, www/js/angular-mocks.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "angular"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:87:angular-translate",
+      "name": "angular-translate",
+      "purl": "pkg:generic/angular-translate",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/angular-translate.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: module 'pascalprecht.translate' in www/js/angular-translate.min.js; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:88:d3",
+      "name": "d3",
+      "version": "3.1.6",
+      "purl": "pkg:generic/d3@3.1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/d3.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "version:\"3.1.6\" in www/js/d3.min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "d3js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:89:raphael",
+      "name": "raphael",
+      "version": "2.1.0",
+      "purl": "pkg:generic/raphael@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/raphael-min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Raphael 2.1.0' header and .version=\"2.1.0\" in www/js/raphael-min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "raphaeljs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:90:flot",
+      "name": "flot",
+      "version": "0.8.0",
+      "purl": "pkg:generic/flot@0.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.flot.js, www/js/jquery.flot.pie.js, www/js/jquery.flot.time.js, www/js/jquery.flot.resize.js, www/js/jquery.flot.stack.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Javascript plotting library for jQuery, version 0.8.0' in www/js/jquery.flot.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery-flot"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:91:jquery-sparkline",
+      "name": "jquery-sparkline",
+      "version": "1.4.3",
+      "purl": "pkg:generic/jquery-sparkline@1.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.sparkline.min.js, www/jquery.sparkline.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jquery.sparkline 1.4.3' in www/js/jquery.sparkline.min.js and www/jquery.sparkline.min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:92:uri.js",
+      "name": "uri.js",
+      "version": "1.11.2",
+      "purl": "pkg:generic/uri.js@1.11.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/URI.min.js, www/js/jquery.URI.min.js, www/js/URITemplate.js, www/js/SecondLevelDomains.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'URI.js v1.11.2' in www/js/URI.min.js, jquery.URI.min.js; 'Version: 1.11.2' in URITemplate.js, SecondLevelDomains.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "urijs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:93:punycode.js",
+      "name": "punycode.js",
+      "version": "1.2.3",
+      "purl": "pkg:generic/punycode.js@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/punycode.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'http://mths.be/punycode v1.2.3' in www/js/punycode.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "punycode"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:94:fullcalendar",
+      "name": "fullcalendar",
+      "version": "1.5.2",
+      "purl": "pkg:generic/fullcalendar@1.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/fullcalendar.js, www/switcherplugin/fullcalendar.js, www/css/fullcalendar.css, www/as/calendar/fullcalendar.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'FullCalendar v1.5.2' in www/js/fullcalendar.js and www/css/fullcalendar.css"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:95:jscrollpane",
+      "name": "jscrollpane",
+      "version": "2.0.0beta10",
+      "purl": "pkg:generic/jscrollpane@2.0.0beta10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.jscrollpane.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jScrollPane - v2.0.0beta10 - 2011-04-17' in www/js/jquery.jscrollpane.min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:96:jquery-contextmenu",
+      "name": "jquery-contextmenu",
+      "version": "1.01",
+      "purl": "pkg:generic/jquery-contextmenu@1.01",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.contextMenu.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery Context Menu Plugin // Version 1.01' (A Beautiful Site) in www/js/jquery.contextMenu.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:97:jquery-xml2json",
+      "name": "jquery-xml2json",
+      "version": "1.3",
+      "purl": "pkg:generic/jquery-xml2json@1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.xml2json.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery XML to JSON Plugin v1.3 - 2013-02-18' in www/js/jquery.xml2json.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:98:jquery-swapsie",
+      "name": "jquery-swapsie",
+      "version": "1",
+      "purl": "pkg:generic/jquery-swapsie@1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery-swapsies.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'jQuery Swapsie Plugin ... Version: 1' in www/js/jquery-swapsies.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:99:css3pie",
+      "name": "css3pie",
+      "version": "1.0.0",
+      "purl": "pkg:generic/css3pie@1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/PIE.htc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'PIE: CSS3 rendering for IE Version 1.0.0' in www/PIE.htc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pie"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:100:excanvas",
+      "name": "excanvas",
+      "purl": "pkg:generic/excanvas",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/excanvas.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: minified ExplorerCanvas in www/js/excanvas.min.js; no version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trendnet-tew827dru:101:html5shiv",
+      "name": "html5shiv",
+      "version": "3",
+      "purl": "pkg:generic/html5shiv@3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/luci-static/killersteel/html5.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'HTML5 Shiv v3' in www/luci-static/killersteel/html5.js (embedded in a Qualcomm file)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    }
+  ]
+}
