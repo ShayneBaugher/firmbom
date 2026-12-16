@@ -1,0 +1,46 @@
+LIN_description_file;
+LIN_protocol_version = "2.1";
+LIN_language_version = "2.1";
+LIN_speed = 19.2 kbps;
+
+Nodes {
+  Master: Body, 5 ms, 0.1 ms;
+  Slaves: Door, Mirror;
+}
+
+Signals {
+  DoorOpen: 1, 0, Door, Body;
+  DoorTemp: 8, 20, Door, Body, Mirror;
+  MirrorPos: 16, 0, Body, Mirror;
+}
+
+Frames {
+  DoorStatus: 0x10, Door, 2 {
+    DoorOpen, 0;
+    DoorTemp, 8;
+  }
+  MirrorCmd: 0x11, Body, 2 {
+    MirrorPos, 0;
+  }
+}
+
+Node_attributes {
+  Door {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x20;
+    initial_NAD = 0x20;
+    product_id = 0x0123, 0x4567, 1;
+  }
+  Mirror {
+    LIN_protocol = "2.1";
+    configured_NAD = 0x21;
+    product_id = 0x0123, 0x0001;
+  }
+}
+
+Schedule_tables {
+  Normal {
+    DoorStatus delay 10 ms;
+    MirrorCmd delay 10 ms;
+  }
+}
