@@ -40,3 +40,8 @@ scripts are not kept in the repository, the commands are:
   `mkfs.f2fs -f -O extra_attr,compression img`, `sload.f2fs -c -a lz4|lzo -L 2 -f <tree> img`; `fsck.f2fs -f` clean.
   The expected SHA-256 values are the ones `sha256sum` printed for the source tree. The same tool's `-a zstd` and
   `-a lzo-rle` are not accepted by that version, so those two are not verified on an image.
+* `acme_gzip.mender`, `acme_lzma.mender`, `acme_signed.mender`: `mender-artifact write rootfs-image -t acme-board [-t
+  acme-board2] -n acme-rel-N -f payload.img --compression gzip|lzma|none` (`mender-artifact` 3.x from the Ubuntu
+  archive; `payload.img` is 30,000 bytes of seeded random words), and for the signed one `mender-artifact sign -k
+  <throw-away RSA-2048 key> acme_signed.mender` (the key was not kept). `mender-artifact read` prints the payload
+  checksum the test compares with (17ec579d...).
