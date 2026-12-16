@@ -42,6 +42,19 @@ rotated copy from the `updateWL()` model of `test_mcu_wl.py` (the same caveat as
 not a device dump). Not a carve target (`carvable = False`): inside a blob the end-of-region checksums cannot tell where
 the partition starts.
 
+## Not done in this pass (stays as in `fs4.md` unless noted)
+
+* **HFS+ extended attributes and resource forks**: the reader is `handlers/hfsplus.py`, which is outside this lane's
+  scope list; the change belongs there (attributes B-tree, fork entries as `name#..namedfork/rsrc`-style members).
+* **bcachefs** (named-closed): the reference tools can format but not populate an image here (no `bcachefs` module in the
+  WSL kernel or the VM's 6.8 kernel), so a reader could not be checked against an independent writer; format still moving.
+* **ZFS** (named-closed): no pool could be created here without the OpenZFS module and `zpool` in a VM; a single-vdev
+  reader (uberblock, block pointers, dnodes, ZAP, LZ4/LZJB) is a separate piece of work.
+* **APFS snapshots**: `apfs.py` still reads the current tree only; no tool in the lane environment writes APFS volumes
+  with snapshots, so a snapshot reader could not be verified.
+* **ext4 fscrypt names**: unchanged (named-closed in round 4); the names are ciphertext without the master key.
+* LVM2 volumes spanning several PV files need the engine's sibling hook (`u5/engine`).
+
 ## Fuzz (`python -m bench fuzz <handler> --seconds 120 --seed 1`)
 
 | handler | seeds | executions | findings |
