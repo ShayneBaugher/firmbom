@@ -63,3 +63,7 @@ chains the 7-Zip command line used here cannot write: Deflate/bzip2/PPMd followe
 the 7-Zip-zstd fork's Zstandard coder, and two LZMA2 coders in series. The expected SHA-256 values in
 `tests/test_cod_sevenzip.py` come from `7z x` (7-Zip 23.01) and, for the Zstandard coder 7-Zip 23.01 does not know,
 from `bsdtar -x` (libarchive 3.7.2).
+
+## compress
+
+`p_sparse.Z`: `compress -c` (ncompress 4.2.4.4) of 6 MiB of zeros, the payload, 6 MiB of zeros.

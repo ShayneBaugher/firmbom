@@ -128,3 +128,11 @@ def test_zstd_method_member(tmp_path):
     eocd = struct.pack("<4sHHHHIIH", b"PK\x05\x06", 0, 0, 1, 1, len(cd), len(local), 0)
     tree = scan_bytes(tmp_path, "z.zip", local + cd + eocd)
     assert sha(data) in shas(tree)
+
+
+def test_version_needed_with_a_host_byte_is_still_a_zip(tmp_path):
+    """Info-ZIP on Unix writes 0x314 (host 3, version 20) in the local header; the probe must look at the low byte."""
+    raw = bytearray(make_zip())
+    assert raw[4:6] == b"\x14\x00"
+    raw[4:6] = struct.pack("<H", 0x314)  # the first local header only; the directory keeps 20
+    assert WANT <= shas(scan_bytes(tmp_path, "v.zip", bytes(raw)))

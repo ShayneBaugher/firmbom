@@ -71,7 +71,7 @@ class Zip(Handler):
             return None
         ver, flags, method = struct.unpack_from("<HHH", hdr, 4)
         nlen, xlen = struct.unpack_from("<HH", hdr, 26)
-        if ver > 100 or method not in (0, 1, 6, 8, 9, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
+        if ver & 0xFF > 100 or method not in (0, 1, 6, 8, 9, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
             return None
         return self.match(offset, None)
 

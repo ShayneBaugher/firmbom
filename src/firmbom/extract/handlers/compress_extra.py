@@ -106,8 +106,10 @@ class UnixCompress(Handler):
             return None
         try:
             out = unlzw(body, hdr[2] & 0x1F, bool(hdr[2] & 0x80), LZW_MAX_OUT_PROBE << 4)
-        except LzwError:
-            return None
+        except LzwError as e:
+            if "budget" not in str(e):  # a lot of output from the first 16 KiB (sparse data) is still a valid stream
+                return None
+            out = b"x"
         if len(out) < 1:
             return None
         return self.match(offset, None)

@@ -59,3 +59,9 @@ def test_lrzip_lzo_backend_opens_and_zpaq_stays_named(tmp_path):
     sub.mkdir()
     tree = scan_bytes(sub, "z.lrz", (FIX / "p_zpaq.lrz").read_bytes())
     assert P not in shas(tree) and any("ZPAQ" in w for w in root_warnings(tree))
+
+
+def test_compress_stream_that_expands_hugely_in_its_first_block_is_still_recognised(tmp_path):
+    zeros = b"\0" * (6 << 20)
+    tree = scan_bytes(tmp_path, "s.Z", (FIX / "p_sparse.Z").read_bytes())
+    assert sha(zeros + payload() + zeros) in shas(tree)

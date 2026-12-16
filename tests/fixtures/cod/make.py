@@ -153,6 +153,11 @@ def lrzip():
             os.remove(out)
         run(f"lrzip -q {opt} -o {out} -f p.bin")
 
+@group
+def compress():
+    p = payload()
+    put("p_sparse.Z", run("compress -c", b"\0" * (6 << 20) + p + b"\0" * (6 << 20)))  # ~12 MB from a few KB: sparse, like a disk image
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)
