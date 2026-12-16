@@ -55,8 +55,11 @@ def test_parse():
     assert info["flash"] == "FL_AcmeBrake" and info["revision"] == "3.1"
     mem = info["ecu_mems"][0]
     assert mem["sessions"][0]["datablocks"] == ["DB_APP", "DB_CAL"]
-    assert mem["datablocks"]["DB_APP"] == {"short": "DB_App", "type": "CODE", "flashdata": "FD_APP",
-                                           "start": "08000000", "own_idents": [("SW_Version", "04.12.00")]}
+    db = mem["datablocks"]["DB_APP"]
+    assert {k: db[k] for k in ("short", "type", "flashdata", "start", "own_idents")} == {
+        "short": "DB_App", "type": "CODE", "flashdata": "FD_APP", "start": "08000000",
+        "own_idents": [("SW_Version", "04.12.00")]}
+    assert db["segments"][0]["start"] == 0x08000000 and db["target_offset"] == 0 and not db["signed"]
     assert decode(mem["flashdatas"]["FD_APP"]) == APP
     assert not mem["flashdatas"]["FD_CAL"]["intern"] and mem["flashdatas"]["FD_CAL"]["datafile"] == "cal.bin"
     assert parse_flash("<ODX><FLASHDATA-REF/></ODX>") is None

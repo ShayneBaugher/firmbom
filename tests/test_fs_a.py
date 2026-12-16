@@ -111,7 +111,14 @@ def test_big_endian_squashfs_magic_is_declined(tmp_path):
     p = tmp_path / "be.sqsh"
     p.write_bytes(data)
     tree = _scan(tmp_path, p)
-    assert not _fs_nodes(tree)
+    # the big-endian reader declines it; salvage then reads the little-endian structure behind the altered magic,
+    # and says so (extract/salvage/magics.py): no tree may come from a big-endian reading
+    if _fs_nodes(tree):
+        patched = [n.meta["salvage"]["magic_patched"] for n in tree.nodes
+                   if n.meta.get("salvage", {}).get("method") == "altered_magic"]
+        assert patched and patched[0]["format"] == "squashfs"
+        assert not any(n.fmt == "squashfs" and n.meta.get("format_info", {}).get("endian") == "big"
+                       for n in tree.nodes)
 
 
 # ----------------------------------------------------------------- truncated images

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
+from . import fs3_fat
 
 MAX_ITEMS = 500_000  # entries per container (directory entries, inode/dirent nodes)
 MAX_DEPTH = 64
@@ -844,7 +845,7 @@ def _fat_bpb(buf: bytes) -> dict[str, Any] | None:
     return {
         "bps": bps, "spc": spc, "reserved": reserved, "nfats": nfats, "root_ent": root_ent,
         "fat_size": fat_size, "total": total, "root_dir_sectors": root_dir_sectors,
-        "meta_sectors": meta_sectors, "clusters": clusters, "kind": kind, "root_cluster": root_cluster,
+        "meta_sectors": meta_sectors, "clusters": clusters, "kind": kind, "root_cluster": root_cluster, "media": media,
         "label": buf[54:62].decode("ascii", "replace").strip() if kind != "FAT32" else buf[82:90].decode("ascii", "replace").strip(),
     }
 
@@ -866,10 +867,9 @@ class _FatVolume:
         self.kind = bpb["kind"]
         self.csize = bpb["spc"] * bpb["bps"]
         self.data_base = base + bpb["meta_sectors"] * bpb["bps"]
-        fat_off = base + bpb["reserved"] * bpb["bps"]
-        fat_len = min(bpb["fat_size"] * bpb["bps"], 64 << 20)
-        f.seek(fat_off)
-        self.fat = f.read(max(0, min(fat_len, end - fat_off)))
+        self.fat, note = fs3_fat.pick_fat(f, base, end, bpb, bpb["media"])
+        if note:
+            ctx.warn(note)
 
     def next_cluster(self, n: int) -> int | None:
         fat = self.fat
@@ -993,7 +993,7 @@ class Fat(Handler):
     priority = 50
 
     def probe(self, f, offset, size):
-        bpb = _fat_bpb(read_at(f, offset, 512))
+        bpb, _note = fs3_fat.boot_bpb(f, offset, _fat_bpb)
         if bpb is None:
             return None
         length = min(bpb["total"] * bpb["bps"], size - offset)
@@ -1004,9 +1004,11 @@ class Fat(Handler):
             f.seek(0, 2)
             fsize = f.tell()
             end = fsize if length is None else min(fsize, offset + length)
-            bpb = _fat_bpb(read_at(f, offset, 512))
+            bpb, note = fs3_fat.boot_bpb(f, offset, _fat_bpb)
             if bpb is None:
                 raise NotThisFormat("bad FAT boot sector")
+            if note:
+                ctx.warn(note)
             vol = _FatVolume(f, offset, end, bpb, ctx)
             ctx.meta.update({"fat_type": bpb["kind"], "volume_label": bpb["label"],
                              "clusters": bpb["clusters"], "cluster_size": vol.csize})
@@ -1181,7 +1183,8 @@ YAFFS_BE = b"\x00\x00\x00\x03\x00\x00\x00\x01\xff\xff"
 _Y_FIRST = [YAFFS_LE, YAFFS_BE, b"\x01\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x01\x00\x00\x00\x01\xff\xff",
             b"\x02\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x02\x00\x00\x00\x01\xff\xff"]
 _Y_TYPES = {1: "file", 2: "symlink", 3: "dir", 4: "hardlink", 5: "special"}
-_Y_LAYOUTS = [(2048, 64), (4096, 128), (512, 16)]
+_Y_LAYOUTS = [(2048, 64), (4096, 128), (512, 16)] + [(p, s) for p in (2048, 4096, 8192, 16384) for s in (16, 32, 64, 128, 256, 512)
+                                                      if (p, s) not in ((2048, 64), (4096, 128))]  # NAND geometries seen in vendor dumps
 _Y_TAG_OFFSETS = (0, 2)  # tags at the start of the spare area (mkyaffs2image) or after the bad-block marker (nanddump)
 # struct yaffs_obj_hdr: type u32 @0, parent u32 @4, checksum u16 @8, name[256] @10, (2 bytes padding),
 # yst_mode u32 @268, uid @272, gid @276, atime @280, mtime @284, ctime @288, file_size_low @292, equiv_id @296,
@@ -1221,6 +1224,14 @@ def _y_tags(tags: bytes, e: str) -> tuple[int, int, int, int, bool]:
     return seq, obj_id, chunk_id, n_bytes, chunk_id == 0
 
 
+def _y_spare(raw: bytes, toff: int) -> bytes:
+    """A 16-byte spare area behind a 2-byte bad-block marker holds only the first 14 bytes of the 16-byte tags; the
+    two missing bytes are the top half of n_bytes, which is 0 for any chunk of at most 64 KiB."""
+    if len(raw) == toff + 14:
+        return raw + bytes(2)
+    return raw
+
+
 def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str, int] | None:
     """Pick (page, spare, endian, tag offset): the layout whose first 16 chunk strides start with the most valid
     object headers.
@@ -1246,7 +1257,7 @@ def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str, int] |
                     break
                 f.seek(pos)
                 pg = f.read(page)
-                spare_b = f.read(spare)
+                spare_b = _y_spare(f.read(spare), toff)
                 if len(spare_b) < toff + 16 or _y_header(pg, e0) is None:
                     continue
                 _seq, obj_id, _cid, _n, is_header = _y_tags(spare_b[toff:toff + 16], e0)
@@ -1294,7 +1305,7 @@ class Yaffs2(Handler):
                 pos = offset + i * stride
                 f.seek(pos)
                 chunk = f.read(page)
-                spare_b = f.read(spare)
+                spare_b = _y_spare(f.read(spare), toff)
                 if len(spare_b) < toff + 16:
                     break
                 seq, obj_id, chunk_id, n_bytes, is_header = _y_tags(spare_b[toff:toff + 16], e)
@@ -1364,6 +1375,7 @@ class Yaffs2(Handler):
         if size == 0:
             ctx.add_file(rel, b"", mode=hdr["mode"] or None)
             return
+        ctx.budget.check("output", size)  # a header's size claim is charged before a byte is written (hole fill)
         tmp = ctx.tempdir() / "file.bin"
         with open(tmp, "wb") as out:
             for cid in sorted(chunks):

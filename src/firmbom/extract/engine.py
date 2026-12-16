@@ -26,6 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
+from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -37,6 +38,7 @@ log = logging.getLogger("firmbom.extract")
 
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
+SALVAGE_MIN = 64  # smallest firmware-level blob the salvage steps look at (each step has its own floor)
 SALVAGE_ELF_LIMIT = 1024  # ELF programs carved from one file system decoded from a damaged stream
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
@@ -129,6 +131,9 @@ class Extractor:
         self._external_results: dict[tuple, tuple[Any, str | None]] = {}
         self._binwalk_candidates: dict[int, dict] = {}
         self._pool: Any = None  # the long-lived isolated handler process (pool.WorkerPool), started on demand
+        self._salvage_idx: list[tuple[bytes, int, Any]] | None = None  # magics of the not-carvable handlers
+        self._salvage_magics: dict[bytes, list[tuple[int, Any]]] | None = None  # magics of 4 bytes and more
+        self._pairs_done: set[int] = set()  # nodes already tried as one chip of an interleaved ROM pair
 
     def close(self) -> None:
         """End the isolated handler process; scan() and scan_dir() do this when they return."""
@@ -190,6 +195,12 @@ class Extractor:
                                 m = self._probe(h, f, offset, end)
                                 if m is not None and m.offset == offset and h.priority > best_prio:
                                     best, best_prio = m, h.priority
+            if best is None and offset == 0:  # formats with no magic (v7 tar): their probe checks a checksum instead
+                for h in self._handlers:
+                    if getattr(h, "zero_probe", False):
+                        m = self._probe(h, f, offset, end)
+                        if m is not None and m.offset == offset:
+                            return m
         return best
 
     def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
@@ -497,6 +508,13 @@ class Extractor:
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
+        if m0 is None and lf is None and "carved_from" not in node.meta and node.size >= 32:
+            # a stream with no magic (Brotli, a bare LZ4 block): a handler that opted in decodes it and accepts only on an
+            # exact length, a checksum or a size prefix (salvage/blind.py)
+            mb = salvage_blind.find(self, node, path, self._firmware_level(node))
+            if mb is not None and self._extract_into(node, mb, path, depth, queue):
+                self._deep_extract(node, path, depth, queue)
+                return
         if m0 is None and lf == "script":
             # a script with a binary payload appended (a self-extracting installer, ASUSTOR's firmware image): the
             # payload is carved; the script part stays as the gap before it
@@ -588,6 +606,30 @@ class Extractor:
             self._carve_cut = None
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
+        if self._salvageable(node):
+            # formats found only at the start of a file, behind an unknown header or in a gap between matches
+            extra = startonly.find(self, path, node.size, matches, start)
+            if extra:
+                matches = startonly.merge(matches, extra, node.size)
+            altered = salvage_magics.find(self, path, node.size, matches, start)
+            if altered:
+                matches = salvage_magics.supersede(matches, altered, node.size)
+            # an archive whose end record names a start behind the header (a zip behind a vendor header), and a format with
+            # no magic (a v7 tar) behind it: found by the end record or the format's own checksum, never by guess
+            tail = salvage_endrecord.find(self, path, node.size, matches, start)
+            if tail:
+                matches = salvage_magics.supersede(matches, tail, node.size)
+            blind_tar = salvage_zeroprobe.find(self, path, node.size, matches, start)
+            if blind_tar:
+                matches = startonly.merge(matches, blind_tar, node.size)
+        if matches and start == 0 and node.fmt in (None, "data") and self._salvageable(node):
+            if matches[0].offset > 0:
+                covered = salvage_steps.try_streams(self, node, path, depth, queue, before=matches[0].offset)
+                if covered:  # the formats carving found are inside this compressed stream
+                    node.extracted = True
+                    self._record_gaps(node, _gaps(covered, node.size))
+                    return
+            self._describe_header(node, path, matches[0])
         if not matches:
             if start == 0 and (node.fmt is None or node.fmt in ("data", "mz")):
                 node.fmt = node.fmt or "data"
@@ -595,12 +637,14 @@ class Extractor:
             # that no format and no carved magic explains is recorded as unknown data: its bytes are the
             # unexplained region, so the scan cannot call the result complete without saying so.
             # (a tail carve, ``start`` > 0, leaves the tail's gap as recorded: the container explains the rest)
+            if start == 0 and self._salvage_steps(node, path, depth, queue):
+                return
             if (start == 0 and node.size >= UNKNOWN_BLOB_MIN and "carved_from" not in node.meta and node.kind == "file"
                     and self._firmware_level(node)):
-                if self._unmasked_children(node, path, depth, queue):
-                    return
                 node.meta["unknown_blob"] = True
                 self._record_gaps(node, [(0, node.size)])
+            elif start == 0 and node.size >= SALVAGE_MIN and "unknown_regions" not in node.meta:
+                self._unknown_regions(node, [(0, node.size)])  # too small to be a blob: still not left silent
             return
         covered: list[tuple[int, int]] = []
         for m in matches:
@@ -609,22 +653,67 @@ class Extractor:
             if end <= m.offset:
                 continue
             try:
-                sha, n = self.store.put_region(path, m.offset, end - m.offset,
-                                               limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
+                lim = min(self.limits.max_file_bytes, self.budget.room("scan"))
+                if "_patches" in m.info:  # an altered magic put back: the copy differs from the file at those bytes
+                    sha, n = salvage_magics.materialize(self, path, m, end, lim)
+                else:
+                    sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=lim)
             except LimitExceeded:
                 reason = f"carved region at {m.offset:#x} exceeds the extraction budget"
                 self.tree.stats.limits_hit.append(f"{node.path}: {reason}")
                 node.meta["partial"] = reason
                 continue
             self.total_bytes += n
+            cmeta: dict[str, Any] = {"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt}
+            if "salvage" in m.info:
+                cmeta["salvage"] = m.info["salvage"]
             child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
-                                  size=n, sha256=sha, root=None,
-                                  meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
+                                  size=n, sha256=sha, root=None, meta=cmeta)
             covered.append((m.offset, end))
             queue.append((child.id, depth + 1))
         node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
+
+    def _salvage_steps(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
+        """Steps for a blob nothing explained: ELF programs inside a wrapper and a body XORed with a long key
+        (the original unmasking), a ROM pair of sibling files, transforms found by their validated format, then streams
+        with no usable header (raw LZMA, raw deflate).
+        True when children were added."""
+        firmware = self._salvageable(node)
+        if firmware and node.size >= UNKNOWN_BLOB_MIN and self._unmasked_children(node, path, depth, queue):
+            return True
+        if node.fmt not in (None, "data"):
+            return False
+        if salvage_steps.try_pair(self, node, path, depth, queue):
+            return True
+        if not firmware:
+            return False
+        if salvage_steps.try_transforms(self, node, path, depth, queue):
+            return True
+        covered = salvage_steps.try_streams(self, node, path, depth, queue)
+        if covered:
+            node.extracted = True
+            self._record_gaps(node, _gaps(covered, node.size))
+        return bool(covered)
+
+    def _describe_header(self, node: Node, path: Path, m: Match) -> None:
+        """An unknown header in front of the first validated payload: its size, length field, checksum and strings
+        are recorded in node meta (descriptive only)."""
+        end = m.offset + m.length if m.length is not None else int(m.info.get("region_end", node.size))
+        try:
+            with open(path, "rb") as f:
+                info = vendor_header.describe(f, node.size, m.offset, end - m.offset, m.fmt)
+        except OSError:
+            return
+        if info:
+            node.meta["vendor_header"] = info
+
+    def _salvageable(self, node: Node) -> bool:
+        """A file whose bytes the salvage steps may try: firmware-level data (not a file of an extracted file
+        system, not a region carved from another file) of a size a header and a format can fit in."""
+        return (node.kind == "file" and node.size >= SALVAGE_MIN and "carved_from" not in node.meta
+                and self._firmware_level(node))
 
     def _salvage_damaged_fs(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
         """A file system decoded from a damaged stream (a compressed rootfs whose check failed: its blocks are
@@ -922,6 +1011,17 @@ class Extractor:
             node.meta["gaps"] = kept[:4096]
             node.meta["gap_bytes"] = unexplained
             self._gap_entropy(node, kept)
+            self._unknown_regions(node, kept)
+
+    def _unknown_regions(self, node: Node, regions: list[tuple[int, int]]) -> None:
+        """Where the bytes nothing explained are, what they look like, and the closest guesses with why each failed
+        (firmware-level files; descriptive only)."""
+        if (node.kind != "file" or not node.sha256 or "false_carve" in node.meta
+                or not self._firmware_level(node)):
+            return
+        info = salvage_report.build(self, node, self.tree.blob_path(node), regions, node.meta.get("stream_attempts"))
+        if info:
+            node.meta["unknown_regions"] = info
 
     FILL_CHUNK = 4096
 
@@ -1002,6 +1102,9 @@ class Extractor:
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
+            if not entries and not warnings:
+                # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
+                warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):
                 self._done_blobs[cache_key] = (entries, meta, warnings, consumed)
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
@@ -1019,6 +1122,7 @@ class Extractor:
         return True
 
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
+        entries = entries + self._sibling_entries(node, entries)
         if is_fs:
             # The node keeps its own membership (node.root/rel) in any outer filesystem;
             # its children form a new tree rooted at it.
@@ -1050,6 +1154,27 @@ class Extractor:
             by_rel[e.rel] = child.id
             if e.kind == "file":
                 queue.append((child.id, depth + 1))
+
+
+    def _sibling_entries(self, node: Node, entries: list[Entry]) -> list[Entry]:
+        """Members only the set of a container's members explains: numbered parts of a split archive joined into
+        one (arc_split), an OSTree repository's commits checked out (arc_ostree). A failure leaves the members as
+        they are and is recorded on the node."""
+        from .handlers import arc_ostree, arc_split
+        extra: list[Entry] = []
+        for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries)):
+            try:
+                new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
+            except LimitExceeded:
+                raise
+            except Exception as e:  # noqa: BLE001 - a set reader must not break the scan
+                log.debug("%s join failed for %s", name, node.path, exc_info=True)
+                node.meta.setdefault("warnings", []).append(f"{name}: {type(e).__name__}: {e}")
+                continue
+            extra.extend(new)
+            if warnings:
+                node.meta.setdefault("warnings", []).extend(f"{name}: {w}" for w in warnings)
+        return extra
 
 
 HIGH_ENTROPY_BITS = 7.2  # per byte: LZ-family streams (lz4, lzo) sit near 7.4, xz and encrypted data above 7.9;

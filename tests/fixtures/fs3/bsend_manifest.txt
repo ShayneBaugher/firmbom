@@ -1,0 +1,12 @@
+empty dir -
+etc dir -
+etc/conf.d dir -
+etc/conf.d/big.txt file a5729f1e725bb8a0fc208dd810815be3c9e0089a8eac8b7304c5f2b19ea647f9
+etc/hostname file 695918404dc3dee04911f6ea0a8431b6d667a180444e7ee38d0eea2b4f10937c
+etc/hostname.hard file 695918404dc3dee04911f6ea0a8431b6d667a180444e7ee38d0eea2b4f10937c
+etc/libacme-link link ../usr/lib/libacme.so.2
+etc/pipe other -
+usr dir -
+usr/lib dir -
+usr/lib/libacme.so.2 file 222ce982dae344bd5fa6a8ba665d65167c420a480085436d380d1c9478c45e14
+usr/lib/sparse.bin file 8d8f3b114f6b2bebb5ea1be64b49c2ceded1d69a55945151c0208c9bcb318a62

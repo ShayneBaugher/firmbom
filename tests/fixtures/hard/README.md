@@ -1,0 +1,16 @@
+# tests/fixtures/hard
+
+Fixtures of the harden lane.
+
+- `ewf-set.E01.xz`, `ewf-set.E02.xz`, `ewf-set.E03.xz`: a three-segment EnCase 6 set (each file xz -9e compressed).
+  Source: 2.5 MiB (80 chunks of 32 KiB, each a 256-byte pseudo-random block repeated; generated with Python
+  `random.Random(7)`). Built in WSL with libewf `ewfacquire 20140814`:
+  `ewfacquire -u -t t -c none -f encase6 -S 1048576 -C c -D d -E e -N n -m fixed -M logical -d sha1 -b 64 src.raw`.
+- `ewf-set.raw.sha256`: sha256 of the source (`src.raw`).
+
+- `gnu-sparse.tar`, `pax-sparse.tar`: GNU tar 1.35 (Ubuntu 24.04) `tar --sparse --format=gnu|pax -cf` of a 200 GiB sparse file (`truncate -s 200G`, 9 bytes written at offset 0 and 9 near the end). 10 and 20 KB; they read as 200 GiB of zeros, so the ratio budget must end them.
+- `yaffs2-huge-size.bin`: 6 KB fuzz finding (bench.fuzzall, seed 1): a yaffs2 object header with a huge size. Kept as found.
+- `minix-v1-be.img.xz`, `minix-v3-be.img.xz`: 32 KiB big-endian Minix volumes (v1 with 14-byte names, v3), taken unchanged from the onekey-sec/unblob test inputs (MIT licence, tests/integration/filesystem/minixfs/*/__input__/minix_v1_be_namelen14.img and minix_v3_be.img) and xz-compressed (`lzma.compress(data, preset=9|PRESET_EXTREME, check=CHECK_CRC32)`). Each holds apple.txt, fruit/banana.txt and fruit/cherry.txt.
+- `ufs2-min.img.xz`, `solaris-ufs1-min.img.xz`: 2 MiB UFS2 and Solaris UFS1 images, unchanged from the onekey-sec/unblob test inputs (MIT licence, filesystem/ufs/{ufs2,solaris_ufs1}/__input__/*_min.img), xz-compressed as above.
+- `yaffs2-2048.16.le.yaffs2.xz`, `yaffs2-16384.64.ecc.be.yaffs2.xz`, `yaffs2-8192.512.le.yaffs2.xz`: three of the 74 yaffs2 NAND dumps of the unblob test set (MIT licence, filesystem/yaffs/__input__/sample.*.yaffs2), unchanged, xz-compressed as above. All 74 now extract to the same file hashes as unblob.
+- `find-burn-short-section.bin`, `find-izpack-zip-version.bin`, `find-qnx-ifs-wide-mode.bin`: inputs bench.fuzzall found (fuzz seed 1 and 2, 100 to 400 bytes), kept as found.

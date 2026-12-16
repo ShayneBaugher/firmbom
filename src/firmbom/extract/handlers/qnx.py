@@ -252,7 +252,7 @@ def _ifs_entries(ctx: ExtractContext, img: _Region, dir_offset: int, e: str) -> 
 def _parse_ifs_entry(ent: bytes, e: str) -> dict[str, Any]:
     ino, mode, gid, uid, mtime = struct.unpack_from(e + "IIIII", ent, 4)
     body = ent[DIR_ENTRY_MIN:]
-    kind_bits = stat.S_IFMT(mode)
+    kind_bits = stat.S_IFMT(mode & 0xFFFF)
     rec: dict[str, Any] = {"ino": ino, "mode": mode, "uid": uid, "gid": gid, "mtime": mtime}
     if kind_bits == stat.S_IFREG:
         off, size = struct.unpack_from(e + "II", body, 0)

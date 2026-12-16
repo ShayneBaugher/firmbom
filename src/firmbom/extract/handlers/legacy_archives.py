@@ -299,7 +299,12 @@ def lha_entries(f, base: int, size: int):
     pos = base
     out = []
     for _ in range(MAX_HEADERS):
-        ent = parse_lha_header(f, pos, size)
+        try:
+            ent = parse_lha_header(f, pos, size)
+        except NotThisFormat:
+            if not out:
+                raise
+            break  # a damaged later header ends the list; the members before it stay
         if ent is None:
             pos += 1
             break
@@ -376,7 +381,9 @@ class Lzh(Handler):
             ctx.warn(f"{name}: not decoded: {ex}")
             return
         if e["crc"] is not None and len(data) <= 256 << 20 and crc16(data) != e["crc"]:
-            ctx.warn(f"{name}: CRC-16 mismatch after extraction")
+            ctx.add_other(name, "lzh-crc-mismatch")
+            ctx.warn(f"{name}: CRC-16 mismatch after extraction; content not stored")
+            return
         ctx.add_file(name, data, mode=mode, meta=meta)
 
 

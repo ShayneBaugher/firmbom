@@ -50,6 +50,84 @@ The extractor (`src/firmbom/extract`) and what it opens. `firmbom formats` print
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 
+## Added in the third unpack round of 2026-12-16
+
+Lane notes: [engine3](lanes/engine3.md), [soc3](lanes/soc3.md), [android3](lanes/android3.md),
+[auto3](lanes/auto3.md), [fs3](lanes/fs3.md), [codec3](lanes/codec3.md).
+
+- **Magicless formats and typed-data gaps** (engine3): a `blind = True` handler flag lets the engine try a decoder on an
+  unexplained blob (accepted only on an exact length, checksum or size prefix): raw brotli and LZ4 blocks. TRX (either
+  CRC), Xiaomi HDR, HP BDL and IPKG, Instar HD, QCA LZMA, uzip, LZFSE streams, QNX deflate (LZO1X, UCL), NuttX CROMFS;
+  PAR2 named with its file list; QNAP, Alpha WRGG03 and Autel ECC named closed. A zip (also zip64) behind a long header
+  is found from its end record, and a v7 tar from its own checksum.
+- **SoC and RTOS images** (soc3): Renesas R-Car SA0 and SA6 tables, Broadcom BCM63xx image tag (CRCs checked), Realtek
+  WLAN firmware headers and Bluetooth epatch v1 and v2. Tegra, Sigmastar, Novatek, Ingenic, VxWorks, INTEGRITY and AURIX
+  stay closed (no public layout or sample).
+- **Android and updates** (android3): APK v2/v3 signing blocks (digests recomputed, signatures checked, certificates
+  listed), APEX/CAPEX manifests, OTA metadata and fastboot facts, bootconfig footers and parser, vendor_boot ramdisk
+  types, Chrome OS kernel partitions, Mender artifacts (hashes checked), f2fs compressed files (LZ4, LZO, Zstandard).
+- **Automotive** (auto3): FIT hashes recomputed, configurations listed, signatures named; DBC, KCD and LDF listings; MDF 3
+  and MDF 4 channel lists; AUTOSAR Adaptive manifests and SOME/IP instances; ODX-D services and DTCs; DLT logs.
+  FRF, SGO, SMR-F, CDD, flash-job `.cfg` and RH850/TC3xx flash images stay closed (no public layout).
+- **File systems and disks** (fs3): squashfs 1.0 and yaffs1 read; ext2/3/4 from a backup superblock with journal replay;
+  FAT with a damaged first table; EWF segment sets across a container; QCOW2 zstd clusters; btrfs send streams; LVM2, md
+  RAID and BitLocker named with header facts. NILFS2, JFS, bcachefs, ZFS, WIM LZMS stay named.
+- **Codecs and fuzzing** (codec3): zisofs, zip Shrink, Reduce and Implode, ARC (methods 1, 2, 3, 8, 9), bzip3 named;
+  `bench.fuzzall` caches its seed index by content hash and ships seeds for 47 more handlers.
+
+## Added in the second unpack round of 2026-12-15 / 16
+
+Lane notes: [auto2](lanes/auto2.md), [soc](lanes/soc.md), [android](lanes/android.md), [codec](lanes/codec.md),
+[harden](lanes/harden.md) (the gap table for the next round).
+
+- **Automotive containers** (auto2): tolerant Intel HEX / S-record / TI-TXT (any line ending, BOM, UTF-16, bad records
+  dropped and counted, missing end record and address wraps reported); bare-metal ELF program headers joined by
+  physical address into flash images; ODX-F segments, target offsets, sessions and closed methods; PDX catalogue check
+  and external-data resolution; ODX-D/C/CS/V/E/M/FD listed; SWUpdate `.swu` (image sha256 checked) and TUF/Uptane
+  metadata; A2L, ARXML, DCM, and MDF 4 attachments.
+- **SoC boot images** (soc): Qualcomm MBN (ELF with hash segment, v3 to v7; segment digests recomputed), NXP i.MX IVT
+  and AHAB, Rockchip ID block / RKNS / loader, MediaTek GFH / device headers / scatter files, Allwinner eGON and TOC0,
+  TI K3 certificates, AIS and OMAP MLO, Samsung Exynos SPL, Marvell kwbimage, Qualcomm Firehose XML.
+- **Android and updates** (android): AVB vbmeta and footers (hash, hash tree and signature checked; footer stripped so
+  the inner file system opens), DT table images, A/B `payload.bin` (operation and partition hashes checked,
+  incremental partitions named with the base they need), `super` in every metadata slot, boot / init_boot v0 to v4,
+  sparse images with CRC chunks and split parts.
+- **Codecs and archives** (codec): lzip, zstd and lz4 frame lengths and skippable frames, concatenated xz and bzip2,
+  xz ARM64 and RISC-V filters, Deflate64 and XZ/zstd zip methods, zips without a central directory, 7z coder chains,
+  lrzip LZO back end, lzop checksums, GNU thin ar named, legacy code pages in cpio names, damaged later LHA headers.
+- **Hardening** (harden): `bench.fuzzall` over every handler; LZH CRC, UDF behind a header, EWF multi-segment sets,
+  cpio wide modes, YAFFS2 NAND geometries, big-endian Minix, UFS2, v7 tar, zip names that differ, many typed errors
+  and resource limits.
+## Added in the unpack round of 2026-12-15
+
+What each format does, how it was checked, and what stays closed are in the lane notes under
+[docs/lanes/](lanes/). "Opened" formats were checked against a reference tool's output unless the lane notes say
+"not verified on a real sample"; "named" formats are identified and reported with the reason they stay closed.
+
+- **Automotive and text flash** ([auto](lanes/auto.md)): VBF compressed or encrypted blocks are named, not
+  emitted as code; zero-length blocks, any keyword case, header-only files, a cut last block, leading BOM or
+  comments, and the `file_checksum` (CRC-32) check. VBF, Intel HEX, S-record, TI-TXT and ODX-F segments are joined
+  by address into flash images (gaps up to 64 KiB filled with 0xFF; overlaps reported). Tektronix hex (standard and
+  extended) is opened. Caesar CBF/CFF containers are named.
+- **MCU, RTOS and boot flash** ([mcu](lanes/mcu.md)): UF2, SPIFFS (layout found from the data), ESP-IDF
+  wear-levelled FAT, LittleFS v1, coreboot CBFS, Intel flash descriptor regions, qpress and LZF block files are
+  opened; VxWorks dosFs is named and read as FAT; JFFS2 and squashfs behind NAND spare (OOB) bytes, besides UBI.
+  Decoders in `extract/codecs/`: heatshrink, FastLZ, LZF, LZJB, QuickLZ, LZSS, LZ4 block.
+- **File systems and disk images** ([fs](lanes/fs.md)): XFS v4/v5, Minix v1-v3 and ReiserFS 3.6 are read;
+  Partclone, QED, Parallels, EWF/E01, CHD v5 (zlib, lzma, huff), CSO/ZSO and Proxmox VMA are opened into their
+  disks. LUKS, bcachefs, ZFS, JFS, NILFS2, AXFS, NRG and MDS are named with their header facts.
+- **Archives and updates** ([archive](lanes/archive.md)): split and multi-part archives (`.001`, `.part-aa`,
+  spanned zip) are joined wherever their parts are found; Android backups (unencrypted), lrzip, ZOO and casync
+  `.catar` are opened; OSTree repositories are checked out into their commit trees; RAUC bundles are split into
+  the file system and its CMS signature. ACE, StuffIt, ALZ, EGG, ZPAQ, encrypted Android backups and delta
+  updates (bsdiff, VCDIFF, Zucchini, casync index, with the base each needs) are named.
+- **Odd headers and salvage** ([salvage](lanes/salvage.md)): formats found only at the start of a file are also
+  tried behind unknown headers and in gaps; unknown vendor headers are described (size, length field, checksum);
+  byte-swapped, bit-reversed, interleaved (one file or hi/lo pairs) and XOR-masked data, header-less LZMA and
+  deflate streams, and squashfs/cramfs/JFFS2/uImage/UBI with altered magics are opened when the result validates
+  with the format's own handler. Every region nothing explains is listed with its entropy and up to three closest
+  guesses (`unknown_regions`).
+
 ## Deep extraction
 
 ```sh

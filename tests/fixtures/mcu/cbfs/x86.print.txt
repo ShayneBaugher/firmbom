@@ -1,0 +1,9 @@
+FMAP REGION: COREBOOT
+Name                           Offset     Type           Size   Comp
+config                         0x0        raw              1500 none
+logo.bin                       0x600      raw               899 LZMA (6000 decompressed)
+logo-lz4.bin                   0x9c0      raw              1530 LZ4  (6000 decompressed)
+pci8086,0102.rom               0x1000     optionrom         900 none
+fallback/notes                 0x13c0     raw                23 none
+fallback/ramstage              0x1440     stage             697 LZMA (3150312 decompressed)
+(empty)                        0x1780     null           124964 none

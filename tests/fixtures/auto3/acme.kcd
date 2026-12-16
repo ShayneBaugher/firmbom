@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<NetworkDefinition xmlns="http://kayak.2codeornot2code.org/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://kayak.2codeornot2code.org/1.0 Definition.xsd">
+  <Document name="Acme body network" version="1.2" author="Acme" date="2026-01-01">Invented example.</Document>
+  <Node id="1" name="Gateway"/>
+  <Node id="2" name="Engine"/>
+  <Bus name="Powertrain" baudrate="500000">
+    <Message id="0x100" name="EngineStatus" length="8" format="standard">
+      <Producer><NodeRef id="2"/></Producer>
+      <Signal name="EngineSpeed" offset="0" length="16" endianess="little">
+        <Consumer><NodeRef id="1"/></Consumer>
+        <Value type="unsigned" slope="0.25" intercept="0" unit="rpm" min="0" max="16383.75"/>
+      </Signal>
+      <Signal name="CoolantTemp" offset="16" length="8" endianess="little">
+        <Value type="unsigned" slope="1" intercept="-40" unit="degC"/>
+      </Signal>
+    </Message>
+    <Message id="0x1FFFFF00" name="Diag" length="4" format="extended">
+      <Producer><NodeRef id="1"/></Producer>
+      <Multiplex name="Mode" offset="0" length="4">
+        <MuxGroup count="1"><Signal name="Level" offset="8" length="8" endianess="big"/></MuxGroup>
+      </Multiplex>
+    </Message>
+  </Bus>
+</NetworkDefinition>
