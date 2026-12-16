@@ -249,3 +249,26 @@ def test_intel_me_hostile_input_is_not_claimed(tmp_path: Path):
         d.mkdir()
         r, _n = _nodes(d, data)
         assert r.tree.nodes[0].fmt not in ("intel-fpt", "intel-cpd"), name
+
+
+def test_uefi_gzip_guided_section_is_decoded(tmp_path: Path):
+    # 1D301FE9-... : a gzip member as a GUID-defined section (Qualcomm XBL's inner volume)
+    from test_uefi import _scan as uefi_scan
+    from test_uefi import ffs, guided, section, ui, volume
+
+    pe = b"MZ" + bytes(58) + struct.pack("<I", 64) + b"PE\0\0" + bytes(200)
+    inner = section(0x10, pe) + ui("AcmeDxe")
+    packed = guided("1D301FE9-BE79-4353-91C2-D23BC959AE0C", gzip.compress(inner, mtime=0))
+    tree, nodes = uefi_scan(tmp_path, volume([ffs("11111111-2222-3333-4444-555555555555", 7, packed)]))
+    assert any(p.endswith("AcmeDxe.efi") for p in nodes), sorted(nodes)
+    assert not any("not decoded" in str(n.meta.get("warnings")) for n in tree.nodes)
+
+
+def test_uefi_gzip_section_damaged_is_not_decoded_silently(tmp_path: Path):
+    from test_uefi import _scan as uefi_scan
+    from test_uefi import ffs, guided, volume
+
+    bad = gzip.compress(b"x" * 1000, mtime=0)[:-12]
+    tree, _n = uefi_scan(tmp_path, volume([ffs("11111111-2222-3333-4444-555555555555", 7,
+                                               guided("1D301FE9-BE79-4353-91C2-D23BC959AE0C", bad))]))
+    assert any("gzip" in str(n.meta.get("warnings")) for n in tree.nodes)
