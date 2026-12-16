@@ -28,3 +28,13 @@ All archives: `7z a -tzip -mm=PPMd:mem=1m:o=<order>:a=<restore> <name>.zip <inpu
 Independent check: the 7-Zip run that wrote each archive also lists it (`7z t`), and the archives' stored CRC-32 equals
 the CRC of our decode. The same decoder was also run (not committed, 264 KB each and 22 s) on a 1.5 MB text with
 `mem=16m:o=8` for both restore methods: header memory 16 MiB, CRC-32 equal.
+
+## aplib/ (aPLib)
+
+* `in_<name>.bin` are the inputs, `make_inputs.py` writes them (`python make_inputs.py`; Python's `random.Random` seeds 11 and
+  3). `ap_<name>.bin` is `apultra in_<name>.bin ap_<name>.bin` with apultra (Emmanuel Marty,
+  https://github.com/emmanuel-marty/apultra, master of 2026-12-16, built with `make` and clang; zlib/CC0 license). apultra's
+  own `-d` (it shares `expand.c` with the compressor) was not needed: the equality of our decode with the input is the check.
+* The `AP32` headers (`test_cod5_aplib.py::ap32`) are built by the test from the layout in the aPLib documentation
+  (tag, header size 24, packed size, packed CRC-32, original size, original CRC-32). No tool here writes them and no real
+  `AP32` file was found: the header is **not verified on a real sample** (the raw stream is).
