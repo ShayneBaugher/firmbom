@@ -27,3 +27,10 @@ encoders written from APPNOTE 6.3.10 sections 5.1-5.4, and the archives are deco
 
 The Shrink encoder frees the leaf entries including the prefix of the pending entry at a partial clear: an encoder that
 protects that prefix produced streams Info-ZIP's decoder rejected (found by running `unzip -t` on larger inputs).
+
+## bzip3/
+
+bzip3 1.4.0 (Ubuntu archive), made from deterministic inputs by a short Python script (word-salad text, `random.Random(5)`
+bytes, runs of zeros): `bzip3 -k -b 1 -c X.bin > X.bz3` (`text` 574890 bytes, `random` 150000, `small` 12, `empty` 0,
+`runs` 135300, `multi` 3204450 = 4 blocks), and `bzip3 -k -b 2 -j 2 -c multi.bin > multi_b2.bz3`. `bzip3 -d` gave back the
+inputs for every file. The tests check the frame facts the probe reports; the content is not decoded.
