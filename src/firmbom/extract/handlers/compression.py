@@ -6,6 +6,7 @@ import bz2
 import io
 import itertools
 import lzma
+import os
 import re
 import struct
 import zlib
@@ -50,11 +51,13 @@ class _Stream(io.RawIOBase):
     Each decode call yields at most OUT_STEP bytes, so memory stays bounded whatever the compression ratio
     (a 510 KB gzip bomb once inflated 512 MiB in two calls)."""
 
-    def __init__(self, raw: BinaryIO, make: Callable[[], Any], multi: bool = False, unused_attr: str = "unused_data"):
+    def __init__(self, raw: BinaryIO, make: Callable[[], Any], multi: bool | bytes = False,
+                 unused_attr: str = "unused_data"):
         self.raw = raw
         self.make = make
         self.d = make()
-        self.multi = multi
+        self.multi = bool(multi)
+        self.multi_magic = multi if isinstance(multi, bytes) else b"\x1f\x8b\x08"  # what the next member starts with
         self.buf = b""
         self.eof = False
         self.consumed = 0
@@ -87,6 +90,24 @@ class _Stream(io.RawIOBase):
 
     def _eof_of(self, d: Any) -> bool:
         return bool(getattr(d, "eof", False))
+
+    def _next_member(self, unused: bytes) -> bytes | None:
+        """The bytes of the next member (leading zero padding dropped) when ``unused`` and the input after it start one,
+        else None. The member may begin exactly at the end of the chunk, so more input is read when the rest is too
+        short to tell."""
+        magic = self.multi_magic
+        rest = unused.lstrip(b"\x00")
+        extra = 0
+        while len(rest) < len(magic):
+            more = self.raw.read(1 << 18)
+            if not more:
+                return None
+            extra += len(more)
+            rest = (rest + more).lstrip(b"\x00")
+        if rest[:len(magic)] != magic:
+            return None
+        self.consumed += extra
+        return rest
 
     def readinto(self, b) -> int:  # type: ignore[override]
         while not self.buf and not self.eof:
@@ -124,14 +145,15 @@ class _Stream(io.RawIOBase):
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
                 self.consumed -= len(unused)
-                # concatenated gzip members, possibly separated by zero padding: the next one is decoded on the
-                # next turn from what this chunk left over (any number of them, one per turn)
-                if self.multi and unused.lstrip(b"\x00")[:3] == b"\x1f\x8b\x08":
+                # concatenated members (gzip, xz streams, bzip2 streams), possibly separated by zero padding: the next
+                # one is decoded on the next turn from what this chunk left over (any number of them, one per turn)
+                nxt = self._next_member(unused) if self.multi else None
+                if nxt is not None:
                     self.d = self.make()
                     self.members += 1
                     self.consumed += len(unused)
                     # the next member starts in the rest of this chunk: decoded on the next turn, bounded
-                    self.pending, self.more = unused.lstrip(b"\x00"), False
+                    self.pending, self.more = nxt, False
                 else:
                     self.eof = True
         n = min(len(b), len(self.buf))
@@ -171,7 +193,7 @@ MEASURE_MAX_OUT = 256 << 20  # longer streams fall back to "ends at the next mag
 _TRAILER_CHECK = re.compile(r"incorrect (?:data|length) check")
 
 
-def _measure(f: BinaryIO, offset: int, size: int, make: Callable[[], Any], multi: bool = False) -> int | None:
+def _measure(f: BinaryIO, offset: int, size: int, make: Callable[[], Any], multi: bool | bytes = False) -> int | None:
     """Compressed length of the stream at ``offset`` (decoding and discarding the output), or None when
     the stream does not end cleanly within the file. Lets the carver skip magics *inside* the stream
     instead of cutting the stream at them."""
@@ -194,7 +216,7 @@ def _ended(s: "_Stream") -> bool:
 
 
 def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractContext, m: Match,
-                    make: Callable[[], Any], exts: tuple[str, ...], multi: bool = False) -> None:
+                    make: Callable[[], Any], exts: tuple[str, ...], multi: bool | bytes = False) -> None:
     with open(src, "rb") as f:
         w = Window(f, offset, length)
         s = _Stream(io.BufferedReader(w, 1 << 18), make, multi=multi)
@@ -272,10 +294,10 @@ class Bzip2(Handler):
         return self.match(offset, None)
 
     def extract(self, src, offset, length, ctx, m):
-        _stream_extract(src, offset, length, ctx, m, bz2.BZ2Decompressor, (".tbz2", ".bz2", ".bzip2"))
+        _stream_extract(src, offset, length, ctx, m, bz2.BZ2Decompressor, (".tbz2", ".bz2", ".bzip2"), multi=b"BZh")
 
     def measure(self, f, offset, size):
-        return _measure(f, offset, size, bz2.BZ2Decompressor)
+        return _measure(f, offset, size, bz2.BZ2Decompressor, multi=b"BZh")
 
 
 class Xz(Handler):
@@ -285,15 +307,44 @@ class Xz(Handler):
     priority = 60
 
     def probe(self, f, offset, size):
+        from . import cod_xz
+
+        if cod_xz.needs_own(f, offset):  # a filter liblzma lacks (ARM64): decoded by cod_xz, first piece as the probe
+            try:
+                next(cod_xz.streams(f, offset, size, {}))
+            except Exception:  # noqa: BLE001 - XzError, LZMAError, StopIteration: not a decodable stream
+                return None
+            return self.match(offset, None, own_filters=True)
         if _probe_decompress(f, offset, _xz, need=1) is None:
             return None
         return self.match(offset, None)
 
     def extract(self, src, offset, length, ctx, m):
-        _stream_extract(src, offset, length, ctx, m, _xz, (".txz", ".xz"),)
+        if m.info.get("own_filters"):
+            return self._extract_own(src, offset, length, ctx, m)
+        _stream_extract(src, offset, length, ctx, m, _xz, (".txz", ".xz"), multi=b"\xfd7zXZ\x00")
+
+    def _extract_own(self, src, offset, length, ctx, m):
+        from . import cod_xz
+        from .cod_stream import GenReader
+
+        state = {"end": offset, "why": ""}
+        end = os.path.getsize(src) if length is None else offset + length
+
+        def gen(f):
+            try:
+                yield from cod_xz.streams(f, offset, end, state)
+            except (cod_xz.XzError, lzma.LZMAError, EOFError) as e:
+                state["why"] = str(e)
+
+        with open(src, "rb") as f:
+            ctx.add_file(_out_name(m, (".txz", ".xz")), io.BufferedReader(GenReader(gen(f)), 1 << 20))
+        if state["why"]:
+            ctx.warn(f"xz stream damaged: {state['why']}")
+        ctx.consumed = state["end"] - offset
 
     def measure(self, f, offset, size):
-        return _measure(f, offset, size, _xz)
+        return _measure(f, offset, size, _xz, multi=b"\xfd7zXZ\x00")
 
 
 class LzmaAlone(Handler):

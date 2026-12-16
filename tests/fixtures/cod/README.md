@@ -25,3 +25,9 @@ the `zstandard` module with a trained dictionary (`p_dict.zst`, dictionary id 0x
 `lz4 -9`, `lz4 --no-frame-crc`, `lz4 -BX` (block checksums), two `lz4 -c` frames, `lz4 -B4 -BD` of twelve copies of the
 payload (`big_b4.lz4`, several 64 KiB linked blocks) and `lz4 -l` (legacy). The skippable-frame, trailing-byte and damage
 cases are made by the tests from these files.
+
+## xz, bzip2
+
+`p_arm64.xz` (`xz --arm64 --lzma2`), `p_arm64_delta.xz` (`--arm64 --delta=dist=4 --lzma2`), `p_x86.xz`, `p_crc64.xz`,
+`p_sha256.xz` (`-C sha256`), `p_blocks.xz` (`--block-size=4096 -T1`, several blocks), `p_multi.xz` (two `xz -c` streams
+with eight zero bytes of stream padding between them); `p.bz2` (`bzip2 -9`), `p_multi.bz2` (two bzip2 streams).

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Rebuilds the fixtures of tests/test_cod_*.py with the reference tools (run in a Linux shell, from this directory):
 
     python3 make.py            # all groups
@@ -70,6 +70,26 @@ def lz4():
     put("p_multi.lz4", run("lz4 -q -c", p[:h]) + run("lz4 -q -c", p[h:]))
     put("p_legacy.lz4", run("lz4 -q -l -c", p))
 
+
+@group
+def xz():
+    p = payload()
+    h = len(p) // 2
+    put("p_arm64.xz", run("xz --arm64 --lzma2 -c", p))
+    put("p_x86.xz", run("xz --x86 --lzma2 -c", p))
+    put("p_crc64.xz", run("xz -C crc64 -c", p))
+    put("p_sha256.xz", run("xz -C sha256 -c", p))
+    put("p_multi.xz", run("xz -c", p[:h]) + b"\0" * 8 + run("xz -c", p[h:]))  # two streams, stream padding between
+    put("p_blocks.xz", run("xz --block-size=4096 -T1 -c", p))  # several blocks
+    put("p_arm64_delta.xz", run("xz --arm64 --delta=dist=4 --lzma2 -c", p))  # arm64 first, delta second
+
+
+@group
+def bzip2():
+    p = payload()
+    h = len(p) // 2
+    put("p_multi.bz2", run("bzip2 -c", p[:h]) + run("bzip2 -c", p[h:]))
+    put("p.bz2", run("bzip2 -9 -c", p))
 
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)

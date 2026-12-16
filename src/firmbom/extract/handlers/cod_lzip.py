@@ -22,7 +22,7 @@ from .compression import PROBE_IN, PROBE_OUT, _out_name
 from .cod_stream import Feed, GenReader
 
 MAGIC = b"LZIP\x01"
-LZMA_MEMLIMIT = 1 << 30
+DICT_CAP = 256 << 20  # the largest dictionary allocated (liblzma allocates it up front)
 
 
 def dict_size(code: int) -> int | None:
@@ -30,7 +30,8 @@ def dict_size(code: int) -> int | None:
     if not 12 <= log <= 29:
         return None
     size = 1 << log
-    return size - (size >> 4) * (code >> 5)
+    size -= (size >> 4) * (code >> 5)
+    return size if size <= DICT_CAP else None
 
 
 def _decoder(dsize: int):
