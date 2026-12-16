@@ -113,6 +113,10 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
     with open(path, "rb") as f:
         keysample = f.read(KEY_SAMPLE)
     head = keysample[:SAMPLE]
+    if len(set(head)) <= 1:
+        # one repeated byte (erased flash, zero fill): every key derived from a magic "decodes" it to that magic, and
+        # each hit costs a full-size pass over the file; no header lies behind a uniform head
+        return False
     cribs = [m for m, tab in _magic_table(engine).items() if len(m) >= 4 and any(o == 0 for o, _ in tab)]
     attempts: list[tuple[str, Any, Any]] = []  # (name, tmeta, head-of-transformed bytes or None)
     for t in tf.single_source():
