@@ -38,9 +38,17 @@ def sample_class(p: str) -> str:
 
 
 def cmd_list(root: str, out: str) -> int:
-    base = Path(to_win(root))
-    files = sorted(str(p) for p in base.rglob("*") if p.is_file() and "__output__" not in p.parts
-                   and ".git" not in p.parts and not p.name.startswith("."))
+    import os
+    files = []
+    for dp, dn, fn in os.walk(to_win(root)):
+        dn[:] = sorted(d for d in dn if d not in ("__output__", ".git"))
+        for n in sorted(fn):
+            p = os.path.join(dp, n)
+            try:
+                if not n.startswith(".") and not os.path.islink(p) and os.path.isfile(p) and os.path.getsize(p) > 0:
+                    files.append(p)
+            except OSError:
+                continue
     Path(out).write_text("\n".join(files) + "\n", encoding="utf-8")
     print(len(files), "samples")
     return 0
@@ -74,7 +82,7 @@ def cmd_report(lst: str, ref: str, fb: str, md: str | None) -> int:
                                                     "ref_files": defaultdict(int), "fb_error": 0, "fb_fmt": set(),
                                                     "examples": defaultdict(list)})
     for s, r in sorted(refs.items()):
-        f = fbs.get(s)
+        f = fbs.get(s) or fbs.get(to_win(s))
         if f is None:
             continue
         c = classes[sample_class(s)]

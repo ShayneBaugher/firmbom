@@ -379,7 +379,10 @@ class Lz4Frame(Handler):
 
         with open(src, "rb") as f:
             w = io.BufferedReader(Window(f, offset, length), 1 << 18)
-            ctx.add_file(_out_name(m, (".lz4",)), lz4.frame.LZ4FrameFile(w, "rb"))
+            try:
+                ctx.add_file(_out_name(m, (".lz4",)), lz4.frame.LZ4FrameFile(w, "rb"))
+            except RuntimeError as e:  # the library reports a damaged frame as RuntimeError
+                raise ValueError(f"lz4 frame: {e}") from e
 
 
 class Lz4Legacy(Handler):
@@ -435,6 +438,13 @@ class Lz4Legacy(Handler):
 
 def _lzop_header(f, offset: int, size: int) -> tuple[int, int]:
     """(flags, offset of the first block) of the lzop file at ``offset``; ValueError when it is not one."""
+    try:
+        return _lzop_header_fields(f, offset, size)
+    except (IndexError, struct.error) as e:  # a header cut short: f.read() returned fewer bytes than asked
+        raise ValueError("lzop header truncated") from e
+
+
+def _lzop_header_fields(f, offset: int, size: int) -> tuple[int, int]:
     f.seek(offset + 9)
     version, _lib = struct.unpack(">HH", f.read(4))
     if not 0x0900 <= version <= 0x1040:
@@ -532,7 +542,7 @@ class Lzop(Handler):
         return None
 
     def extract(self, src, offset, length, ctx, m):
-        from lzallright import LZOCompressor
+        from lzallright import LZOCompressor, LZOError
 
         lzo = LZOCompressor()
 
@@ -589,23 +599,39 @@ class Lzop(Handler):
                     # (a 1.8 MB input of many 64 MiB-declared blocks reached 1.3 GB without it).
                     ctx.budget.check("output", produced + ulen)
                     produced += ulen
-                    clen = struct.unpack(">I", f.read(4))[0]
+                    cl = f.read(4)
+                    if len(cl) < 4:
+                        raise ValueError("lzop block header cut short")
+                    clen = struct.unpack(">I", cl)[0]
                     # f.read(clen) allocates clen bytes up front: a declared length of 1.3 GB committed 1.3 GB from a
                     # 1.8 MB input. LZO's worst-case expansion bounds any valid compressed block by its output size.
                     if clen > ulen + (ulen >> 4) + 67:
                         raise ValueError(f"lzop block of {clen} compressed bytes cannot hold {ulen} bytes")
-                    if flags & 0x1:  # F_ADLER32_D
-                        f.read(4)
+                    want_adler = want_crc = None
+                    if flags & 0x1:  # F_ADLER32_D: of the uncompressed block
+                        want_adler = f.read(4)
                     if flags & 0x100:  # F_CRC32_D
-                        f.read(4)
+                        want_crc = f.read(4)
                     if clen < ulen:
                         if flags & 0x2:
                             f.read(4)
                         if flags & 0x200:
                             f.read(4)
                     blk = f.read(clen)
-                    out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
-                    yield _lzop_unfilter(out, filt) if filt else out
+                    if len(blk) < clen:
+                        raise ValueError("lzop block cut short")
+                    try:
+                        out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                    except LZOError as e:
+                        raise ValueError(f"lzop block: {e}") from e
+                    if len(out) != ulen:
+                        raise ValueError("lzop block decodes to the wrong length")
+                    out = _lzop_unfilter(out, filt) if filt else out
+                    if want_adler is not None and len(want_adler) == 4 and zlib.adler32(out) != struct.unpack(">I", want_adler)[0]:
+                        raise ValueError("lzop block fails its Adler-32")
+                    if want_crc is not None and len(want_crc) == 4 and zlib.crc32(out) != struct.unpack(">I", want_crc)[0]:
+                        raise ValueError("lzop block fails its CRC-32")
+                    yield out
 
         ctx.add_file(_out_name(m, (".lzo", ".tzo")), _GenReader(gen()))
 

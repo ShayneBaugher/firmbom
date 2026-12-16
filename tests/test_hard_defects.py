@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import struct
+from pathlib import Path
 
 from firmbom.extract.base import BlobStore, ExtractContext, Limits
 from firmbom.extract.handlers import legacy_archives as la
@@ -131,3 +132,17 @@ def test_asar_file_data_past_the_end_is_reported_not_stored_short(tmp_path):
         ctx = ExtractContext(BlobStore(tmp_path / f"bs{cut}"), Limits(), tmp_path)
         ar.Asar().extract(p, 0, m.length, ctx, m)
         assert ("a.txt" in ctx.entries) == ok and bool(ctx.warnings) == (not ok)
+
+def test_squashfs_legacy_fallback_goes_to_the_external_reader(tmp_path, monkeypatch):
+    """SquashfsLegacy.extract imported names the pure reader no longer has (ImportError for every image it got)."""
+    from firmbom.extract.handlers import fs_a
+    img = Path(__file__).parent / "fixtures" / "squashfs_legacy" / "sq31-le-zlib.sqsh"
+    calls = []
+    monkeypatch.setattr(fs_a, "_squashfs_external", lambda *a, **k: calls.append(a))
+    h = fs_a.SquashfsLegacy()
+    with open(img, "rb") as f:
+        m = h.probe(f, 0, img.stat().st_size)
+    assert m is not None
+    ctx = ExtractContext(BlobStore(tmp_path / "bs"), Limits(), tmp_path)
+    h.extract(img, 0, m.length, ctx, m)
+    assert calls
