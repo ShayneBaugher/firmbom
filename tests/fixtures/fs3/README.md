@@ -87,3 +87,11 @@ device). `vol_m1.img.xz`, `vol_m2.img.xz`: the two members of a 8 MB md RAID1, m
 (mdadm 4.3). Both made inside `unshare -u` with the host name set to `acmehost`. Script:
 `D:\firmbom-work\u3\dl\fs\sh\mkvol.sh`. The BitLocker volume the test uses is built in the test from the libbde layout
 (synthetic: no BitLocker tool exists on the build host).
+
+## btrfs send streams (`tests/test_fs3_btrfs_send.py`)
+
+`bsend_full.send.xz`: `btrfs send` (btrfs-progs 6.6.3, stream v1) of a read-only snapshot `s1` of a subvolume on a loop-mounted
+btrfs (hostname file with a hard link and an xattr-free mode 600, a symlink, a fifo, a 200 KB random library, a 5 MB sparse
+file, a 390 KB text file, an empty directory). `bsend_incr.send.xz`: `btrfs send -p s1` of snapshot `s2` (adds
+`etc/added.txt`, removes the fifo, renames the text file). `bsend_manifest.txt`: the tree of `s1` (`path kind sha256 | target`).
+Scripts: `D:\firmbom-work\u3\dl\fs\sh\mkbsend1.sh`, `mkbsend2.sh`.
