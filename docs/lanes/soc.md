@@ -15,6 +15,7 @@ below opens through `ExtractContext`, names what it cannot read, and warns when 
 | `allwinner-egon`, `allwinner-toc0` | `soc_allwinner.py` | eGON boot0/SPL (word-sum check, SPL header version, DT name), TOC0 secure container: key item, certificate, firmware; recomputes key-item signature (root key it contains), certificate signature (firmware key), firmware digest | Debian `u-boot-sunxi` A64 SPL; `mkimage sunxi_egon` (ARM and RISC-V) and `sunxi_toc0` with throw-away RSA keys |
 | `ti-k3-boot`, `ti-ais`, `ti-omap-ch` | `soc_ti.py` | K3 X.509 boot certificates (TI extensions, image hash and RSA self-signature recomputed), Davinci AIS command stream (sections extracted), OMAP/Sitara/DRA7 `MLO` (CH header + GP header) | MLO: real Debian `u-boot-omap` files; AIS: `mkimage aisimage`; K3: certificates made with `openssl` from the U-Boot templates (no TI image available) |
 | `samsung-exynos-spl` | `soc_samsung.py` | Exynos5 SPL identified by its byte-sum footer | one real SPL (Debian `u-boot-exynos`, Arndale) |
+| `marvell-kwbimage` | `soc_marvell.py` | MVEBU boot image v0 (Kirkwood/Dove) and v1 (Armada): main header, optional headers (register/binary/secure) saved, header 8-bit sum and payload 32-bit sum recomputed | `mkimage kwbimage` v0 NAND, v1 SPI and UART output only |
 | `qcom-flash-xml` | `soc_qcom_flash.py` | Firehose `rawprogram*.xml` / `patch*.xml`: partition and fix-up tables, file names, sparse flags | hand-built files in the layout QDL/edl read; no vendor package available |
 
 ## Checks that prove consistency, not trust
@@ -33,7 +34,7 @@ reported key hashes (`allwinner_root_key_sha256`, `ti_pubkey_sha256`) are for th
 * **MediaTek**: HSM 2.0 NAND headers, MT7621 NAND SPL header, `.pgpt` and the vendor LK partition header (`0x58881688`) are
   not read; the existing `mtk-image` handler (512-byte header) is untouched.
 * **NVIDIA Tegra (BCT, MB1/MB2, TOS)**, **Renesas R-Car (SA0 / loader)**, **Broadcom**, **HiSilicon**, **Realtek**,
-  **Amlogic BL2**, **Exynos BL1/BL2 variants other than the Exynos5 footer one**, **Marvell kwbimage**, **INTEGRITY**,
+  **Amlogic BL2**, **Exynos BL1/BL2 variants other than the Exynos5 footer one**, **INTEGRITY**,
   **VxWorks**: not implemented. No real sample was reachable (the Debian `u-boot-tegra` package holds only plain U-Boot) and
   the layouts are version-specific and undocumented in the sources used; guessing them would produce false "opened"
   answers. The analysis side (`analyze/detectors/soc_boot.py`) still names several of them.
@@ -44,15 +45,20 @@ reported key hashes (`allwinner_root_key_sha256`, `ti_pubkey_sha256`) are for th
 
 ## Not verified on a real sample
 
-Flat MBN (v3/v5 without ELF), AHAB v2 and DEK paths, RKNS (only `mkimage` output), TI K3 certificates (built from the
+Flat MBN (v3/v5 without ELF), AHAB v2 and DEK paths, RKNS (only `mkimage` output), Marvell kwbimage (only `mkimage` output; secure header signatures not checked), TI K3 certificates (built from the
 U-Boot templates), Firehose XML (hand built), MediaTek scatter files (hand built), HS-signed Allwinner images other than the
 `mkimage` ones, Exynos variants.
 
 ## Fuzzing
 
-`python -m bench fuzz <handler> --seconds 60 --seed 1`; the results and any finding fixed are listed in the commit
-messages ("two fuzz findings" for `mediatek-device`). The final state of each run is in the lane report.
-
+`python -m bench fuzz <handler> --seconds 60 --seed 1 --out D:\firmbom-work\u2\dl\soc\fuzz` was run for `qcom-mbn-elf` (0
+findings, 3,128 matched inputs), `mediatek-device` (2 findings: a short file made `struct.unpack_from` fail in the probe, fixed,
+both inputs are regression cases in `tests/test_soc_mediatek.py`) and `mediatek-gfh`, `allwinner-egon` (0 findings). Every run
+first rebuilds the shared corpus-G seed index (about 9 minutes when the magic set differs from the last run's, which other
+lanes' runs change), so the remaining handlers were fuzzed with an in-process stand-in instead: 6,560 mutated cases (byte
+flips, truncations, extreme 16/32-bit field values, spliced bytes) over every fixture of the lane, each probed by all 18 soc
+handlers and every eighth also scanned with the real `Extractor`: 0 exceptions, 0 cases over 20 s. The two runs of `nxp-ahab` and
+`allwinner-toc0` that were started with `bench fuzz` were stopped before their seed index finished (no result).
 ## Sources
 
 Debian packages `firmware-qcom-soc_20250410-2`, `u-boot-imx`, `u-boot-omap`, `u-boot-exynos`, `u-boot-sunxi`,
