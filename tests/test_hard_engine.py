@@ -240,3 +240,31 @@ def test_yaffs2_header_size_claim_is_charged_before_the_hole_is_filled(tmp_path)
     assert time.time() - t0 < 30
     assert tree.stats.limits_hit or any(n.meta.get("warnings") for n in tree.nodes)
     assert total_file_bytes(tree) <= 128 << 20
+
+def _v7_tar(members):
+    bio = io.BytesIO()
+    with tarfile.open(fileobj=bio, mode="w", format=tarfile.USTAR_FORMAT) as tf:
+        for name, data in members:
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    raw = bytearray(bio.getvalue())
+    for pos in range(0, len(raw) - 1024, 512):
+        if raw[pos + 257:pos + 262] == b"ustar":
+            raw[pos + 257:pos + 265] = bytes(8)  # no magic, no version: a v7 header
+            raw[pos + 148:pos + 156] = b"        "
+            raw[pos + 148:pos + 156] = b"%06o\x00 " % sum(raw[pos:pos + 512])
+    return bytes(raw)
+
+
+def test_v7_tar_without_the_ustar_magic_is_read(tmp_path):
+    tree, _ = scan(tmp_path, _v7_tar([("fruits/cherry1.txt", b"cherry 1"), ("b.txt", b"bb")]), "v7.tar")
+    assert tree.nodes[0].fmt == "tar"
+    names = {n.path.split("/", 1)[1] for n in tree.nodes[1:]}
+    assert {"fruits/cherry1.txt", "b.txt"} <= names
+
+
+@pytest.mark.parametrize("blob", [b"Acme plain text\n" * 100, bytes(range(256)) * 8, b"0" * 600, b" " * 600])
+def test_text_and_noise_are_not_mistaken_for_v7_tar(tmp_path, blob):
+    tree, _ = scan(tmp_path, blob, "x.bin")
+    assert tree.nodes[0].fmt != "tar"

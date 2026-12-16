@@ -47,6 +47,12 @@ def manifest(root: str) -> list:
     return out
 
 
+def wipe(path: str) -> None:
+    """rm -rf; the tools leave directories without write permission, which rmtree cannot enter."""
+    subprocess.run(["chmod", "-R", "u+rwx", path], capture_output=True)
+    subprocess.run(["rm", "-rf", path], capture_output=True)
+
+
 def main() -> int:
     lst, outp, work = sys.argv[1], sys.argv[2], sys.argv[3]
     tools = sys.argv[4:] or ["7z", "unblob", "binwalk"]
@@ -58,8 +64,8 @@ def main() -> int:
             if tool in rec:
                 continue
             o = os.path.join(work, tool)
-            shutil.rmtree(o, ignore_errors=True)
-            os.makedirs(o)
+            wipe(o)
+            os.makedirs(o, exist_ok=True)
             t0 = time.time()
             try:
                 p = subprocess.run(CMD[tool](s, o), capture_output=True, timeout=TIMEOUT, cwd=work)
@@ -69,7 +75,7 @@ def main() -> int:
             except FileNotFoundError:
                 rc = "missing"
             rec[tool] = {"rc": rc, "secs": round(time.time() - t0, 1), "files": manifest(o)}
-            shutil.rmtree(o, ignore_errors=True)
+            wipe(o)
         json.dump(res, open(outp, "w"))
     return 0
 

@@ -128,6 +128,7 @@ class Tar(Handler):
     magics = [(257, b"ustar")]
     is_filesystem = True
     priority = 55
+    zero_probe = True  # a v7 tar has no "ustar" magic: at offset 0 the header checksum has to carry the identification
 
     def probe(self, f, offset, size):
         hdr = read_at(f, offset, 512)
@@ -140,6 +141,14 @@ class Tar(Handler):
         calc = sum(hdr[:148]) + 8 * 32 + sum(hdr[156:])
         if chk != calc:
             return None
+        if hdr[257:262] != b"ustar":
+            # no magic: a name that is printable text, octal mode and size fields, and a checksum that is not the sum
+            # of a zero-ish block
+            name = hdr[:100].split(b"\x00")[0]
+            if not name or any(c < 32 or c == 127 for c in name):
+                return None
+            if not all(c in b"01234567 \x00" for c in hdr[100:108] + hdr[124:136]) or not hdr[124:136].strip(b"\x00 "):
+                return None
         return self.match(offset, None)
 
     def measure(self, f, offset, size):

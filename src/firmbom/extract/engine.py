@@ -195,6 +195,12 @@ class Extractor:
                                 m = self._probe(h, f, offset, end)
                                 if m is not None and m.offset == offset and h.priority > best_prio:
                                     best, best_prio = m, h.priority
+            if best is None and offset == 0:  # formats with no magic (v7 tar): their probe checks a checksum instead
+                for h in self._handlers:
+                    if getattr(h, "zero_probe", False):
+                        m = self._probe(h, f, offset, end)
+                        if m is not None and m.offset == offset:
+                            return m
         return best
 
     def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
