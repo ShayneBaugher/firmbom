@@ -3,6 +3,23 @@
 All sample files are unmodified copies of public firmware from Debian packages (downloaded 2026-12-15 from
 `https://deb.debian.org/debian/pool/...`). Hashes are SHA-256 prefixes of the file.
 
+## nxp/
+
+Written by U-Boot's `mkimage` 2025.10 (Ubuntu 24.04 package `u-boot-tools 2025.10-0ubuntu0.24.04.4`, run in WSL) from
+generated inputs: `spl.bin` (20,000 random bytes, Python `random.Random(5)`), `scfw.bin` (9,000), `atf.bin` (7,000) and
+`uboot.bin` (31,000), drawn in that order from the same generator (`random.Random(5).randrange(256)`; the SHA-256 of each
+is in `tests/test_soc_nxp.py`). The `.cfg` files are the exact configurations.
+
+| fixture | command | notes |
+|---|---|---|
+| `imx6_sd.imx` | `mkimage -n imx6.cfg -T imximage -e 0x17800000 -d spl.bin imx6_sd.imx` | IVT v2 with a DCD (2 writes, 1 check) |
+| `imx6_nor.imx` | `mkimage -n <cfg with only IMAGE_VERSION 2, BOOT_FROM nor> -T imximage -e 0x17800000 -d spl.bin` | no DCD; file shorter than the boot data length (builder omits the padding) |
+| `imx8m_spl.bin` | `mkimage -n imx8m.cfg -T imx8mimage -e 0x7E1000 -d spl.bin imx8m_spl.bin` | i.MX8M loader, IVT 0x41, reserved empty CSF area |
+| `imx8qx_container.bin` | `mkimage -n imx8qx.cfg -T imx8image -e 0x80020000 -d uboot.bin imx8qx_container.bin` | AHAB container, 4 image slots, SHA-384 |
+
+`mkimage -l imx6_sd.imx` reports data size 24576, load address 0x177ff420, entry 0x17800000: the handler reports the same.
+The AHAB image hashes are recomputed with `hashlib` and match those the writer stored.
+
 ## qcom/
 
 Qualcomm secure-boot ELF images, from `firmware-qcom-soc_20250410-2_all.deb` (linux-firmware `qcom/`, redistributable
