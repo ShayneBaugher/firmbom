@@ -1,0 +1,19 @@
+# Fixtures of the `test_cod_*` tests
+
+Every file is a compressed or archived form of the deterministic payload `payload()` in `tests/test_cod_support.py`
+(or of a named part of it). The tests decode the file with firmbom and compare the SHA-256 of what comes out with the
+payload's. Rebuild everything, from this directory, in a Linux shell with the tools below:
+
+    python3 make.py            # all groups
+    python3 make.py lzip       # one group
+
+Reference tools (Ubuntu 24.04 archive): lzip/plzip 1.11, xz 5.4.5, zstd 1.5.5, lz4 1.9.4, lzop 1.04, bzip2 1.0.8,
+bzip3 1.4.0, brotli 1.1.0, GNU tar 1.35, GNU cpio 2.15, Info-ZIP zip 3.0, p7zip 16.02.
+
+## lzip
+
+| File | Made with |
+|---|---|
+| `p.lz` | `lzip -9 -c` of the payload |
+| `p_multi.lz` | two `lzip -c` members of the two halves, concatenated |
+| `p_plz.lz` | `plzip -c -B 8192` (several members) |
