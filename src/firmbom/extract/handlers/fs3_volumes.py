@@ -3,8 +3,9 @@ version 1.x members, BitLocker-encrypted volumes.
 
 Same pattern as ``fs_named``: one "other" entry names the volume, a warning gives the reason, and the header's own
 statements go to ``ctx.meta`` so the report says what the member is (which volume group, which array, which
-logical volumes) instead of "unknown". Nothing is assembled: the data of a logical volume or an array is spread over
-members that are not in this file.
+logical volumes) instead of "unknown". Arrays are not assembled: their data is spread over members that are not in
+this file. An LVM2 physical volume whose metadata checks out opens the logical volumes that lie wholly on it as
+members (``fs5_lvm.py``); the others are named with the reason.
 
 Sources: LVM2 ``lib/format_text`` (label "LABELONE", ``pv_header``, ``mda_header``, ``raw_locn``; the text
 metadata is a public, documented format), Linux ``include/uapi/linux/raid/md_p.h`` (``mdp_superblock_1``), the
@@ -17,7 +18,8 @@ import re
 import struct
 import zlib
 
-from ..base import Handler, read_at
+from ..base import Handler, NotThisFormat, read_at
+from .fs5_lvm import open_logical_volumes, read_metadata
 from .fs_named import _Named, _ascii
 
 LVM_LABEL = b"LABELONE"
@@ -72,6 +74,23 @@ class Lvm2(_Named):
               "volumes are spread over the group's members")
 
     def probe(self, f, offset, size):
+        found = self._scan(f, offset, size)
+        return None if found is None else self.match(offset, None, **found[0])
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            f.seek(0, 2)
+            found = self._scan(f, offset, f.tell())
+            if found is None:
+                raise NotThisFormat("lvm2: label not found again")
+            info, texts, avail = found
+            ctx.meta[self.kind] = dict(info)
+            opened = open_logical_volumes(f, offset, avail, info, texts, ctx)
+        if not opened:
+            _Named.extract(self, src, offset, length, ctx, m)
+
+    def _scan(self, f, offset, size):
+        """(info, metadata candidates, bytes available from ``offset``) of the physical volume, or None."""
         head = read_at(f, offset, 2048)
         for k in range(4):
             lab = head[512 * k:512 * k + 512]
@@ -94,19 +113,12 @@ class Lvm2(_Named):
                 else:
                     lists[cur].append((o, s))
             info["data_start"] = lists[0][0][0] if lists[0] else None
-            for mo, ms in lists[1][:1]:
-                if mo >= size - offset:
-                    continue
-                hdr = read_at(f, offset + mo, 512)
-                if len(hdr) < 72 or hdr[4:20] != LVM_MDA_MAGIC:
-                    continue
-                lo, ls = struct.unpack_from("<QQ", hdr, 40)
-                if 0 < ls <= 1 << 22 and lo + ls <= ms * 2 + (1 << 22):
-                    text = read_at(f, offset + mo + lo, ls).split(b"\0", 1)[0].decode("utf-8", "replace")
-                    parsed = _lvm_text(text)
-                    info.update(parsed)
-                    info["lv_count"] = len(parsed.get("logical_volumes", []))
-            return self.match(offset, None, **info)
+            texts = read_metadata(f, offset, size, lists[1])
+            if texts:
+                parsed = _lvm_text(texts[0]["text"])
+                info.update(parsed)
+                info["lv_count"] = len(parsed.get("logical_volumes", []))
+            return info, texts, size - offset
         return None
 
 
