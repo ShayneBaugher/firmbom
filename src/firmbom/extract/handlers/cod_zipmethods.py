@@ -1,7 +1,7 @@
 """Zip members stored with a method Python's ``zipfile`` does not decode.
 
 Methods handled here (APPNOTE 6.3.10, section 4.4.5): 1 Shrink, 2-5 Reduce, 6 Implode (``cod3_zipold``), 9 Deflate64, 10 PKWARE
-DCL implode (``codecs.dcl``), 93 Zstandard, 95 XZ. Each member is read raw
+DCL implode (``codecs.dcl``), 93 Zstandard, 95 XZ, 98 PPMd var. I (``codecs.ppmd8``; restore methods 0 and 1, model up to 64 MiB). Each member is read raw
 (local header, then the compressed bytes), decoded in memory within the file budget, and accepted only when its
 CRC-32 and size agree with the central directory. Methods that stay closed are named by ``why_closed``. No handler of
 its own.
@@ -15,7 +15,7 @@ import struct
 import zipfile
 import zlib
 
-from ..codecs import dcl
+from ..codecs import dcl, ppmd8
 from . import cod3_zipold
 from .cod_inflate import InflateError, inflate
 
@@ -25,9 +25,10 @@ MAX_RAW = 512 << 20  # the largest compressed member read into memory
 CLOSED = {
     18: "IBM TERSE (no public decoder)",
     19: "IBM LZ77 z/Architecture (no public decoder)", 97: "WavPack (not decoded)",
-    98: "PPMd var. I (not decoded)", 99: "AES-encrypted (password needed)",
+    99: "AES-encrypted (password needed)",
 }
-HANDLED = (1, 2, 3, 4, 5, 6, 9, 10, 93, 95)
+HANDLED = (1, 2, 3, 4, 5, 6, 9, 10, 93, 95, 98)
+MAX_PPMD_OUT = 8 << 20  # the pure Python PPMd decoder runs at about 50 KB/s: larger members are named, not decoded
 
 
 class MemberError(Exception):
@@ -65,6 +66,11 @@ def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0) -> b
             return out
         if method == 10:
             return dcl.decompress(raw, usize)
+        if method == 98:
+            if usize > MAX_PPMD_OUT:
+                raise MemberError(f"PPMd var. I member of {usize} bytes is over the {MAX_PPMD_OUT >> 20} MiB limit "
+                                  "of the pure Python decoder")
+            return ppmd8.decode_zip(raw, usize)
         if method == 93:
             import zstandard
 
