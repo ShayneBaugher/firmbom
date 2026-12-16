@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
+from . import fs3_fat
 
 MAX_ITEMS = 500_000  # entries per container (directory entries, inode/dirent nodes)
 MAX_DEPTH = 64
@@ -844,7 +845,7 @@ def _fat_bpb(buf: bytes) -> dict[str, Any] | None:
     return {
         "bps": bps, "spc": spc, "reserved": reserved, "nfats": nfats, "root_ent": root_ent,
         "fat_size": fat_size, "total": total, "root_dir_sectors": root_dir_sectors,
-        "meta_sectors": meta_sectors, "clusters": clusters, "kind": kind, "root_cluster": root_cluster,
+        "meta_sectors": meta_sectors, "clusters": clusters, "kind": kind, "root_cluster": root_cluster, "media": media,
         "label": buf[54:62].decode("ascii", "replace").strip() if kind != "FAT32" else buf[82:90].decode("ascii", "replace").strip(),
     }
 
@@ -866,10 +867,9 @@ class _FatVolume:
         self.kind = bpb["kind"]
         self.csize = bpb["spc"] * bpb["bps"]
         self.data_base = base + bpb["meta_sectors"] * bpb["bps"]
-        fat_off = base + bpb["reserved"] * bpb["bps"]
-        fat_len = min(bpb["fat_size"] * bpb["bps"], 64 << 20)
-        f.seek(fat_off)
-        self.fat = f.read(max(0, min(fat_len, end - fat_off)))
+        self.fat, note = fs3_fat.pick_fat(f, base, end, bpb, bpb["media"])
+        if note:
+            ctx.warn(note)
 
     def next_cluster(self, n: int) -> int | None:
         fat = self.fat
@@ -993,7 +993,7 @@ class Fat(Handler):
     priority = 50
 
     def probe(self, f, offset, size):
-        bpb = _fat_bpb(read_at(f, offset, 512))
+        bpb, _note = fs3_fat.boot_bpb(f, offset, _fat_bpb)
         if bpb is None:
             return None
         length = min(bpb["total"] * bpb["bps"], size - offset)
@@ -1004,9 +1004,11 @@ class Fat(Handler):
             f.seek(0, 2)
             fsize = f.tell()
             end = fsize if length is None else min(fsize, offset + length)
-            bpb = _fat_bpb(read_at(f, offset, 512))
+            bpb, note = fs3_fat.boot_bpb(f, offset, _fat_bpb)
             if bpb is None:
                 raise NotThisFormat("bad FAT boot sector")
+            if note:
+                ctx.warn(note)
             vol = _FatVolume(f, offset, end, bpb, ctx)
             ctx.meta.update({"fat_type": bpb["kind"], "volume_label": bpb["label"],
                              "clusters": bpb["clusters"], "cluster_size": vol.csize})
