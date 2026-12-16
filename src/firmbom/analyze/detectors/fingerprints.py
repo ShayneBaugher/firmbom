@@ -69,6 +69,8 @@ MIN_UNIQUE_FEATURES = 3
 # coverage 0.06 on 3-4 features in four unrelated programs (reason phrases and "Authorization").
 WEAK_COVERAGE = 0.10
 WEAK_UNIQUE_FEATURES = 10
+# A project with no unique and no core feature in a file is not named below this coverage, not even as a lead
+SHARED_ONLY_COVERAGE = 0.25
 # a runner-up is a rival of the best project only when this share of its matched weight is matched by the best too
 RIVAL_OVERLAP = 0.5
 # projects named in one file at most (a static program: its own code, the libraries it was built from, its C library)
@@ -478,6 +480,10 @@ def _identify(pack, feats: dict[int, str],
         return None
     # version: releases whose feature set does not lack what the binary has
     matched_core = [f for f in matched if f in p.core]
+    # nothing of the project's own (every feature is in another project too, none is one all its releases have) and
+    # only a small part of it: another project's copy of the same data (RE2's Unicode tables beside libidn2's)
+    if best_unique == 0 and not matched_core and best_score < SHARED_ONLY_COVERAGE:
+        return None
     # a source-only feature says nothing about the release (no release's binary was seen to carry it)
     matched_other = [f for f in matched if f not in p.core and f not in p.src]
     pens = []
@@ -523,15 +529,33 @@ _BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:-stable)?(?:\s+\(?\d{4}-\d
 def bare_versions(strings) -> dict[str, str]:
     """Version numbers that stand alone as a whole string literal (``"1.19.1"``, ``"10.42 2022-12-11"``): what a
     library's version function returns. {version: the literal}. A stable-series mark names the release itself
-    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10)."""
+    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10). A literal stored beside the message that
+    compares a release with it ("Checking for libtasn1 failed: %s < %s", then "3.4.8") is an argument of that
+    check, not the release of the code around it."""
     out: dict[str, str] = {}
-    for _off, text in strings:
+    items = list(strings)
+    for i, (off, text) in enumerate(items):
         t = text.strip()
         if len(t) <= 32:
             m = _BARE_VERSION.match(t)
-            if m:
+            if m and not _beside_comparison(items, i):
                 out.setdefault(m.group(1), t)
     return out
+
+
+_VERSION_COMPARISON = re.compile(r"%s\s*<=?\s*%s|(?i:version mismatch)")
+
+
+def _beside_comparison(items: list, i: int) -> bool:
+    """Whether the string next to ``items[i]`` (nothing but padding between) compares two releases."""
+    off, text = items[i]
+    for j in (i - 1, i + 1):
+        if 0 <= j < len(items):
+            o, t = items[j]
+            gap = off - (o + len(t)) if j < i else o - (off + len(text))
+            if 0 <= gap <= 8 and _VERSION_COMPARISON.search(t):
+                return True
+    return False
 
 
 def named_releases(name: str, strings) -> set[str]:
