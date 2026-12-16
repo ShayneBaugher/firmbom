@@ -23,7 +23,7 @@ bug, missing format, or closed by design. Sources are public; none is committed 
 | Tizen Unified headless armv7l rootfs tar.gz | download.tizen.org | 287 MB | opened (7,230 files, 3,954 executables) |
 | Tizen Unified boot armv7l rpi tar.gz (boot/modules/hal images) | download.tizen.org | 29 MB | opened; hal.img symlinks were not (fixed) |
 | Android Automotive 14 (API 34, ext9) x86_64 emulator image: `kernel-ranchu`, `ramdisk.img`, `vendor.img` | dl.google.com | 17 MB, 1.8 MB, 134 MB | opened (bzImage, lz4 ramdisk cpio, vendor GPT/ext4 with AVB footer) |
-| Ubuntu Core 24 arm64+raspi, AAOS `system.img`, AGL salmon qemuarm64 IVI demo ext4.xz | see "Open runs" below | | |
+| Ubuntu Core 24 arm64+raspi (xz, MBR + FAT seed + squashfs snaps + ext4) | cdimage.ubuntu.com | 329 MB (xz) | opened (17,001 files, 6,271 executables); the kernel initrd was not (fixed, finding 15) |
 
 ## Findings
 
@@ -42,6 +42,7 @@ bug, missing format, or closed by design. Sources are public; none is committed 
 | 11 | Android `precompiled_sepolicy` (SELinux binary policy), binary XML and `resources.arsc` inside overlay APKs, `*.hcd`, `mt7662*.bin` | closed by design | opaque blobs; the AXML members are read by `analyze/detectors/android_meta.py` |
 | 12 | Tizen `hal.img/lib/rpm/Packages` (Berkeley DB rpm database of the HAL partition) is data and no components come from it | outside the lane (analyze) | the rpm detector only looks under `/var/lib/rpm` and `/usr/lib/sysimage/rpm`; the HAL root is `lib/rpm` |
 | 13 | UEFI PE modules from OVMF and QEMU_EFI: 0 of 127 / 99 identified | outside the lane (analyze) | extraction is complete; naming EDK2 modules by GUID is detection work |
+| 15 | Ubuntu Core 24 kernel/initrd.img (one 25 MiB zstd frame, first block 69,014 bytes): not opened; 159 carved zlib/zstd/cpio fragments instead, 7.5 MB high-entropy gap, cpio warnings, carve probe limit hit | bug | fixed in cod_frames.py: the zstd probe read 64 KiB, a block can be 128 KiB and the reader yields nothing before a whole block is in; now opens as initrd.img.out (cpio, 71.5 MB, 1,451 nodes). Test 	est_zstd_frame_whose_first_block_is_larger_than_the_probe_input (built stand-in, fails before) |
 | 14 | Tizen headless rootfs reports `platform unknown` for 3,954 ELF files | outside the lane (analyze) | not an extraction fault |
 
 ## Added or changed
@@ -56,8 +57,12 @@ bug, missing format, or closed by design. Sources are public; none is committed 
   `virt-firmware`) on `OVMF_VARS_4M.ms.fd`: same 30 variables by name and size. Only the authenticated store layout
   was seen in a real file; the plain layout (`DDCF3616-...`) is implemented from the header but not verified.
 - `src/firmbom/extract/handlers/fs_a.py`: fast symlink test (finding 4).
+- `src/firmbom/extract/handlers/cod_frames.py`: zstd probe input (finding 15).
 - Tests: `tests/test_real4_misc.py`; fixtures: `tests/fixtures/real4/` (README lists the exact sources and commands).
 
 ## Not done
 
-See "Open runs" at the end of this file for what was queued when the lane stopped.
+- AAOS system.img (5.9 GB GPT disk, 52,000 extracted files): extraction finished (about 14 GB of work files) but the analysis stage had not finished after 90 minutes on a loaded machine, so it was stopped and its findings are unknown. Re-run it on a quiet machine; budget about 20 GB of disk.
+- AGL salmon IVI demo (gl-ivi-demo-qt-qemuarm64.ext4.xz, 721 MB) was downloaded and deleted unscanned (disk budget); Yocto's ext4 stands in for the same layout.
+- `python -m bench fuzz` was not run for the new handlers: it rebuilds the corpus G magic index (a large scan) when a handler's magics change, which the brief forbids. Instead a 1,800-case mutation run (truncate, byte and 0xFF-word flips of the real fixtures, probe + extract) found no exception other than NotThisFormat. Run ench fuzz uefi-te and uefi-varstore where the index is cached.
+- Not scanned: Zephyr/NuttX/RT-Thread/FreeRTOS demos (no prebuilt public images found that are not a build output), ChromeOS recovery, webOS, QNX BSP, NXP/TI SDK images (download needs a login), Intel IFWI capsules (no public sample located); AGL raspberrypi4/h3ulcb images were not downloaded.
