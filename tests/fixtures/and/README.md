@@ -14,3 +14,5 @@ android.googlesource.com (`external/avb` `avbtool.py` 1.3.0, `system/tools/mkboo
 
 Expected values in the tests are what `avbtool info_image` printed for these files. The code was also run on real
 LineageOS release images (boot and vbmeta images, signature verified with the embedded RSA-4096 key).
+
+| `acme_dtbo.img` (592 B) | two overlay trees compiled by `dtc -@ -I dts -O dtb` from invented sources, packed by AOSP `mkdtboimg.py create --page_size=2048` (`system/libufdt`); the expected ids, revisions, sizes are those of `mkdtboimg.py dump` |
