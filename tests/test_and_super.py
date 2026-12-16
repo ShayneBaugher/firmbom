@@ -173,3 +173,13 @@ def test_zero_extent_partition_is_emitted_as_zeros(tmp_path):
     md = metadata([("scratch", 0, 0, 1, 0)], GROUPS, DEVS, [(16, 1, 0, 0)])
     tree = _scan(tmp_path, lp_image([md], {}))
     assert _files(tree) == {"scratch.img": bytes(8192)}
+
+
+def test_committed_fixtures_open(tmp_path):
+    """The two images in tests/fixtures/and also seed the fuzzer (bench fuzz android-lp)."""
+    fx = Path(__file__).parent / "fixtures" / "and"
+    tree = _scan(tmp_path / "ab", (fx / "acme_super_ab.img").read_bytes())
+    assert set(_files(tree)) == {"system_a.img", "system_b.img", "vendor_a.img"}
+    tree = _scan(tmp_path / "empty", (fx / "acme_super_empty.img").read_bytes())
+    assert tree.nodes[0].fmt == "android-super"
+    assert tree.nodes[0].meta["format_info"]["lp"]["metadata_only"] is True

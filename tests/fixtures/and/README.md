@@ -19,7 +19,9 @@ are what the AOSP tools themselves printed for these files (`avbtool info_image`
 | `acme_recovery_v1.img` | `mkbootimg.py --header_version 1 --recovery_dtbo acme_dtbo.img --pagesize 2048 --os_version 10.0.0 --os_patch_level 2026-01` |
 | `acme_boot_v4.img` | `mkbootimg.py --header_version 4 --kernel --ramdisk --gki_signing_algorithm SHA256_RSA2048 --gki_signing_key <test key>` (a 4096-byte boot signature) |
 | `acme_init_boot_v4.img` | `mkbootimg.py --header_version 4 --ramdisk ramdisk.cpio.gz` (no kernel: an init_boot image) |
+| `acme_super_ab.img` (128 KiB), `acme_super_empty.img` (4.4 KiB) | written by the `lp_image` builder of `test_and_super.py` (script `mk_super_fx.py`): a two-slot virtual-A/B super with system_a, system_b and vendor_a, and a metadata-only image like `lpmake --metadata-only` writes |
+| `sparse_fill.img`, `sparse_dontcare.img`, `sparse_crc_ok.img`, `sparse_crc_bad.img`, `sparse_split.0`, `sparse_split.1` | a 14-block (56 KiB) seeded source image through `img2simg` (zero runs as FILL), then rewritten so all-zero FILL chunks are DONT_CARE; the CRC variants append a CRC32 chunk (of the whole source; the `bad` one is off by one bit); the split pair is `simg2simg` with a 14000-byte limit. `simg2img` expanded each (the pair together) to the source whose SHA-256 is in `test_and_sparse.py` |
 
-The LP (super) tests build their images in the test itself (`lp_image` in `test_and_super.py`); that builder
+The LP builder (`lp_image` in `test_and_super.py`)
 reproduces, byte for byte, the `super_empty.img` of a real LineageOS release written by `lpmake`. Real release
 images (boot, recovery, vbmeta, dtbo, super_empty, full OTA zips) were used for checking and are not committed.

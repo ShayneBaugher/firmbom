@@ -11,7 +11,9 @@ and metadata keys, plus
 
 Layout: AOSP ``system/tools/mkbootimg`` (``include/bootimg/bootimg.h``, ``mkbootimg.py``,
 https://android.googlesource.com/platform/system/tools/mkbootimg/). Checked against ``unpack_bootimg.py`` on images
-built by ``mkbootimg.py`` and on real LineageOS boot and recovery images (v1, v2; ``id`` recomputed and equal).
+built by ``mkbootimg.py`` and on real LineageOS boot and recovery images (v1: ``id`` recomputed and equal; a v2
+boot image of a Pixel 3a build carries an ``id`` that is not that SHA-1, so ``id_verified: false`` is recorded as
+information, never as a warning).
 """
 
 from __future__ import annotations

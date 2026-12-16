@@ -333,7 +333,7 @@ class AvbFooter(Handler):
     tail_magics = [(FOOTER_SIZE, b"AVBf")]
     carvable = False
     uses_source_name = True
-    priority = 70  # above the file system or boot image it wraps: the footer must be taken off first
+    priority = 80  # above the file system or boot image it wraps (those are at 70 at most): the footer must be taken off first
 
     @staticmethod
     def _footer(f: BinaryIO, size: int) -> dict[str, int] | None:
