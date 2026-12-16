@@ -75,13 +75,10 @@ def test_7z_ppmd_huge_model_is_reported_not_allocated(tmp_path):
 
 
 def test_7z_ppmd_with_unavailable_filter_is_reported(tmp_path):
-    import lzma
+    # the ARM64 branch filter is implemented here, so the member no longer depends on the interpreter's lzma module
     ctx = _run(SevenZip(), _work(tmp_path, "test_read_format_7zip_ppmd_arm64.7z"))
-    if hasattr(lzma, "FILTER_ARM64"):
-        assert not ctx.warnings
-    else:
-        assert ctx.entries["ppmd-arm64.bin"].kind == "other"
-        assert any("not decoded" in w for w in ctx.warnings)
+    assert ctx.entries["ppmd-arm64.bin"].kind == "file"
+    assert not ctx.warnings
 
 
 # ----------------------------------------------------------------------------------------------- RAR 3.x PPM

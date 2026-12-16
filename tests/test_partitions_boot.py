@@ -633,7 +633,7 @@ def test_intel_hex_bad_checksum_stops_scan(tmp_path):
     f = files(tree)
     assert content(tree, f["seg_00000100.bin"]) == b"ABCDEFGH"
     assert "seg_00000200.bin" not in f
-    assert any("malformed" in w for w in tree.nodes[0].meta.get("warnings", []))
+    assert any("bad length or checksum" in w for w in tree.nodes[0].meta.get("warnings", []))
 
 
 # ----------------------------------------------------------- Motorola S-record

@@ -74,7 +74,11 @@ def _images_with_epk(view, a2l_path: str, epk: str) -> list[str]:
 
 def detect_a2l(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
-    for sha, nodes in sorted(view.unique_leaf_files().items()):
+    unique: dict[str, list] = {}
+    for n in view.files():  # a description the A2L reader opened is no leaf, and is still the file that ships
+        if (not n.extracted and not n.meta.get("false_carve")) or n.fmt == "a2l":
+            unique.setdefault(n.sha256 or "", []).append(n)
+    for sha, nodes in sorted(unique.items()):
         node = nodes[0]
         if not any(A2L_NAME.search(n.path) for n in nodes) or not node.size:
             continue

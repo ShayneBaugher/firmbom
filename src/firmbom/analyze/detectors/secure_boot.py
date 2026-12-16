@@ -166,8 +166,11 @@ def _read_fdt(path, size: int):
 def detect_secure_boot(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[str] = set()
+    footed = {n.id for n in view.tree.nodes if n.fmt == "avb-footer"}  # the footer reader lists the vbmeta it found
     for n in view.files():  # partition images are usually containers, so not only leaves
         if not n.sha256 or n.sha256 in seen or (n.size or 0) < 40:
+            continue
+        if n.parent in footed and n.path.endswith("/vbmeta.img"):  # reported with its image (below), not twice
             continue
         seen.add(n.sha256)
         root = _read_fdt(view.blob_path(n), n.size or 0)

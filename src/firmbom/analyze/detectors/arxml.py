@@ -68,7 +68,11 @@ def implementations(text: str) -> list[dict[str, str]]:
 
 def detect_arxml(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
-    for sha, nodes in sorted(view.unique_leaf_files().items()):
+    unique: dict[str, list] = {}
+    for n in view.files():  # a description the ARXML reader opened is no leaf, and is still the file that ships
+        if (not n.extracted and not n.meta.get("false_carve")) or n.fmt == "arxml":
+            unique.setdefault(n.sha256 or "", []).append(n)
+    for sha, nodes in sorted(unique.items()):
         node = nodes[0]
         if not any(ARXML_NAME.search(n.path) for n in nodes) or not 0 < (node.size or 0) <= MAX_ARXML:
             continue
