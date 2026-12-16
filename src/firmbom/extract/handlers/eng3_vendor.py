@@ -5,9 +5,10 @@ agree on, and says in node metadata which check passed.
 
 * **TRX** (OpenWrt ``trx.h``, https://git.openwrt.org/?p=openwrt/openwrt.git;f=tools/firmware-utils/src/trx.c): ``HDR0``,
   u32 length, u32 CRC-32, u16 flags, u16 version, 3 (v1) or 4 (v2) u32 partition offsets from the header start. The CRC
-  covers the header from ``flags`` to the end of the image. ``boot.py`` already reads TRX but compares zlib's CRC-32;
-  OpenWrt's tool stores the complement (CRC with no final inversion), so a TRX built by it was typed ``data``. This handler
-  (priority above ``trx``) accepts both conventions and records which one matched.
+  covers the header from ``flags`` to the end of the image. OpenWrt's tool stores the complement of zlib's CRC-32 (CRC with
+  no final inversion); other tools store zlib's value. This handler is the only TRX reader (round 4 dropped ``boot.py``'s
+  copy, which compared zlib's value only and so left OpenWrt images typed ``data``): it accepts both conventions and records
+  which one matched.
 * **Xiaomi HDR1 / HDR2** (OpenWrt ``xiaomifw.c``, https://git.openwrt.org/?p=openwrt/openwrt.git;f=tools/firmware-utils/src/xiaomifw.c):
   ``HDR1`` / ``HDR2``, u32 signature offset, u32 CRC-32 (from byte 12 to the end of the signature, 272 bytes after the
   signature offset; stored inverted like TRX), a device id (HDR2 adds a region), eight u32 blob offsets. A blob is a
@@ -38,7 +39,7 @@ SIG_TAIL = 272  # a Xiaomi HDR image ends this many bytes after its signature of
 
 # ------------------------------------------------------------------------------------------------------- TRX
 class Trx(Handler):
-    name = "trx-crc"
+    name = "trx"
     fmt = "trx"
     magics = [(0, b"HDR0")]
     priority = 60

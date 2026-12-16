@@ -18,7 +18,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, BinaryIO, Iterable
+from typing import Any, BinaryIO, Callable, Iterable
 
 CHUNK = 1 << 20
 
@@ -548,6 +548,19 @@ class Handler:
     isolate: bool = True
     carvable: bool = True  # may be found at a non-zero offset inside an unknown blob
     priority: int = 50  # higher wins when two matches start at the same offset
+    # Optional hooks the engine reads with ``getattr`` (declared here so a handler's opt-in is documented in one place).
+    zero_probe: bool = False  # no magic: tried at offset 0 of a file nothing identified (its probe checks a checksum)
+    appended: bool = False  # tried for an executable's overlay (installers, self-extractors)
+    # blind-decode hook (salvage/blind.py): offered a firmware-level file with no magic; the probe must accept only on an
+    # exact length, a checksum, a size prefix or a parse that cannot be noise
+    blind: bool = False
+    blind_size: tuple[int, int] = (64, 256 << 20)  # smallest and largest input offered
+    blind_entropy: float = 0.0  # least entropy (bits per byte) of the first 64 KiB
+    blind_suffixes: tuple[str, ...] = ()  # file-name endings that let it try a file inside an extracted file system
+    # sibling-file hook (Engine._siblings): a function of the input's file name returning a regular expression (full
+    # match) for the names of files next to it that belong to the same set, or None. The engine lists the input's own
+    # directory (never beyond it, no links, bounded) and passes the matching names in ``match.info["siblings"]``.
+    sibling_pattern: Callable[[str], str | None] | None = None
 
     def probe(self, f: BinaryIO, offset: int, size: int) -> Match | None:  # pragma: no cover - interface
         raise NotImplementedError
