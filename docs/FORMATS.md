@@ -50,6 +50,31 @@ The extractor (`src/firmbom/extract`) and what it opens. `firmbom formats` print
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 
+## Added in the third unpack round of 2026-12-16
+
+Lane notes: [engine3](lanes/engine3.md), [soc3](lanes/soc3.md), [android3](lanes/android3.md),
+[auto3](lanes/auto3.md), [fs3](lanes/fs3.md), [codec3](lanes/codec3.md).
+
+- **Magicless formats and typed-data gaps** (engine3): a `blind = True` handler flag lets the engine try a decoder on an
+  unexplained blob (accepted only on an exact length, checksum or size prefix): raw brotli and LZ4 blocks. TRX (either
+  CRC), Xiaomi HDR, HP BDL and IPKG, Instar HD, QCA LZMA, uzip, LZFSE streams, QNX deflate (LZO1X, UCL), NuttX CROMFS;
+  PAR2 named with its file list; QNAP, Alpha WRGG03 and Autel ECC named closed. A zip (also zip64) behind a long header
+  is found from its end record, and a v7 tar from its own checksum.
+- **SoC and RTOS images** (soc3): Renesas R-Car SA0 and SA6 tables, Broadcom BCM63xx image tag (CRCs checked), Realtek
+  WLAN firmware headers and Bluetooth epatch v1 and v2. Tegra, Sigmastar, Novatek, Ingenic, VxWorks, INTEGRITY and AURIX
+  stay closed (no public layout or sample).
+- **Android and updates** (android3): APK v2/v3 signing blocks (digests recomputed, signatures checked, certificates
+  listed), APEX/CAPEX manifests, OTA metadata and fastboot facts, bootconfig footers and parser, vendor_boot ramdisk
+  types, Chrome OS kernel partitions, Mender artifacts (hashes checked), f2fs compressed files (LZ4, LZO, Zstandard).
+- **Automotive** (auto3): FIT hashes recomputed, configurations listed, signatures named; DBC, KCD and LDF listings; MDF 3
+  and MDF 4 channel lists; AUTOSAR Adaptive manifests and SOME/IP instances; ODX-D services and DTCs; DLT logs.
+  FRF, SGO, SMR-F, CDD, flash-job `.cfg` and RH850/TC3xx flash images stay closed (no public layout).
+- **File systems and disks** (fs3): squashfs 1.0 and yaffs1 read; ext2/3/4 from a backup superblock with journal replay;
+  FAT with a damaged first table; EWF segment sets across a container; QCOW2 zstd clusters; btrfs send streams; LVM2, md
+  RAID and BitLocker named with header facts. NILFS2, JFS, bcachefs, ZFS, WIM LZMS stay named.
+- **Codecs and fuzzing** (codec3): zisofs, zip Shrink, Reduce and Implode, ARC (methods 1, 2, 3, 8, 9), bzip3 named;
+  `bench.fuzzall` caches its seed index by content hash and ships seeds for 47 more handlers.
+
 ## Added in the second unpack round of 2026-12-15 / 16
 
 Lane notes: [auto2](lanes/auto2.md), [soc](lanes/soc.md), [android](lanes/android.md), [codec](lanes/codec.md),
