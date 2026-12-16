@@ -31,6 +31,7 @@ from ..base import Handler, NotThisFormat, Window, read_at
 
 MAX_TEXT = 128 << 20
 MAX_LIST = 200_000
+MAX_GROUPS = 20_000
 HEAD = 65536
 
 
@@ -118,7 +119,20 @@ _AR_OPEN = re.compile(
     r"<(/?)(AR-PACKAGE|APPLICATION-SW-COMPONENT-TYPE|COMPOSITION-SW-COMPONENT-TYPE|SERVICE-SW-COMPONENT-TYPE|"
     r"SENSOR-ACTUATOR-SW-COMPONENT-TYPE|ECU-ABSTRACTION-SW-COMPONENT-TYPE|COMPLEX-DEVICE-DRIVER-SW-COMPONENT-TYPE|"
     r"NV-BLOCK-SW-COMPONENT-TYPE|PARAMETER-SW-COMPONENT-TYPE|SERVICE-PROXY-SW-COMPONENT-TYPE|"
-    r"BSW-MODULE-DESCRIPTION|BSW-IMPLEMENTATION|SWC-IMPLEMENTATION)(?=[\s>])[^<>]{0,300}>(?:\s*<SHORT-NAME>([^<]{1,200})</SHORT-NAME>)?")
+    r"BSW-MODULE-DESCRIPTION|BSW-IMPLEMENTATION|SWC-IMPLEMENTATION|"
+    # AUTOSAR Adaptive manifests and SOME/IP deployments (element names as in the public AP schema and the open
+    # Adaptive-AUTOSAR sample manifests)
+    r"ADAPTIVE-APPLICATION-SW-COMPONENT-TYPE|SERVICE-INTERFACE|SOMEIP-SERVICE-INTERFACE-DEPLOYMENT|"
+    r"PROVIDED-SOMEIP-SERVICE-INSTANCE|REQUIRED-SOMEIP-SERVICE-INSTANCE|PROCESS|EXECUTABLE|MACHINE|"
+    r"STARTUP-CONFIG-SET|FUNCTION-GROUP|ETHERNET-COMMUNICATION-CONNECTOR|ETHERNET-PHYSICAL-CHANNEL|NETWORK-ENDPOINT|"
+    r"AP-APPLICATION-ENDPOINT|DIAGNOSTIC-EVENT-INTERFACE|DIAGNOSTIC-MONITOR-INTERFACE|SUPERVISION-CHECKPOINT)"
+    r"(?=[\s>])[^<>]{0,300}>(?:\s*<SHORT-NAME>([^<]{1,200})</SHORT-NAME>)?")
+_AR_VALUES = ("SERVICE-INTERFACE-ID", "SERVICE-INSTANCE-ID", "MAJOR-VERSION", "MINOR-VERSION", "PORT-NUMBER",
+              "IPV-4-ADDRESS", "IPV-6-ADDRESS", "DTC-NUMBER", "EVENT-MULTICAST-UDP-PORT", "CHECKPOINT-ID")
+_AR_NAMELESS = {"PROVIDED-SOMEIP-SERVICE-INSTANCE", "REQUIRED-SOMEIP-SERVICE-INSTANCE"}  # the schema gives them no SHORT-NAME
+_AR_VALUE_KINDS = _AR_NAMELESS | {"SOMEIP-SERVICE-INTERFACE-DEPLOYMENT", "NETWORK-ENDPOINT", "AP-APPLICATION-ENDPOINT",
+                                  "DIAGNOSTIC-EVENT-INTERFACE", "SERVICE-INTERFACE", "SUPERVISION-CHECKPOINT"}
+_AR_VALUE_RX = re.compile(r"<(" + "|".join(_AR_VALUES) + r")>\s*([^<]{1,100}?)\s*</\1>")
 _AR_TAG = {k: re.compile(rf"<{k}>\s*([^<]{{1,100}})\s*</{k}>") for k in ("SW-VERSION", "VENDOR-ID", "AR-RELEASE-VERSION")}
 _AR_SCHEMA = re.compile(r'(?:schemaLocation="[^"]*?|xmlns="http://autosar\.org/schema/)(r4\.0|AUTOSAR_[0-9A-Za-z_-]+\.xsd)')
 
@@ -153,8 +167,9 @@ class Arxml(Handler):
                 else:
                     path.append((name or "").strip())
                 continue
-            if closing or name is None or len(rows) >= MAX_LIST:
+            if closing or len(rows) >= MAX_LIST or (name is None and kind not in _AR_NAMELESS):
                 continue
+            name = name if name is not None else "(unnamed)"
             counts[kind] = counts.get(kind, 0) + 1
             extra = ""
             if kind in ("SWC-IMPLEMENTATION", "BSW-IMPLEMENTATION"):
@@ -163,6 +178,13 @@ class Arxml(Handler):
                 vals = {k.lower().replace("-", "_"): (rx.search(body).group(1).strip() if rx.search(body) else "")
                         for k, rx in _AR_TAG.items()}
                 extra = "\t".join(f"{k}={v}" for k, v in vals.items() if v)
+            elif kind in _AR_VALUE_KINDS:
+                end = text.find("</" + kind + ">", om.end())
+                body = text[om.end():end if end > 0 else om.end() + 4000][:20000]
+                found: dict[str, str] = {}
+                for vm in _AR_VALUE_RX.finditer(body):
+                    found.setdefault(vm.group(1).lower().replace("-", "_"), vm.group(2))
+                extra = "\t".join(f"{k}={v}" for k, v in found.items())
             rows.append("\t".join((kind, "/" + "/".join(path) + "/" + name.strip(), extra)).rstrip("\t"))
         if not counts:
             raise NotThisFormat("no software components or modules in this ARXML")
@@ -206,7 +228,67 @@ class Mdf4(Handler):
                 at, ok = self._attachment(f, at, size, ctx, n)
                 n += 1 if ok else 0
             ctx.meta["mdf_attachments"] = n
+            self._channels(f, struct.unpack_from("<Q", hd, 24)[0], size, ctx)
             ctx.add_other("measurement-data.mdf4", "mdf4-data")  # the channel data are not read; the file is named
+
+    @staticmethod
+    def _block(f, pos: int, size: int, ident: bytes, min_links: int):
+        """(links, data offset) of the block at ``pos`` when it is an ``ident`` block that fits, else None."""
+        if not pos or pos % 8 or pos + 24 > size:
+            return None
+        h = read_at(f, pos, 24)
+        if len(h) < 24 or h[:4] != ident:
+            return None
+        blen, nlinks = struct.unpack_from("<QQ", h, 8)
+        if nlinks < min_links or nlinks > 64 or blen < 24 + 8 * nlinks or pos + blen > size:
+            return None
+        links = struct.unpack("<%dQ" % nlinks, read_at(f, pos + 24, 8 * nlinks))
+        return links, pos + 24 + 8 * nlinks
+
+    def _channels(self, f, dg_first: int, size: int, ctx) -> None:
+        """Channel groups and channels (``##DG`` -> ``##CG`` -> ``##CN``) with names, units and sizes, in ``channels.txt``."""
+        rows: list[str] = []
+        groups = chans = 0
+        seen: set[int] = set()
+        dg = dg_first
+        while dg and dg not in seen and len(seen) < MAX_GROUPS:
+            ctx.check()
+            seen.add(dg)
+            blk = self._block(f, dg, size, b"##DG", 4)
+            if blk is None:
+                ctx.warn(f"mdf4: data group at {dg} is damaged; the list stops")
+                break
+            cg = blk[0][1]
+            cgseen: set[int] = set()
+            while cg and cg not in cgseen and len(cgseen) < MAX_GROUPS:
+                cgseen.add(cg)
+                g = self._block(f, cg, size, b"##CG", 6)
+                if g is None:
+                    ctx.warn(f"mdf4: channel group at {cg} is damaged; the list stops")
+                    break
+                groups += 1
+                cycles = struct.unpack("<Q", read_at(f, g[1] + 8, 8).ljust(8, b"\0"))[0]
+                rows.append(f"group\t{self._text(f, g[0][2], size)}\t{cycles} records")
+                cn, cnseen = g[0][1], set()
+                while cn and cn not in cnseen and chans < MAX_LIST:
+                    ctx.check()
+                    cnseen.add(cn)
+                    c = self._block(f, cn, size, b"##CN", 8)
+                    if c is None:
+                        ctx.warn(f"mdf4: channel at {cn} is damaged; the list stops")
+                        break
+                    d = read_at(f, c[1], 12).ljust(12, b"\0")
+                    ctype, _sync, dtype = d[0], d[1], d[2]
+                    bits = struct.unpack_from("<I", d, 8)[0]
+                    rows.append(f"channel\t{self._text(f, c[0][2], size)}\t{self._text(f, c[0][6], size)}\t"
+                                f"type={ctype} datatype={dtype} bits={bits}")
+                    chans += 1
+                    cn = c[0][0]
+                cg = g[0][0]
+            dg = blk[0][0]
+        ctx.meta["mdf_groups"], ctx.meta["mdf_channels"] = groups, chans
+        if rows:
+            ctx.add_file("channels.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
 
     @staticmethod
     def _text(f, pos: int, size: int) -> str:
@@ -217,7 +299,10 @@ class Mdf4(Handler):
             return ""
         ln = struct.unpack_from("<Q", h, 8)[0]
         body = read_at(f, pos + 24, min(max(ln - 24, 0), 4096))
-        return body.split(b"\0")[0].decode("utf-8", "replace")
+        txt = body.split(b"\0")[0].decode("utf-8", "replace")
+        if h[:4] == b"##MD":  # XML: keep the text content only
+            txt = re.sub(r"<[^>]*>", "", txt)
+        return " ".join(txt.split())
 
     def _attachment(self, f, pos: int, size: int, ctx, index: int) -> tuple[int, bool]:
         h = read_at(f, pos, 24 + 8 * 4 + 40)
