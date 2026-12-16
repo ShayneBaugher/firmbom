@@ -162,6 +162,14 @@ def apply(p: Patch, old: bytes) -> bytes:
     return bytes(out)
 
 
+def make43(old: bytes, new: bytes) -> bytes:
+    """The same one-triple patch in the ENDSLEY/BSDIFF43 framing (for tests and fuzz seeds)."""
+    n = min(len(old), len(new))
+    diff = bytes((new[i] - old[i]) & 255 for i in range(n))
+    extra = new[n:]
+    return MAGIC43 + offtout(len(new)) + bz2.compress(offtout(n) + offtout(len(extra)) + offtout(0) + diff + extra)
+
+
 def make40(old: bytes, new: bytes) -> bytes:
     """A (poor but valid) BSDIFF40 patch turning ``old`` into ``new``: one triple, diff over the common prefix length,
     the rest as extra. Only used to build test inputs."""
