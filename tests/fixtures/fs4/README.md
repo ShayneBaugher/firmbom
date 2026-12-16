@@ -33,3 +33,15 @@ gave zero differences; that image stays in `D:\firmbom-work\u4\dl\fs\img\`.
 | file | how |
 |---|---|
 | `ext4_fscrypt.img.gz` | `mkfs.ext4 -F -O encrypt,^has_journal -b 1024` on a 16 MiB file, mounted by the kernel; a static helper (`D:\firmbom-work\u4\dl\fs\c\fscrypt_fill.c`: `FS_IOC_ADD_ENCRYPTION_KEY` with a fixed 64-byte test key, v2 policy AES-256-XTS / AES-256-CTS on `/secret`) creates `/secret/payroll.txt`, `/secret/keys.bin`, `/secret/nested/inner.txt`, a symlink and a plain `/plain.txt`. The file names and contents in `/secret` are ciphertext on the image |
+
+## UDF 2.50 (`tests/test_fs4_udf.py`)
+
+| file | how |
+|---|---|
+| `udf_umeta.img.gz` | UDF 2.50 volume with a metadata partition (file entries, directories and the file set descriptor in a metadata file, file data in the physical partition), written by `D:\firmbom-work\u4\dl\fs\mkudf.py meta` (our own minimal writer: mkudffs cannot write a volume with a metadata partition on a file) |
+| `udf_uvat.img.gz` | UDF 2.50 write-once volume with a virtual partition: an empty `mkudffs --media-type=bdr --udfrev=2.50` image, the tree appended and a new VAT written as the last block by `mkudf.py vat` (the template's old root stays in the table as a stale entry) |
+| `udf_mini.manifest` | the source tree (`mktree.py`, 82 entries); expected tree for both images |
+
+Independent check: the Linux 6.8 udf driver (read-only mount, in the throwaway VM, `vm/vmread.sh`) read both images to a tree
+identical to the source (`cmptree.py`: 82 = 82, 0 differences). A first attempt had the kernel reject directory entries whose
+descriptor CRC length lacked the 4-byte padding, which is how the writer was corrected.

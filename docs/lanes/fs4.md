@@ -13,6 +13,7 @@ drivers inside a throwaway qemu VM (see `tests/fixtures/fs4/README.md`); big ima
 | WIM LZMS (ESD) | named, not read | see below |
 | UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | see below |
 | bcachefs, ZFS | named with facts | see below |
+| UDF 2.50/2.60 (metadata partition, VAT) | metadata partition read; VAT reported only | **opened** (`udf.py`: VAT read added), verified against the kernel driver |
 | ReFS | `data` | **named-closed** (`fs4_refs.py`), not verified on a real sample |
 | ext4 fscrypt (encrypted directories) | read as ciphertext (binary names, noise files) | **named-closed** (`fs_a.py`, `_ExtWalker.add`) |
 
@@ -72,3 +73,20 @@ sectors per cluster, version, serial. Named as `refs-volume` with a warning; the
 is unpublished. Strict probe (signature pair, power-of-two cluster, 512/4096-byte sectors, version 1-4); random and zero
 data do not match. **Not verified on a real sample**: no ReFS image was available (no tool writes ReFS outside Windows),
 so the offsets rest on the documentation and the test builds its boot sector from them.
+
+## UDF 2.50 / 2.60: VAT opened, metadata partition verified (`handlers/udf.py`)
+
+Added: virtual partitions. The table is the file entry (type 248) in the last recorded block, found by scanning back up to
+64 blocks from the end and checking the descriptor CRC and that its tag location equals the block number inside the
+partition; the table is the 1.50 form (36-byte `*UDF Virtual Alloc Tbl` trailer) or the 2.00+ form (header whose first
+two bytes give its length), inline or in extents. A virtual block resolves to the physical block the entry names; an
+unallocated entry (0xFFFFFFFF) or a block outside the table is reported as damage for that file, not guessed. Only the
+latest table is used, so superseded files disappear as the kernel shows them.
+
+Verification: no tool writes a populated VAT or metadata-partition volume on a file (mkudffs 2.50 handles only
+write-once media; the kernel cannot write them), so `mkudf.py` writes both from ECMA-167/OSTA UDF, and the Linux udf driver
+is the independent reader: both volumes mounted read-only in the VM and produced a tree equal to the source (82/82).
+firmbom produces the same 82 entries with equal hashes. UDF 2.60 differs by the 2.50 layout only in the identifier suffix
+and the optional metadata bitmap (free space only, not needed to read). Not verified: sparable partitions with
+remapped packets (read without remapping, as before), multi-session VAT chains (only the last table is read),
+real-disc samples.
