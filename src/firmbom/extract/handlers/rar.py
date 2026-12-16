@@ -701,6 +701,8 @@ class Rar(Handler):
             return None
         room, _name, _ceil = ctx.budget.file_room()
         size = mem.size
+        if size == 0:  # an empty file carries no compressed data, in a solid archive too: nothing to decode
+            return b""
         if size is not None and (size > room or size > MAX_ENTRY_BYTES):
             raise _Skip(f"unpacked size {size} exceeds the extraction budget")
         if mem.solid and not chain_ok:

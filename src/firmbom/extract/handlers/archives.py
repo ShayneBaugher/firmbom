@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import stat
 import struct
 import tarfile
@@ -10,6 +11,7 @@ import zipfile
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
 from ..blockimg import synthesize as synthesize_block_images
+from . import cod_zipmethods, cod_zipscan
 
 
 def _zip_name(zi: zipfile.ZipInfo) -> str:
@@ -25,6 +27,38 @@ def _zip_name(zi: zipfile.ZipInfo) -> str:
         return name
 
 
+def _headers_agree(zf: zipfile.ZipFile, n: int = 3) -> bool:
+    """The first members' local headers sit where the directory says and carry the directory's names."""
+    for zi in zf.infolist()[:n]:
+        zf.fp.seek(zi.header_offset)
+        h = zf.fp.read(30)
+        if len(h) < 30 or h[:4] != b"PK\x03\x04":
+            return False
+        nlen = struct.unpack_from("<H", h, 26)[0]
+        if zf.fp.read(nlen) != zi.orig_filename.encode("utf-8" if zi.flag_bits & 0x800 else "cp437", "replace"):
+            return False
+    return True
+
+
+def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
+    """The archive at ``offset``. A zip with bytes in front of it (a self-extractor stub, a comment) comes either with
+    directory offsets counted from its own start (plain concatenation) or from the start of the file (Info-ZIP's
+    ``zip -A``): the window is tried from the archive's start first and, when the headers do not sit where the
+    directory says, from the start of the file."""
+    last: Exception | None = None
+    starts = (offset, 0) if offset > 0 else (offset,)
+    for start in starts:
+        w = io.BufferedReader(Window(f, start, None if length is None else length + (offset - start)), 1 << 16)
+        try:
+            zf = zipfile.ZipFile(w)
+        except zipfile.BadZipFile as e:
+            last = e
+            continue
+        if starts[-1] == start or _headers_agree(zf):
+            return zf
+    raise NotThisFormat(str(last) if last else "not a zip")
+
+
 class Zip(Handler):
     name = "zip"
     magics = [(0, b"PK\x03\x04")]
@@ -37,7 +71,7 @@ class Zip(Handler):
             return None
         ver, flags, method = struct.unpack_from("<HHH", hdr, 4)
         nlen, xlen = struct.unpack_from("<HH", hdr, 26)
-        if ver > 100 or method not in (0, 1, 6, 8, 9, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
+        if ver & 0xFF > 100 or method not in (0, 1, 6, 8, 9, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
             return None
         return self.match(offset, None)
 
@@ -57,17 +91,28 @@ class Zip(Handler):
                 at = pos + i
                 if cd_off != 0xFFFFFFFF and at - offset == cd_off + cd_size and at + 22 + clen <= size:
                     return at + 22 + clen - offset
+                # offsets counted from the start of the file (zip -A on a stub): the first directory record names
+                # this archive's start as its first local header
+                if offset and cd_off != 0xFFFFFFFF and at == cd_off + cd_size and at + 22 + clen <= size:
+                    first = read_at(f, cd_off, 46)
+                    if len(first) == 46 and first[:4] == b"PK\x01\x02" and struct.unpack_from("<I", first, 42)[0] == offset:
+                        return at + 22 + clen - offset
                 i = buf.find(b"PK\x05\x06", i + 1)
             pos += chunk
         return None
 
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         with open(src, "rb") as f:
-            w = io.BufferedReader(Window(f, offset, length), 1 << 16)
             try:
-                zf = zipfile.ZipFile(w)
-            except zipfile.BadZipFile as e:
-                raise NotThisFormat(str(e))
+                zf = _open_zip(f, offset, length)
+            except NotThisFormat:
+                # no usable central directory (a cut or damaged file): the members are read from their local headers
+                end = os.path.getsize(src) if length is None else offset + length
+                ctx.meta["archive_kind"] = "zip"
+                if not cod_zipscan.scan(f, offset, end, ctx):
+                    raise
+                ctx.warn("zip central directory missing or damaged: members read from the local file headers")
+                return
             names = {_zip_name(zi) for zi in zf.infolist()}
             kind = "zip"
             if "AndroidManifest.xml" in names:
@@ -114,8 +159,11 @@ class Zip(Handler):
                     with zf.open(zi) as member:
                         ctx.add_file(name, member, mode=mode)
                 except NotImplementedError as e:
-                    ctx.warn(f"{name}: {e}")
-                    ctx.add_other(name, "unsupported-compression")
+                    try:  # a method zipfile lacks: the cod_zipmethods decoders, checked against size and CRC-32
+                        ctx.add_file(name, cod_zipmethods.member(zf.fp, zi, ctx.budget.file_room()[0]), mode=mode)
+                    except cod_zipmethods.MemberError as e2:
+                        ctx.warn(f"{name}: {e} ({e2})")
+                        ctx.add_other(name, "unsupported-compression")
                 except (zipfile.BadZipFile, EOFError, OSError, ValueError) as e:
                     ctx.warn(f"{name}: {e}")
             if enc:
@@ -216,14 +264,14 @@ _CPIO_TYPES = frozenset({stat.S_IFIFO, stat.S_IFCHR, stat.S_IFDIR, stat.S_IFBLK,
                          stat.S_IFSOCK})
 
 
-def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, avail: int) -> bool:
+def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, avail: int, high: bool = False) -> bool:
     """A first odc/binary cpio header is real only with a file type, a size that fits and a printable
     NUL-terminated name: a two-byte magic alone turns up all over compiled code. The trailer entry
-    ("TRAILER!!!", mode 0) is accepted too."""
+    ("TRAILER!!!", mode 0) is accepted too. ``high``: bytes above 127 are allowed in the name (a legacy code page; the\n    seventy digits of an odc header are evidence enough)."""
     if not 2 <= namesize <= 4096 or filesize > avail:
         return False
     name = read_at(f, name_off, namesize)
-    if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
+    if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 or (high and c > 127) for c in name[:-1]):
         return False
     return stat.S_IFMT(mode) in _CPIO_TYPES or (mode == 0 and name[:-1] == b"TRAILER!!!")
 
@@ -247,7 +295,7 @@ class Cpio(Handler):
                 return None
             name = read_at(f, offset + 110, namesize)
             # the name must be NUL-terminated printable text (rejects "070701" inside other data)
-            if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
+            if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 or c > 127 for c in name[:-1]):
                 return None
         elif hdr[:6] == b"070707":
             try:
@@ -255,7 +303,7 @@ class Cpio(Handler):
             except ValueError:
                 return None
             mode, namesize, filesize = int(hdr[18:24], 8), int(hdr[59:65], 8), int(hdr[65:76], 8)
-            if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset):
+            if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset, high=True):
                 return None
         elif hdr[:2] in (b"\xc7\x71", b"\x71\xc7"):
             if len(hdr) < 26:

@@ -299,7 +299,12 @@ def lha_entries(f, base: int, size: int):
     pos = base
     out = []
     for _ in range(MAX_HEADERS):
-        ent = parse_lha_header(f, pos, size)
+        try:
+            ent = parse_lha_header(f, pos, size)
+        except NotThisFormat:
+            if not out:
+                raise
+            break  # a damaged later header ends the list; the members before it stay
         if ent is None:
             pos += 1
             break
