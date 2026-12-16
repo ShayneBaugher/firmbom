@@ -66,3 +66,27 @@ def test_kcd_with_entity_declaration_is_refused(tmp_path):
         b"<NetworkDefinition", b'<!DOCTYPE x [<!ENTITY a "b">]>\n<NetworkDefinition', 1)
     t = run(tmp_path, raw, "net.kcd")
     assert "DTD" in t.nodes[0].meta["unextracted"]
+
+
+def test_ldf_matches_ldfparser(tmp_path):
+    """acme.ldf parsed by ldfparser 0.2x gives the same master, slaves, signals, frames and node attributes."""
+    t = run(tmp_path, (FIX / "acme.ldf").read_bytes(), "bus.ldf")
+    info = t.nodes[0].meta["format_info"]
+    assert t.nodes[0].fmt == "ldf" and info["ldf_protocol"] == "2.1" and info["ldf_speed"] == "19.2 kbps"
+    assert info["ldf_master"] == "Body" and info["ldf_slaves"] == ["Door", "Mirror"]
+    assert info["ldf_signals"] == 3 and info["ldf_frames"] == 2
+    assert t.blob_path(kid(t, "signals.txt")).read_text().splitlines()[1] == \
+        "DoorTemp\t8 bits\tinit=20\tpublisher=Door\tsubscribers=Body,Mirror"
+    assert t.blob_path(kid(t, "frames.txt")).read_text().splitlines() == [
+        "DoorStatus\tid=0x10\tpublisher=Door\tlength=2\tDoorOpen@0,DoorTemp@8",
+        "MirrorCmd\tid=0x11\tpublisher=Body\tlength=2\tMirrorPos@0"]
+    assert t.blob_path(kid(t, "node_attributes.txt")).read_text().splitlines()[0] == \
+        "Door\tconfigured_NAD=0x20\tproduct_id=0x0123, 0x4567, 1"
+
+
+def test_ldf_truncated_and_lookalike(tmp_path):
+    raw = (FIX / "acme.ldf").read_bytes()
+    t = run(tmp_path / "a", raw[:520], "cut.ldf")  # inside the Frames section
+    assert t.nodes[0].fmt == "ldf"
+    t = run(tmp_path / "b", b"LIN_description_file;\nsome unrelated text\n" * 3, "x.txt")
+    assert t.nodes[0].fmt != "ldf"
