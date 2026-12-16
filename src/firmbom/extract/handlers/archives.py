@@ -264,14 +264,14 @@ _CPIO_TYPES = frozenset({stat.S_IFIFO, stat.S_IFCHR, stat.S_IFDIR, stat.S_IFBLK,
                          stat.S_IFSOCK})
 
 
-def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, avail: int) -> bool:
+def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, avail: int, high: bool = False) -> bool:
     """A first odc/binary cpio header is real only with a file type, a size that fits and a printable
     NUL-terminated name: a two-byte magic alone turns up all over compiled code. The trailer entry
-    ("TRAILER!!!", mode 0) is accepted too."""
+    ("TRAILER!!!", mode 0) is accepted too. ``high``: bytes above 127 are allowed in the name (a legacy code page; the\n    seventy digits of an odc header are evidence enough)."""
     if not 2 <= namesize <= 4096 or filesize > avail:
         return False
     name = read_at(f, name_off, namesize)
-    if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
+    if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 or (high and c > 127) for c in name[:-1]):
         return False
     return stat.S_IFMT(mode) in _CPIO_TYPES or (mode == 0 and name[:-1] == b"TRAILER!!!")
 
@@ -295,7 +295,7 @@ class Cpio(Handler):
                 return None
             name = read_at(f, offset + 110, namesize)
             # the name must be NUL-terminated printable text (rejects "070701" inside other data)
-            if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
+            if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 or c > 127 for c in name[:-1]):
                 return None
         elif hdr[:6] == b"070707":
             try:
@@ -303,7 +303,7 @@ class Cpio(Handler):
             except ValueError:
                 return None
             mode, namesize, filesize = int(hdr[18:24], 8), int(hdr[59:65], 8), int(hdr[65:76], 8)
-            if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset):
+            if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset, high=True):
                 return None
         elif hdr[:2] in (b"\xc7\x71", b"\x71\xc7"):
             if len(hdr) < 26:

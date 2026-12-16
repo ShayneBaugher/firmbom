@@ -65,3 +65,15 @@ def test_compress_stream_that_expands_hugely_in_its_first_block_is_still_recogni
     zeros = b"\0" * (6 << 20)
     tree = scan_bytes(tmp_path, "s.Z", (FIX / "p_sparse.Z").read_bytes())
     assert sha(zeros + payload() + zeros) in shas(tree)
+
+
+def test_odc_cpio_with_a_legacy_code_page_name_opens(tmp_path):
+    tree = scan_bytes(tmp_path, "cp866.cpio", (FIX / "lib" / "cpio_odc_cp866.cpio").read_bytes())
+    assert tree.nodes[0].fmt == "cpio"
+    assert "e9d4b33858641889fada0905ad3223f6190114b4449a9bd8ef128edc64fb97f2" in shas(tree)
+
+
+def test_odc_magic_with_bad_digits_is_not_cpio(tmp_path):
+    raw = bytearray((FIX / "lib" / "cpio_odc_cp866.cpio").read_bytes())
+    raw[20] = 0xE9  # a non-octal byte in the header
+    assert scan_bytes(tmp_path, "bad.cpio", bytes(raw)).nodes[0].fmt != "cpio"

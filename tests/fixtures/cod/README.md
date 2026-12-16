@@ -67,3 +67,5 @@ from `bsdtar -x` (libarchive 3.7.2).
 ## compress
 
 `p_sparse.Z`: `compress -c` (ncompress 4.2.4.4) of 6 MiB of zeros, the payload, 6 MiB of zeros.
+
+`lib/cpio_odc_cp866.cpio` is libarchive's `test_read_format_cpio_filename_cp866.cpio` (an odc archive whose name is in a DOS code page); expected content hash from `bsdtar -x`.
