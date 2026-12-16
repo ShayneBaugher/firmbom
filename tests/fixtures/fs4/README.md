@@ -1,0 +1,19 @@
+# fs4 fixtures (round 4, file systems)
+
+All fixtures are small (each < 300 KB). Source trees contain invented names only. Volumes are written by the Linux
+kernel drivers, not by firmbom: an Ubuntu 24.04 kernel (6.8.0-155-generic) with its filesystem modules is booted in
+`qemu-system-x86_64` (TCG) with a busybox initramfs, the image made with the reference `mkfs.*` tool is attached as
+a virtio disk, mounted, filled from a source tree and unmounted. The expected tree is the manifest of the source tree
+(`path kind sha256-or-target`, `-` for directories and FIFOs), made from the tree itself, not from firmbom.
+Scripts (not committed): `D:\firmbom-work\u4\dl\fs\vm\` (`vmfill.sh`, `mknilfs.sh`), `mktree.py`, `cmp.py`.
+
+## NILFS2 (`tests/test_fs4_nilfs2.py`)
+
+| file | how |
+|---|---|
+| `nilfs2_mini.img.gz` | `mkfs.nilfs2 -q -f -b 1024 -B 64 -L firmnmini` (nilfs-utils 2.2.9) on a 4 MiB file, then mounted by the kernel: a first source tree is copied in and synced, removed, then a second tree (different content, same shape) is copied in. The image therefore holds four checkpoints and stale logs; the newest tree is the expected one. gzip of the raw 4 MiB image |
+| `nilfs2_mini.manifest` | manifest of the second tree: 82 entries (nested directories, a 60-entry directory, files of 0, 1, 1023, 4096, 4097, 6144, 7173, 20000 bytes, a sparse file with a 30 000-byte hole, a 100-character name, a non-ASCII name, short and 150-byte symlinks, a FIFO) |
+
+The same recipe on a 96 MiB image with 1 KiB blocks, 3000 small files and a 20 MiB file (three-level B-tree, several
+DAT palloc groups) and on a 64 MiB image with 4 KiB blocks gave zero differences; those images stay in
+`D:\firmbom-work\u4\dl\fs\img\` (too large to commit).
