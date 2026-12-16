@@ -9,16 +9,16 @@
 | `main` | all | the trunk | |
 | `fix/tables-hostapd` → `fix/rtos-sigs` → `fix/unpackers`, `integrate/stack-20261213` | detection and accuracy review session | naming tables, RTOS signatures, unpackers; held-out sets 1 and 2 | unpushed stack |
 | `fix/b-misnames` | detection and accuracy review session | held-out rescan record at 9b08bbd4 (measurement only) | 1 commit ahead |
-| `plan/format-coverage`, `fmt/compress-rar`, `fmt/disks`, `fmt/installers`, `fmt/mobile`, `fmt/vendor-fw` | format-coverage round | archive, disk, installer, mobile and vendor-firmware formats | in progress |
+| `plan/format-coverage`, `fmt/compress-rar`, `fmt/disks`, `fmt/installers`, `fmt/mobile`, `fmt/vendor-fw` | format-coverage round | archive, disk, installer, mobile and vendor-firmware formats | merged to `main` 2026-12-16 |
 | `plan/scan-arch` | (unrecorded) | scan info: architectures by word size and byte order | 1 commit ahead |
 | `chore/followups-20261213` | agent round of 2026-12-13 | signature scan speed, timing test, cluster-name corrections, corpus D scorer | waiting to push |
-| `fix/esp8266-followups` | agent round of 2026-12-13 | ESP8266 image formats and SDK-bundled library versions | in progress |
+| `fix/esp8266-followups` | agent round of 2026-12-13 | ESP8266 image formats and SDK-bundled library versions | merged to `main` 2026-12-16 |
 | `rehearsal/packs-unify-main` | agent round of 2026-12-13 | packs/unify + main merge rehearsal; corpus A pack runs (`eb821d13-loo`, `eb821d13-packs`) | measurement only, not to merge |
 | `measure/packs-vendor` | agent round of 2026-12-13 | closed-source bench scanned with every pack installed | measurement only |
 | `kb/scale` | knowledge-base build | fully merged; its worktree `D:\firmbom-work\kb` stays while the `packs\kb2` build started from it runs | merged |
 | `refactor/architecture` | architecture session | the architecture rework (`docs/plans/ARCHITECTURE_PLAN.md`): `core/`, layers, labeler split, rule shards | in progress; pushes small steps to `main` |
 | `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | merged to `main` 2026-12-15 |
-| `u2/auto`, `u2/soc`, `u2/android`, `u2/codec`, `u2/harden` | bulletproof-extraction round 2 (`D:\firmbom-work\plan-20261215\PLAN-ROUND2.md`) | automotive containers, SoC boot and vendor images, Android/OTA/update formats, codecs and archive variants, hardening and differential testing | in progress |
+| `u2/auto`, `u2/soc`, `u2/android`, `u2/codec`, `u2/harden` | bulletproof-extraction round 2 (`D:\firmbom-work\plan-20261215\PLAN-ROUND2.md`) | automotive containers, SoC boot and vendor images, Android/OTA/update formats, codecs and archive variants, hardening and differential testing | merged to `main` 2026-12-16 |
 
 ## Scopes
 

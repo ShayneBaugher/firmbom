@@ -619,7 +619,10 @@ class Lzop(Handler):
                         blk = f.read(clen)
                         if len(blk) < clen:
                             raise ValueError("lzop block cut short")
-                        out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                        try:
+                            out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                        except LZOError as e:
+                            raise ValueError(f"lzop block: {e}") from e
                         if len(out) != ulen:
                             raise ValueError("lzop block decoded to the wrong length")
                         for fn, want in filter(None, sum_c):

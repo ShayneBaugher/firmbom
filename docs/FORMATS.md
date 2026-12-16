@@ -50,6 +50,29 @@ The extractor (`src/firmbom/extract`) and what it opens. `firmbom formats` print
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 
+## Added in the second unpack round of 2026-12-15 / 16
+
+Lane notes: [auto2](lanes/auto2.md), [soc](lanes/soc.md), [android](lanes/android.md), [codec](lanes/codec.md),
+[harden](lanes/harden.md) (the gap table for the next round).
+
+- **Automotive containers** (auto2): tolerant Intel HEX / S-record / TI-TXT (any line ending, BOM, UTF-16, bad records
+  dropped and counted, missing end record and address wraps reported); bare-metal ELF program headers joined by
+  physical address into flash images; ODX-F segments, target offsets, sessions and closed methods; PDX catalogue check
+  and external-data resolution; ODX-D/C/CS/V/E/M/FD listed; SWUpdate `.swu` (image sha256 checked) and TUF/Uptane
+  metadata; A2L, ARXML, DCM, and MDF 4 attachments.
+- **SoC boot images** (soc): Qualcomm MBN (ELF with hash segment, v3 to v7; segment digests recomputed), NXP i.MX IVT
+  and AHAB, Rockchip ID block / RKNS / loader, MediaTek GFH / device headers / scatter files, Allwinner eGON and TOC0,
+  TI K3 certificates, AIS and OMAP MLO, Samsung Exynos SPL, Marvell kwbimage, Qualcomm Firehose XML.
+- **Android and updates** (android): AVB vbmeta and footers (hash, hash tree and signature checked; footer stripped so
+  the inner file system opens), DT table images, A/B `payload.bin` (operation and partition hashes checked,
+  incremental partitions named with the base they need), `super` in every metadata slot, boot / init_boot v0 to v4,
+  sparse images with CRC chunks and split parts.
+- **Codecs and archives** (codec): lzip, zstd and lz4 frame lengths and skippable frames, concatenated xz and bzip2,
+  xz ARM64 and RISC-V filters, Deflate64 and XZ/zstd zip methods, zips without a central directory, 7z coder chains,
+  lrzip LZO back end, lzop checksums, GNU thin ar named, legacy code pages in cpio names, damaged later LHA headers.
+- **Hardening** (harden): `bench.fuzzall` over every handler; LZH CRC, UDF behind a header, EWF multi-segment sets,
+  cpio wide modes, YAFFS2 NAND geometries, big-endian Minix, UFS2, v7 tar, zip names that differ, many typed errors
+  and resource limits.
 ## Added in the unpack round of 2026-12-15
 
 What each format does, how it was checked, and what stays closed are in the lane notes under
