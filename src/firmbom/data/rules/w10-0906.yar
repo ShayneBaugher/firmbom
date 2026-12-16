@@ -25,8 +25,9 @@ rule fb_l0906_mpdecimal {
     version = "(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
     version_strings = "$ver"
   strings:
-    // mpd_version() constant: NUL-terminated "2.5.1", stored next to the Infinity/NaN class names
-    $ver = /[0-9]\.[0-9]\.[0-9]\x00/
+    // mpd_version() constant: NUL-terminated "2.5.1", stored next to the Infinity/NaN class names; a whole
+    // string (NUL before it too), not the tail of a symbol version ("GLIBC_2.2.5" in .dynstr, Ubuntu 22.04)
+    $ver = /\x00[0-9]\.[0-9]{1,2}\.[0-9]{1,2}\x00/
     $n   = "mpdecimal.c" ascii
     $s1  = "add_size_t(): overflow: check the context" ascii
     $s2  = "mul_size_t(): overflow: check the context" ascii

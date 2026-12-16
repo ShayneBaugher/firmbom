@@ -216,9 +216,7 @@ rule fb_l105_dlib {
 
 rule fb_l105_hwclock {
   meta:
-    name = "hwclock"
-    license = "GPL-2.0-or-later"
-    origin = "open-source"
+    extends = "util_linux"
     version = "util-linux (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
   strings:
     $v = /util-linux [0-9]+\.[0-9]+\.[0-9]+/ ascii
@@ -291,9 +289,7 @@ rule fb_l105_rdate {
 
 rule fb_l105_rfkill {
   meta:
-    name = "rfkill"
-    license = "GPL-2.0-or-later"
-    origin = "open-source"
+    extends = "util_linux"
     version = "util-linux (?P<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
   strings:
     $v = /util-linux [0-9]+\.[0-9]+\.[0-9]+/ ascii

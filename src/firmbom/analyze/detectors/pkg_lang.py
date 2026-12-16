@@ -781,6 +781,8 @@ def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
 _PC_FIELD = re.compile(r"^(Name|Version|Libs)\s*:\s*(.*?)\s*$", re.M)
 _PC_VAR = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(.*?)\s*$", re.M)
 _PC_REF = re.compile(r"\$\{([A-Za-z_][\w.]*)\}")
+# the licence header of a module file stating the project it belongs to (systemd's .pc files)
+_PC_PART_OF = re.compile(r"^#\s*This file is part of ([A-Za-z][\w.+-]{1,40}?)\.?\s*$", re.M)
 
 
 def _pc_expand(value: str, variables: dict[str, str]) -> str:
@@ -843,12 +845,18 @@ def _pkgconfig(view, node: Node, lib_dirs: dict[str, list[str]] | None = None) -
     version = _pc_expand(vals.get("Version", ""), variables)
     libs = _pc_libraries(module, vals["Name"], _pc_expand(vals.get("Libs", ""), variables),
                          _pc_expand(variables.get("libdir", ""), variables), node, lib_dirs or {})
+    # a module whose own header names the project it is part of (systemd's udev.pc and libudev.pc: "This file
+    # is part of systemd.", Version 255) is that project's module: udev 255 is no release of udev
+    part = _PC_PART_OF.search(text)
+    project = part.group(1) if part and part.group(1).lower() != module.lower() else None
     c = _candidate(
-        name=module, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
+        name=project or module, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
         method="package-metadata:pkg-config", location=node.path,
         quote=f"Name: {vals['Name']}" + (f"\nVersion: {version}" if version else ""), files=[node.path, *libs],
     )
     c.properties["firmbom:only_if_unowned"] = "true"
+    if project:
+        c.properties["firmbom:pkg_config_module"] = module
     if vals["Name"] and vals["Name"] != module:
         c.properties["firmbom:pkg_config_name"] = vals["Name"][:120]
     return c

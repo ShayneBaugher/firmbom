@@ -284,6 +284,23 @@ def test_debian_scan_versions_from_changelogs(tmp_path: Path):
     assert z.version == "0.9-1" and z.purl.startswith("pkg:deb/debian/zorbtool@0.9-1")
 
 
+def test_debian_perl_xs_module_takes_its_perl_policy_packages_changelog(tmp_path: Path):
+    """Debian 13's auto/Text/CharWidth/CharWidth.so is package libtext-charwidth-perl (Perl Policy naming)."""
+    img = tmp_path / "rootfs.tar"
+    perl = "/usr/lib/x86_64-linux-gnu/perl5/5.40"
+    _tar(img, {
+        "/etc/os-release": b'ID=debian\nVERSION_ID="13"\nPRETTY_NAME="Debian GNU/Linux 13"\n',
+        f"{perl}/auto/Acme/QwzxWidth/QwzxWidth.so": _elf({".text": b"\x90" * 64}),
+        f"{perl}/Acme/QwzxWidth.pm": b"package Acme::QwzxWidth;\n1;\n",
+        "/usr/share/doc/libacme-qwzxwidth-perl/changelog.Debian.gz": _changelog("libacme-qwzxwidth-perl",
+                                                                                "0.04-11+b4", "trixie"),
+    })
+    comps = scan(img, tmp_path / "w", isolate=False).components
+    c = next(c for c in comps for f in c.files if f.endswith("/QwzxWidth.so"))
+    assert c.version == "0.04-11+b4", (c.name, c.version)
+    assert c.purl.startswith("pkg:deb/debian/libacme-qwzxwidth-perl@0.04-11%2Bb4"), c.purl
+
+
 def test_rpm_scan_versions_from_debuglink(tmp_path: Path):
     img = tmp_path / "rootfs.tar"
     _tar(img, {

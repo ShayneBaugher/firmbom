@@ -52,6 +52,8 @@ _UPSTREAM_SOURCE = re.compile(rb"^Source:[ \t]*(\S[^\r\n]*)", re.M)
 # the copyright template's unfilled field (debhelper's dh_make writes these)
 _PLACEHOLDER_NAMES = {"package", "<package>", "<name>", "name", "upstream", "#upstream_name#"}
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.\-]+)\.debug$")
+# a Perl XS module's shared object: perl5/<version>/auto/<Module path>/<last part>.so
+_PERL_XS = re.compile(r"/perl5?/(?:[\d.]+/)?(?:vendor_perl/|site_perl/)?auto/((?:[A-Za-z]\w*/)*[A-Za-z]\w*)/(\w+)\.so$")
 _EXEC_DIRS = ("/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/games/", "/usr/libexec/")
 _SKIP_TYPES = frozenset({"cryptographic-asset", "operating-system", "file", "data", "device"})
 # dpkg architecture of the multiarch library directory
@@ -386,6 +388,12 @@ def _file_packages(n: Any, rel: str, ef: dict, idx: DocIndex) -> list[tuple[str,
         out.append((m.group(1), "binary package named by the dwz debug link"))
     if rel.startswith(_EXEC_DIRS) and base in idx.entries:
         out.append((base, "doc directory named after the program"))
+    mods = _PERL_XS.search(rel)
+    if mods and mods.group(2) == mods.group(1).rsplit("/", 1)[-1]:
+        # a Perl XS module (auto/Text/CharWidth/CharWidth.so is Text::CharWidth): the Debian Perl Policy names
+        # its package lib<module, "::" as "-", lower case>-perl (libtext-charwidth-perl)
+        out.append((f"lib{mods.group(1).replace('/', '-').lower()}-perl",
+                    f"Perl module package name of {mods.group(1).replace('/', '::')} (Debian Perl Policy)"))
     return out
 
 

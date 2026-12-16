@@ -335,3 +335,21 @@ def test_a_rule_sighting_without_a_release_is_marked_for_the_release_reading(tmp
         assert not _yara_marker_only(SimpleNamespace(evidence=[]))
     finally:
         S.load_database.cache_clear()
+
+
+def test_the_mpdecimal_release_is_a_whole_string_not_the_tail_of_a_glibc_symbol_version(tmp_path, monkeypatch):
+    """Ubuntu 22.04 amd64 libmpdec.so.2.5.1: .dynstr holds GLIBC_2.2.5 and GLIBC_2.3.4 before the release."""
+    d = tmp_path / "bundled"
+    d.mkdir()
+    src = Path(S.__file__).resolve().parents[2] / "data" / "rules" / "w10-0906.yar"
+    (d / src.name).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    try:
+        blob = (b"\x00GLIBC_2.2.5\x00GLIBC_2.3.4\x00" + b"\x00" * 64 + b"mpdecimal.c\x00"
+                b"add_size_t(): overflow: check the context\x00mul_size_t(): overflow: check the context\x00"
+                b"\x002.5.1\x00sNaN\x00NaN\x00")
+        got = {h.version for h in S.get_database().yara_hits(blob) if "mpdecimal" in h.sig}
+        assert got == {"2.5.1"}, got
+    finally:
+        S.load_database.cache_clear()
