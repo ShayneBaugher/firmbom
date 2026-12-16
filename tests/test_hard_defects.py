@@ -51,3 +51,83 @@ def test_udf_unread_is_not_claimed_behind_a_header():
     assert h.probe(io.BytesIO(padded), 4096, len(padded)) is not None
     bridge = _vrs(0, iso_sectors=2)
     assert h.probe(io.BytesIO(bridge), 0, len(bridge)) is not None
+
+def _newc(mode: bytes, filesize: bytes = b"00000000", namesize: bytes = b"0000000B") -> bytes:
+    fields = [b"00000001", mode, b"00000000", b"00000000", b"00000001", b"00000000", filesize, b"00000000",
+              b"00000000", b"00000000", b"00000000", namesize, b"00000000"]
+    return b"070701" + b"".join(fields)
+
+
+def test_cpio_header_fields_are_digits_only(tmp_path):
+    """A mode wider than 16 bits raised OverflowError out of stat.S_IFMT (Windows); int() also took signs, blanks and\n    underscores in header fields."""
+    from firmbom.extract.handlers import archives as ar
+    good = _newc(b"000081A4", b"00000005", b"0000000A") + b"hello.txt\x00" + b"hello\x00\x00\x00"
+    trailer = _newc(b"00000000", b"00000000", b"0000000B") + b"TRAILER!!!\x00\x00\x00\x00"
+    for bad_mode in (b"-0000001", b"+00081A4", b"00 081A4", b"0_00081A", b"FFFFFFFF", b"000181A4"):
+        blob = _newc(bad_mode, b"00000005", b"0000000A") + b"hello.txt\x00" + b"hello\x00\x00\x00" + trailer
+        p = tmp_path / "x.cpio"
+        p.write_bytes(blob)
+        with open(p, "rb") as f:
+            m = ar.Cpio().probe(f, 0, len(blob))
+        if m is not None:  # a probe may accept the first header; extract must not raise anything untyped
+            ctx = ExtractContext(BlobStore(tmp_path / "bs"), Limits(), tmp_path)
+            ar.Cpio().extract(p, 0, None, ctx, m)
+            assert not ctx.entries or all(e.kind != "file" or e.mode is None or e.mode >= 0 for e in ctx.entries.values())
+    blob = good + trailer
+    p = tmp_path / "ok.cpio"
+    p.write_bytes(blob)
+    with open(p, "rb") as f:
+        m = ar.Cpio().probe(f, 0, len(blob))
+    assert m is not None
+    ctx = ExtractContext(BlobStore(tmp_path / "bs2"), Limits(), tmp_path)
+    ar.Cpio().extract(p, 0, None, ctx, m)
+    assert "hello.txt" in ctx.entries
+
+def test_tar_cut_at_a_member_boundary_or_inside_data_is_reported(tmp_path):
+    import io
+    import tarfile
+    from firmbom.extract.handlers import archives as ar
+    bio = io.BytesIO()
+    with tarfile.open(fileobj=bio, mode="w") as t:
+        for n, body in (("a.txt", b"alpha" * 100), ("b.txt", b"beta" * 3000)):
+            ti = tarfile.TarInfo(n)
+            ti.size = len(body)
+            t.addfile(ti, io.BytesIO(body))
+    whole = bio.getvalue()
+    assert whole[-1024:] == bytes(1024)
+
+    def run(blob, name):
+        p = tmp_path / name
+        p.write_bytes(blob)
+        with open(p, "rb") as f:
+            m = ar.Tar().probe(f, 0, len(blob))
+        assert m is not None
+        ctx = ExtractContext(BlobStore(tmp_path / ("bs" + name)), Limits(), tmp_path)
+        ar.Tar().extract(p, 0, m.length, ctx, m)
+        return ctx
+
+    assert not run(whole, "whole.tar").warnings
+    first = 512 + 512  # header + one data block of a.txt (500 bytes)
+    ctx = run(whole[:first], "boundary.tar")
+    assert list(ctx.entries) == ["a.txt"] and any("end-of-archive" in w for w in ctx.warnings)
+    ctx = run(whole[:first + 512 + 2048], "inside.tar")
+    assert ctx.warnings, "a member cut inside its data must not pass silently"
+
+def test_asar_file_data_past_the_end_is_reported_not_stored_short(tmp_path):
+    import json
+    from firmbom.extract.handlers import archives as ar
+    body = b"Acme asar file body"
+    j = json.dumps({"files": {"a.txt": {"size": len(body), "offset": "0"}}}).encode()
+    pad = (-len(j)) % 4
+    jp = j + b"\0" * pad
+    payload = 4 + len(jp)
+    blob = struct.pack("<4I", 4, payload + 4, payload, len(j)) + jp + body
+    for cut, ok in ((len(blob), True), (len(blob) - 5, False)):
+        p = tmp_path / f"a{cut}.asar"
+        p.write_bytes(blob[:cut])
+        with open(p, "rb") as f:
+            m = ar.Asar().probe(f, 0, cut)
+        assert m is not None
+        ctx = ExtractContext(BlobStore(tmp_path / f"bs{cut}"), Limits(), tmp_path)
+        ar.Asar().extract(p, 0, m.length, ctx, m)
+        assert ("a.txt" in ctx.entries) == ok and bool(ctx.warnings) == (not ok)

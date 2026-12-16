@@ -16,6 +16,7 @@ Nothing here is committed."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import multiprocessing as mp
 import random
@@ -104,7 +105,7 @@ class StructFuzzer(F.Fuzzer):
         idx = 0
         for si, seed in enumerate(seeds):
             self.baseline = None
-            for label, data in [("seed", seed), *schedule(seed, rng)]:
+            for label, data in itertools.chain([("seed", seed)], schedule(seed, rng)):
                 idx += 1
                 if idx <= self.start_at:
                     continue

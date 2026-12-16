@@ -2,7 +2,8 @@
 [--fresh] [--skip NAME ...]
 
 Runs the structured schedule (bench/fuzzall/schedule.py) over each named handler (default: every registered one) with
-a per-handler time budget and a per-input hang and memory limit. See driver.py."""
+a per-handler time budget and a per-input hang and memory limit. See driver.py. The differential-testing tools are
+``python -m bench.fuzzall.diff`` (diff.py)."""
 
 from __future__ import annotations
 
