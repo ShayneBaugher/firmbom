@@ -16,3 +16,5 @@ Expected values in the tests are what `avbtool info_image` printed for these fil
 LineageOS release images (boot and vbmeta images, signature verified with the embedded RSA-4096 key).
 
 | `acme_dtbo.img` (592 B) | two overlay trees compiled by `dtc -@ -I dts -O dtb` from invented sources, packed by AOSP `mkdtboimg.py create --page_size=2048` (`system/libufdt`); the expected ids, revisions, sizes are those of `mkdtboimg.py dump` |
+
+| `acme_payload.bin` (17 KiB) | written by `mkpayload.py` (kept here) with the official `update_metadata.proto` compiled by `protoc` 3.21 (python3-protobuf): a full `system` partition (REPLACE, REPLACE_XZ, ZERO, REPLACE_BZ operations with SHA-256 hashes), an incremental `vendor` partition (SOURCE_COPY), dynamic-partition group, VABC settings and an APEX entry |
