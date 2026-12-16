@@ -9,3 +9,4 @@ Fixtures of the harden lane.
 - `ewf-set.raw.sha256`: sha256 of the source (`src.raw`).
 
 - `gnu-sparse.tar`, `pax-sparse.tar`: GNU tar 1.35 (Ubuntu 24.04) `tar --sparse --format=gnu|pax -cf` of a 200 GiB sparse file (`truncate -s 200G`, 9 bytes written at offset 0 and 9 near the end). 10 and 20 KB; they read as 200 GiB of zeros, so the ratio budget must end them.
+- `yaffs2-huge-size.bin`: 6 KB fuzz finding (bench.fuzzall, seed 1): a yaffs2 object header with a huge size. Kept as found.

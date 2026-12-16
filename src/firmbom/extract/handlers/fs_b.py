@@ -1364,6 +1364,7 @@ class Yaffs2(Handler):
         if size == 0:
             ctx.add_file(rel, b"", mode=hdr["mode"] or None)
             return
+        ctx.budget.check("output", size)  # a header's size claim is charged before a byte is written (hole fill)
         tmp = ctx.tempdir() / "file.bin"
         with open(tmp, "wb") as out:
             for cid in sorted(chunks):

@@ -231,3 +231,12 @@ def test_header_less_stream_guess_is_capped_by_a_small_ratio(tmp_path, monkeypat
     scan(tmp_path, blob, "fill.bin")
     assert caps, "the guess was never tried: the test no longer exercises the cap"
     assert max(caps) <= max(steps.SPECULATIVE_FLOOR, steps.SPECULATIVE_RATIO * len(blob))
+
+def test_yaffs2_header_size_claim_is_charged_before_the_hole_is_filled(tmp_path):
+    """A fuzz finding (6 KB image): an object header claiming a huge size made the handler write the whole hole."""
+    data = (Path(__file__).parent / "fixtures" / "hard" / "yaffs2-huge-size.bin").read_bytes()
+    t0 = time.time()
+    tree, _ = scan(tmp_path, data, "y.img")
+    assert time.time() - t0 < 30
+    assert tree.stats.limits_hit or any(n.meta.get("warnings") for n in tree.nodes)
+    assert total_file_bytes(tree) <= 128 << 20
