@@ -114,3 +114,17 @@ def test_ext4_fast_symlink_with_an_xattr_block(tmp_path: Path):
     assert nodes["lib/libreal.so"].link_target == "libreal.so.1"
     assert nodes["lib/other.so"].link_target == "/usr/lib/very/long/target/that/is/under/sixty/chars.so"
     assert not (r.tree.nodes[0].meta or {}).get("warnings")
+
+
+def test_zstd_frame_whose_first_block_is_larger_than_the_probe_input(tmp_path: Path):
+    import random
+
+    r = random.Random(7)
+    alpha = bytes(range(33, 127))
+    plain = bytes(r.choice(alpha) for _ in range(200000))
+    p = tmp_path / "ascii.zst"
+    p.write_bytes((FIX / "ascii-200k.zst").read_bytes())
+    res = scan(p, tmp_path / "w", isolate=False)
+    out = [n for n in res.tree.nodes if n.path.startswith("ascii.zst/")]
+    assert len(out) == 1 and out[0].size == len(plain)
+    assert out[0].sha256 == hashlib.sha256(plain).hexdigest()

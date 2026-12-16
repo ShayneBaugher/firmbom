@@ -17,3 +17,7 @@
   the symlinks `lib/libreal.so -> libreal.so.1` and `lib/other.so` (54-byte target), and a `trusted.smack` extended
   attribute on the first two (`os.setxattr(..., follow_symlinks=False)`); 128-byte inodes force the attribute into an
   external block, so the fast symlink's `i_blocks` is 2 (`debugfs stat`: "File ACL: 49", "Fast link dest").
+- `ascii-200k.zst` (166 KB): `zstd -19` (zstd 1.5.5) of 200,000 printable ASCII bytes from `random.Random(7)` choosing
+  among bytes 33..126 (the test regenerates the plain text). Its first block is 128 KiB of plain text compressed to
+  more than 64 KiB, as in the first frame of an Ubuntu Core `initrd.img` (a 25 MiB frame whose first block is 69,014
+  bytes), which the probe's 64 KiB input could not decode.
