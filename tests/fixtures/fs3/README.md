@@ -55,3 +55,15 @@ All four are 16 MiB, 1 KiB-block images written by e2fsprogs 1.47 (`mke2fs -q -t
 
 `ext_base_manifest.txt`: `path kind sha256-or-target` of the source tree. `ext_jrn_manifest.txt`: the same listing taken
 from `ext_jrn.img` after `e2fsck -fy` replayed its journal (the independent oracle for the replay).
+
+## FAT damage (`tests/test_fs3_fat.py`)
+
+Images made with dosfstools `mkfs.fat -F 12|16|32 -f 2` (FAT32 also `-R 32`) and populated with mtools `mcopy -s`
+(`hello.txt`, `docs/readme.long-name.txt` with a long file name, `docs/deep/leaf.bin` 30000 bytes, `bin/tool.exe`); then
+damaged, then xz-packed. `fat_manifest.txt` is the source tree (`path kind sha256`). Script:
+`D:\firmbom-work\u3\dl\fs\sh\mkfat.sh`.
+
+| file | damage |
+|---|---|
+| `fat_d_f12_fat1.img.xz` (1.44 MB), `fat_d_f16_fat1.img.xz` (20 MB), `fat_d_f32_fat1.img.xz` (40 MB) | first FAT copy zeroed |
+| `fat_d32_boot.img.xz` | FAT32, boot sector bytes 11-35 overwritten (the `FAT32` string at 82 and the backup at sector 6 kept) |

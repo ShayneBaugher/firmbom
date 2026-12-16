@@ -1,0 +1,7 @@
+bin dir -
+bin/tool.exe file bce43400ec37412cc842265adcdcd8955a189775ebcee6e797da8ed9a6143020
+docs dir -
+docs/deep dir -
+docs/deep/leaf.bin file 26a93a2d8c9494d6e456be007353c7460779e97cfae70f4e1df4ee19d4ba7ae7
+docs/readme.long-name.txt file 8a400a965df177a206a37cef2b16504fbf3d4a166f8e2ae914155d2f2634d1c8
+hello.txt file c9003522a76080b0568e956e5550a41b29edcdf82bb1339cf9a6d590137376c0
