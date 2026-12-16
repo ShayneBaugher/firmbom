@@ -1,0 +1,41 @@
+﻿"""Small codec cases: LZMA-alone with unusual properties, and the like."""
+
+from __future__ import annotations
+
+import hashlib
+
+from test_cod_support import FIX, payload, scan_bytes, sha, shas
+
+P = sha(payload())
+
+
+def test_lzma_alone_with_unusual_properties(tmp_path):
+    for name in ("p_lc0.lzma", "p_lc4.lzma"):
+        sub = tmp_path / name
+        sub.mkdir()
+        tree = scan_bytes(sub, name, (FIX / name).read_bytes())
+        assert tree.nodes[0].fmt == "lzma-props", name
+        assert P in shas(tree), name
+
+
+def test_unusual_properties_are_not_carved_from_noise(tmp_path):
+    noise = b"".join(hashlib.sha256(bytes([i])).digest() for i in range(200))
+    blob = noise + b"\x12\x00\x00\x80\x00" + noise  # a plausible header inside a blob
+    tree = scan_bytes(tmp_path, "blob.bin", blob)
+    assert all(n.fmt != "lzma-props" for n in tree.nodes)
+    tree = scan_bytes(tmp_path / "..", "noise.bin", b"\x12\x00\x00\x80\x00" + b"\x00" * 4 + noise)
+    assert tree.nodes[0].fmt != "lzma-props"
+
+
+def test_thin_ar_archive_is_named_with_its_member_paths(tmp_path):
+    tree = scan_bytes(tmp_path, "thin.a", (FIX / "thin.a").read_bytes())
+    assert tree.nodes[0].fmt == "ar-thin"
+    names = {n.path.split("/", 1)[1] for n in tree.nodes[1:]}
+    assert {"a.txt", "b.bin", "c.bin"} <= names
+    assert not any(n.kind == "file" and n.size for n in tree.nodes[1:])
+
+
+def test_thin_ar_damaged_header_is_not_thin(tmp_path):
+    d = bytearray((FIX / "thin.a").read_bytes())
+    d[8 + 58] = 0x20  # the header terminator
+    assert scan_bytes(tmp_path, "bad.a", bytes(d)).nodes[0].fmt != "ar-thin"

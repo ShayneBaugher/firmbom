@@ -38,3 +38,11 @@ Built from three files (`a.txt` = payload text part, `b.bin` = noise part, `c.bi
 `7zip` package): `t_arm64.7z` (`-mf=ARM64 -m0=lzma2`), `t_swap4.7z`, `t_swap2.7z`, `t_deflate64.7z`, `t_bcj.7z`;
 `t_deflate64.zip` (`-tzip -mm=Deflate64`), `t_xz.zip` (`-mm=XZ`), `t_lzma.zip`, `t_bzip2.zip`. Time stamps are switched off so the
 files rebuild identically.
+
+## lzma-alone
+
+`p_lc0.lzma` (`xz --format=lzma --lzma1=lc=0,lp=2,pb=0`) and `p_lc4.lzma` (`lc=4,lp=0,pb=4`): properties bytes outside the usual four.
+
+## ar thin
+
+`thin.a`: `ar rcsT thin.a a.txt b.bin c.bin` (GNU binutils 2.42) over the three archive-fixture files.

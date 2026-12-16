@@ -120,6 +120,20 @@ def zipmethods():
             os.remove(out)
         run(f"7z a -bd -y -tzip -mtm=off -mtc=off -mta=off {opts} {out} a.txt b.bin c.bin", cwd=d)
 
+@group
+def lzma():
+    p = payload()
+    put("p_lc0.lzma", run("xz --format=lzma --lzma1=lc=0,lp=2,pb=0 -c", p))
+    put("p_lc4.lzma", run("xz --format=lzma --lzma1=preset=6,lc=4,lp=0,pb=4 -c", p))
+
+@group
+def arthin():
+    d = tree_files()
+    out = os.path.join(OUT, "thin.a")
+    if os.path.exists(out):
+        os.remove(out)
+    run(f"ar rcsT {out} a.txt b.bin c.bin", cwd=d)
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)
