@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, NamedTuple
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
-from . import squashfs_legacy
+from . import squashfs_legacy, squashfs_v1
 
 MAX_DIR_DEPTH = 256
 MAX_DIR_BYTES = 64 << 20  # a directory's entries are read into memory: no real directory is larger
@@ -276,6 +276,18 @@ class SquashfsLegacy(Handler):
         ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
                                 "vendor_magic": info["vendor_magic"]}
         why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
+        if info["version"] == 1:
+            # the 1.0 layout has its own pure reader; it adds nothing when the superblock or root is unreadable
+            try:
+                squashfs_v1.read_v1_image(Path(src), offset, length, ctx)
+                return
+            except LimitExceeded:
+                raise
+            except Exception as ex:  # noqa: BLE001 - any reader failure means "try the external tool"
+                if ctx.entries:
+                    ctx.warn(f"squashfs 1.0 reader stopped early: {type(ex).__name__}: {ex}")
+                    return
+                why = f"{why}; pure 1.0 reader could not read it ({type(ex).__name__}: {ex})"
         # the pure-Python reader (handler "squashfs", priority 60) has already failed on this image: only the external
         # tools are left
         try:
