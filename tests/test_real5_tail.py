@@ -67,3 +67,16 @@ def test_a_tail_larger_than_alignment_is_still_carved(tmp_path: Path):
     data = data + bytes(150 * 1024)
     r, nodes = _nodes(tmp_path, data)
     assert any(n.fmt == "gzip" for n in nodes.values())
+
+
+def test_firmware_vblock_is_named_not_read_as_a_kernel(tmp_path: Path):
+    # VBLOCK_A cut from a public Chrome OS recovery image's firmware (bios-elm.ro-8438-140-0.rw-8438-257-0.bin @0x200000)
+    p = tmp_path / "vblock.bin"
+    p.write_bytes((FIX / "cros-fw-vblock.bin").read_bytes())
+    r = scan(p, tmp_path / "w", isolate=False)
+    root = r.tree.nodes[0]
+    info = root.meta["format_info"]["chromeos_kernel"]
+    assert info["kind"] == "firmware vblock" and info["firmware_version"] == 3
+    assert info["subkey_algorithm"] == "RSA4096-sha256"
+    assert not root.meta.get("warnings")
+    assert {n.path.rsplit("/", 1)[-1] for n in r.tree.nodes[1:]} == {"keyblock.bin", "preamble.bin"}
