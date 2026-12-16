@@ -29,7 +29,12 @@ from typing import Any
 
 from bench import fuzz as F
 
+from . import seedcache
 from .schedule import schedule
+
+# bench.fuzz.select_seeds calls this module-level name: the incremental, content-keyed index replaces its
+# whole-signature one (a handler whose magic changed no longer rescans every image).
+F.g_magic_index = seedcache.g_magic_index
 
 
 class StructFuzzer(F.Fuzzer):
