@@ -92,7 +92,21 @@ handlers define (`kind`, `reason`, `HDR`, size caps, ...) are private to their c
 
 ## 5. CPU
 
-TIMING
+The new work in the parent process: the RAR member hook runs once per container attach behind a name filter (names ending `.rar` or
+`.rNN`..`.zNN`), `_module_facts` once per attach behind a `uefi_guid` and suffix filter, and `sibling_pattern` costs a name check
+for the scanned input (a directory listing only for a name that can begin a set). Measured on the 13 closed-source bench inputs
+(`bench/closed-source/corpus.json`; extraction only, isolated workers as in a scan, one run of the base `442e53d0` source and one
+of this branch's source, `D:\firmbom-work\u5\dl\engine\timing.py`; the machine was shared with other scans, so the parent
+process's CPU seconds are compared):
+
+| | base | branch |
+|---|---|---|
+| parent-process CPU, 13 inputs | 93.2 s | 88.8 s (-4.7 %: noise; per input -13 % to +7.6 %) |
+| nodes produced | identical on all 13 | |
+
+The budget is +3 % of CPU: met (no measurable change; the run order, base first, favours neither). A second run of the base for a
+noise estimate was stopped. An earlier pair of runs (two copies of the harness had been started by mistake and wrote the same
+files) showed -9.9 %.
 
 ## Verification
 
