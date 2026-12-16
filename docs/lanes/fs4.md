@@ -13,6 +13,7 @@ drivers inside a throwaway qemu VM (see `tests/fixtures/fs4/README.md`); big ima
 | WIM LZMS (ESD) | named, not read | see below |
 | UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | see below |
 | bcachefs, ZFS | named with facts | see below |
+| ReFS | `data` | **named-closed** (`fs4_refs.py`), not verified on a real sample |
 | ext4 fscrypt (encrypted directories) | read as ciphertext (binary names, noise files) | **named-closed** (`fs_a.py`, `_ExtWalker.add`) |
 
 ## NILFS2 (`handlers/fs4_nilfs2.py`): opened
@@ -63,3 +64,11 @@ below, a warning gives the number of entries, and `meta.ext.encrypted_entries` c
 file or symlink outside an encrypted directory becomes an `encrypted` entry. Reason: the master key is not in the image.
 Verified on a kernel-written image (v2 policy AES-256-XTS/CTS, key added through `FS_IOC_ADD_ENCRYPTION_KEY`); F2FS
 already named its encrypted inodes (`f2fs.py`), unchanged.
+
+## ReFS: named-closed (`handlers/fs4_refs.py`)
+
+Boot sector only (libyal libfsrefs documentation): `ReFS` signature at 3, `FSRS` at 16, sector count, bytes per sector,
+sectors per cluster, version, serial. Named as `refs-volume` with a warning; the B+-tree layout below the boot sector
+is unpublished. Strict probe (signature pair, power-of-two cluster, 512/4096-byte sectors, version 1-4); random and zero
+data do not match. **Not verified on a real sample**: no ReFS image was available (no tool writes ReFS outside Windows),
+so the offsets rest on the documentation and the test builds its boot sector from them.
