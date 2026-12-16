@@ -11,3 +11,4 @@ Invented data (names "Acme") except the four Adaptive-AUTOSAR sample manifests b
 | `acme.kcd` | hand written Kayak XML (invented): two messages, one extended id, one multiplexed signal |
 | `execution_manifest.arxml`, `diagnostic_manager_manifest.arxml`, `extended_vehicle_manifest.arxml`, `health_monitoring_manifest.arxml` | unmodified copies of the sample manifests in the open-source Adaptive-AUTOSAR project (https://github.com/langroodi/Adaptive-AUTOSAR, `configuration/`, MIT licence), downloaded 2026-12-16 |
 | `chan.mf4` | asammdf 8.8.35 `MDF(version='4.10')` with two groups (EngineSpeed/CoolantTemp, DoorState); asammdf's own reader lists the same groups, channels, units, data types and bit counts |
+| `chan3.mdf` | asammdf 8.8.35 `MDF(version='3.30')`, two groups, one channel name longer than 32 characters (long-name TX block); asammdf's reader lists the same names, bit offsets, bit counts and data types |

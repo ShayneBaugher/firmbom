@@ -66,3 +66,29 @@ def test_mdf4_damaged_block_chain_is_a_warning_not_a_crash(tmp_path):
     bad[pos + 24:pos + 32] = pos.to_bytes(8, "little")  # next channel = itself: a loop
     t = run(tmp_path / "b", bytes(bad), "loop.mf4")
     assert t.nodes[0].meta["format_info"]["mdf_channels"] <= 5
+
+
+def test_mdf3_channels_match_asammdf(tmp_path):
+    """chan3.mdf was written by asammdf 8.8.35 as MDF 3.30; its reader gives the same names, offsets, sizes, types."""
+    t = run(tmp_path, (FIX / "chan3.mdf").read_bytes(), "chan3.mdf")
+    info = t.nodes[0].meta["format_info"]
+    assert t.nodes[0].fmt == "mdf3" and info["mdf_version"] == "3.30" and info["mdf_groups"] == 2
+    ch = next(n for n in t.nodes if n.path.endswith("channels.txt"))
+    lines = t.blob_path(ch).read_text().splitlines()
+    assert lines[1] == "channel\ttime\ts\tbitoffset=0 bits=64 datatype=3"
+    assert lines[3] == ("channel\tCoolantTemp_with_a_long_channel_name_beyond_32_chars\tdegC\t"
+                        "bitoffset=96 bits=8 datatype=13")
+    assert lines[-1] == "channel\tDoorState\t\tbitoffset=64 bits=16 datatype=14"
+
+
+def test_mdf3_damage_and_lookalike(tmp_path):
+    raw = (FIX / "chan3.mdf").read_bytes()
+    t = run(tmp_path / "a", raw[:900], "cut.mdf")
+    assert t.nodes[0].fmt == "mdf3"
+    bad = bytearray(raw)
+    pos = raw.find(b"CN")
+    bad[pos + 4:pos + 8] = pos.to_bytes(4, "little")  # next channel points at itself
+    t = run(tmp_path / "b", bytes(bad), "loop.mdf")
+    assert t.nodes[0].meta["format_info"]["mdf_channels"] <= 5
+    t = run(tmp_path / "c", b"MDF     3.30    " + bytes(range(256)) * 4, "junk.mdf")
+    assert t.nodes[0].fmt != "mdf3"
