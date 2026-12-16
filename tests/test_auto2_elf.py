@@ -142,6 +142,20 @@ def test_kernels_and_hosted_markers_are_left_alone(tmp_path):
         assert not images(run(tmp_path / name, build_elf(seg, **kw))), name
 
 
+def test_a_static_program_whose_segment_maps_its_own_header_is_not_a_flash_image(tmp_path):
+    """RouterOS's /init and an ARM opkg binary: ET_EXEC, static, no PT_GNU_STACK, the text segment loaded from file
+    offset 0 (it maps the ELF header) at 0x400000 / 0x8000. Not flash: the "image" would be an ELF again."""
+    for big, base, machine in ((True, 0x400000, 8), (False, 0x8000, 40)):
+        e = ">" if big else "<"
+        body = b"Acme static init " * 40
+        size = 52 + 32 + len(body)
+        head = (b"\x7fELF\x01" + (b"\x02" if big else b"\x01") + b"\x01\x00" + bytes(8)
+                + struct.pack(e + "HHIIIIIHHHHHH", 2, machine, 1, base + 84, 52, 0, 0, 52, 32, 1, 40, 0, 0))
+        ph = struct.pack(e + "8I", 1, 0, base, base, size, size, 5, 0x1000)
+        t = run(tmp_path / hex(base), head + ph + body, "init")
+        assert not images(t), hex(base)
+
+
 # -- hostile input -------------------------------------------------------------------------------------------------
 
 def test_truncated_and_damaged_elfs(tmp_path):

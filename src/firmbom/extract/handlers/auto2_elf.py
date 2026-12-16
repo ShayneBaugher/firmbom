@@ -12,7 +12,8 @@ Layout: ELF-32/64 ``Elf_Ehdr`` / ``Elf_Phdr`` / ``Elf_Shdr`` of the System V gAB
 Which ELF files: ``ET_EXEC`` with at least one loadable segment that holds bytes, and nothing that marks a hosted
 program or an operating system kernel: no ``PT_INTERP``, ``PT_DYNAMIC`` or ``PT_GNU_STACK`` (hosted tool chains write
 them; ``arm-none-eabi-ld`` does not), no GNU/Linux or FreeBSD ABI byte, no ``__ksymtab`` / ``.init.text`` section
-(a kernel image is handled elsewhere). Without program headers (some vendor linkers write only sections) the allocated
+(a kernel image is handled elsewhere), and no load segment that maps the ELF header itself (a program for an
+ELF-reading loader: static Linux programs from tool chains that write no ``PT_GNU_STACK``). Without program headers (some vendor linkers write only sections) the allocated
 ``PROGBITS`` / ``INIT_ARRAY`` sections are laid at their ``sh_addr``.
 
 The ELF itself stays a leaf for the analyzers; this handler is tried through the engine's appended-archive hook and adds
@@ -118,6 +119,12 @@ def _flash_segments(elf: _Elf) -> tuple[list[Segment], list[str]]:
     segs: list[Segment] = []
     notes: list[str] = []
     loads = [p for p in phdrs if p[0] == PT_LOAD and p[4] > 0]
+    if any(off < (64 if elf.is64 else 52) for _t, off, *_ in loads):
+        # a segment that maps the ELF header is for a loader that reads ELF (an operating system, a boot loader):
+        # a static Linux program from a tool chain without PT_GNU_STACK (RouterOS's /init, an ARM opkg binary).
+        # Flash never starts with an ELF header (a Cortex-M part starts with its vector table), and the "image"
+        # would be an ELF again, split the same way down to the depth limit.
+        raise NotThisFormat("a load segment maps the ELF header")
     if loads:
         # a linker that leaves p_paddr zero and puts the address in p_vaddr: use that
         use_v = all(p[3] == 0 for p in loads) and any(p[2] for p in loads)
