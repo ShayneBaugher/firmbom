@@ -50,7 +50,7 @@ from .. import common
 CORPUS = "D"
 BENCH = Path(__file__).resolve().parent.parent
 IDF_ROOT = "/opt/esp/idf"
-PRESENCE_VERSION = 1
+PRESENCE_VERSION = 2  # 2: EMBEDDED modules (micro-ecc) decided by their symbols and the bootloader's bytes
 # An archive module needs at least this many of its archives' defined global function symbols defined in the ELF symbol
 # table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
 # one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
@@ -82,6 +82,26 @@ def application_modules(item_dir: Path, truth: dict[str, Any]) -> set[str]:
             out.add(mod["name"])
     return out
 BOOTLOADER_COMPONENT = "component-bootloader"
+
+# Modules the manifest names with no source directory or archive of its own: key -> (symbol prefix their functions
+# carry, bytes of a constant table any linked copy holds, compile unit of a look-alike that defines the same names).
+# micro-ecc's source is bootloader/subproject/components/micro-ecc, linked by the bootloader only for signed apps.
+# tinycrypt (components/bt/common/tinycrypt, which NimBLE links) is derived from micro-ecc: same uECC_* function
+# names and same curve struct, so uECC_* symbols are micro-ecc's only when no tinycrypt ecc.c compile unit is in the
+# ELF (corpus D's bleprph builds: 28 uECC_* functions, all from tinycrypt/src/ecc.c). IDF builds micro-ecc with
+# secp256r1 only, and every use reaches that curve's struct: p then n as little-endian 32-bit words, back to back
+# (mbedtls keeps p, b, gx, gy, n as separate arrays); the bootloader never links tinycrypt.
+_P256_P = bytes.fromhex("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff")[::-1]
+_P256_N = bytes.fromhex("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")[::-1]
+EMBEDDED: dict[str, tuple[str, bytes, str]] = {"micro-ecc": ("uECC_", _P256_P + _P256_N, "/tinycrypt/src/ecc.c")}
+
+
+def _mod_key(name: str) -> str:
+    n = name.strip().lower().replace("_", "-")
+    for p in ("component-", "submodule-"):
+        if n.startswith(p):
+            n = n[len(p):]
+    return n
 
 YES, NO, UNKNOWN = "yes", "no", "unknown"
 
@@ -337,6 +357,19 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
             else:
                 out[name] = (UNKNOWN, where)
             continue
+        if _mod_key(name) in EMBEDDED:
+            prefix, _boot, shadow = EMBEDDED[_mod_key(name)]
+            defs = sorted(s for s in elf_defs if s.startswith(prefix))
+            twin = next((p for p in cus or () if p.endswith(shadow)), None)
+            if not defs:
+                out[name] = (NO, f"no {prefix}* symbol defined in a section of the ELF")
+            elif twin:
+                out[name] = (NO, f"the {len(defs)} {prefix}* symbols are the look-alike's (CU {twin})")
+            elif cus is None:
+                out[name] = (UNKNOWN, f"{len(defs)} {prefix}* symbols; no DWARF to rule out a look-alike")
+            else:
+                out[name] = (YES, f"{len(defs)} {prefix}* symbols defined in a section of the ELF (e.g. {defs[0]})")
+            continue
         if not dir_ and not key:
             if _is_tool(mod):
                 out[name] = (NO, "build tool, not linked")
@@ -360,6 +393,17 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
                 out[name] = (YES, f"linked sub-library {child}: {out[child][1]}")
                 break
     return out
+
+
+def _embedded_in_bootloader(item_dir: Path, signature: bytes) -> tuple[str, str]:
+    """Headline view of an EMBEDDED module the ELF lacks: the merged image also holds the bootloader, which links
+    the module only in some configurations (signed apps); its bytes decide."""
+    boot = item_dir / "bootloader.bin"
+    if not boot.exists():
+        return UNKNOWN, "not in the ELF; bootloader.bin missing"
+    if signature in boot.read_bytes():
+        return YES, "not in the ELF; its constant table is in bootloader.bin"
+    return NO, "not in the ELF; its constant table is not in bootloader.bin"
 
 
 def _bootloader_in_headline(item_dir: Path, truth: dict[str, Any]) -> tuple[str, str]:
@@ -449,6 +493,9 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
         head_st, head_basis = st, "same build as the ELF"
         if mod["name"] == BOOTLOADER_COMPONENT and boot_head is not None:
             head_st, head_basis = boot_head
+        elif truth["family"] == "esp-idf" and _mod_key(mod["name"]) in EMBEDDED and st == NO:
+            # the merged image also holds the bootloader
+            head_st, head_basis = _embedded_in_bootloader(item_dir, EMBEDDED[_mod_key(mod["name"])][1])
         mod = dict(mod)
         mod.pop("role", None)
         if mod["name"] in app:
