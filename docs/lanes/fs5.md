@@ -7,6 +7,27 @@ Notes for the coordinator to fold into `docs/FORMATS.md`. Fixtures: `tests/fixtu
 | item | state at start | now |
 |---|---|---|
 | squashfs 2.x/3.x little-endian `zlqs` variant (6 unblob samples) | no match (carved as zlib streams only) | **opened** (`fs5_squashfs_zlqs.py`) |
+| LVM2 physical volume | named with VG / LV names | logical volumes lying wholly on the PV **opened as members** (`fs5_lvm.py`) |
+
+## LVM2 logical volumes: opened as members (`handlers/fs5_lvm.py`, `handlers/fs3_volumes.py`)
+
+The PV's metadata area is read with its circular buffer (wrap-around), the area header CRC and the text CRC are checked
+(a mismatch leaves the PV named as before, with a warning), and the text metadata is parsed with a real tokenizer
+(sections, integers, strings, nested lists, comments; depth, token and size limits). A visible logical volume is
+opened as member `<vg>/<lv>.img` when every segment is `striped` with one stripe on this PV, the segments tile it from
+extent 0 without a gap, and the extents lie inside the image. Adjacent segments are read as one run. The engine then
+recurses into the member (ext4, ext2 ... opened). Volumes that cannot be read become `other` entries with a warning
+that says why: thin pools and thin volumes, snapshots, mirrors, cache, VDO, striping over several volumes, a segment on
+another physical volume, extents past the end of the image. Hidden (internal) volumes are counted in the metadata
+(`hidden_volumes`), not listed.
+
+Verified on lvm2 2.03.16 images (device-mapper active, ext4 written through the kernel): every volume's SHA-256 equals
+`dd` of `/dev/<vg>/<lv>`, including a two-segment volume with a file crossing the segment boundary and a PV whose 8 KiB
+metadata area had wrapped (126 metadata versions). Group spanning two PVs: each PV file opens the volumes that lie on it
+and names the rest ("not in this file"). Not done: assembling one volume from several PV files (needs the engine's
+sibling hook, `u5/engine`), thin/snapshot/RAID/cache volumes, `pvmove` in flight, a metadata area that was never
+checksummed (old LVM1 format is not LVM2 and is not read). Thin pools are tested from synthetic metadata text only:
+the reference script could not create one with this lvm2 version.
 
 ## squashfs `zlqs` (little-endian vendor variant): opened (`handlers/fs5_squashfs_zlqs.py`)
 
