@@ -78,7 +78,7 @@ class SwUpdate(Handler):
     def extract(self, src, offset, length, ctx, m):
         Cpio().extract(src, offset, length, ctx, m)
         entries = ctx.entries
-        rel = next((r for r, e in entries.items() if r.lower() == "sw-description" and e.kind == "file"), None)
+        rel = next((r for r, e in entries.items() if r.lower() == "sw-description" and e.kind == "file" and e.sha256), None)
         if rel is None:
             raise NotThisFormat("sw-description is not readable")
         with open(ctx.store.path(entries[rel].sha256), "rb") as fh:
@@ -96,7 +96,7 @@ class SwUpdate(Handler):
             fn = norm_rel(img["filename"])
             names.append(fn)
             e = entries.get(fn)
-            if e is None or e.kind != "file":
+            if e is None or e.kind != "file" or not e.sha256:
                 missing.append(fn)
                 continue
             e.meta.update({f"swu_{k}": img[k] for k in ("device", "type", "compressed", "version") if k in img})

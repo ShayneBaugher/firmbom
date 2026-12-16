@@ -87,9 +87,9 @@ def _find(entries: dict[str, Any], base_dir: str, name: str) -> str | None:
     """The member a package-relative file name refers to: its own folder first, the package root, then a unique name."""
     want = norm_rel(name)
     for cand in (norm_rel(posixpath.join(base_dir, want)), want):
-        if cand in entries and entries[cand].kind == "file":
+        if cand in entries and entries[cand].kind == "file" and entries[cand].sha256:
             return cand
-    low = {r.lower(): r for r, e in entries.items() if e.kind == "file"}
+    low = {r.lower(): r for r, e in entries.items() if e.kind == "file" and e.sha256}
     for cand in (norm_rel(posixpath.join(base_dir, want)).lower(), want.lower()):
         if cand in low:
             return low[cand]
@@ -130,7 +130,7 @@ class Pdx(Handler):
         Zip().extract(src, offset, length, ctx, m)
         ctx.meta["archive_kind"] = "pdx"
         entries = ctx.entries
-        cat_rel = next((r for r, e in entries.items() if e.kind == "file" and r.lower() == "index.xml"), None)
+        cat_rel = next((r for r, e in entries.items() if e.kind == "file" and e.sha256 and r.lower() == "index.xml"), None)
         if cat_rel is None:
             raise NotThisFormat("no readable catalogue")
         cat = parse_catalog(self._text(ctx, cat_rel, 4 << 20))
@@ -142,7 +142,7 @@ class Pdx(Handler):
         self._check_catalog(ctx, cat, cat_rel)
         for rel in sorted(entries):
             ctx.check()
-            if entries[rel].kind == "file" and rel.lower().endswith(".odx-f"):
+            if entries[rel].kind == "file" and entries[rel].sha256 and rel.lower().endswith(".odx-f"):
                 self._resolve_flash(ctx, rel)
 
     @staticmethod
