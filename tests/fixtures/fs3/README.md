@@ -73,3 +73,9 @@ damaged, then xz-packed. `fat_manifest.txt` is the source tree (`path kind sha25
 `ewf_set.E01.xz`, `.E02.xz`, `.E03.xz`: libewf `ewfacquire` (Ubuntu 24.04) of a 2.6 MB raw image (mostly zeros plus text),
 `-c none -f encase6 -S 1M -b 64 -d sha256`, xz-packed; `ewf_set.raw.sha256` is the raw image's SHA-256. Script:
 `D:\firmbom-work\u3\dl\fs\sh\mkewf.sh`.
+
+## QCOW2 zstd and extended L2 (`tests/test_fs3_qcow2x.py`)
+
+A 3 MB ext2 (`mke2fs -d`, hostname file, 150 KB random library, text) converted by qemu-img 8.2: `sm_zstd.qcow2.xz`
+(`-c -o compression_type=zstd`), `sm_ext_l2.qcow2.xz` (`-o extended_l2=on,cluster_size=16384`), `sm_ext_zstd.qcow2.xz`
+(both, compressed). `sm_raw.sha256` is the raw image's SHA-256. Script: `D:\firmbom-work\u3\dl\fs\sh\mkq2.sh`.
