@@ -48,7 +48,7 @@ def test_te_image_is_rebuilt_as_a_pe(tmp_path: Path):
     nodes = _te_nodes(tmp_path, raw)
     pe_node = next(n for p, n in nodes.items() if p.endswith("image.efi"))
     assert pe_node.fmt == "pe"
-    # independent check: pefile reads it, and every section's bytes equal the TE's own bytes at ptr - stripped
+    # independent check: pefile reads it, and every section's bytes equal the TE's own bytes at ptr - stripped + 40
     stripped = struct.unpack_from("<H", raw, 6)[0]
     nsec = raw[4]
     f = io.BytesIO(raw)
@@ -60,7 +60,7 @@ def test_te_image_is_rebuilt_as_a_pe(tmp_path: Path):
     assert p.OPTIONAL_HEADER.AddressOfEntryPoint == struct.unpack_from("<I", raw, 8)[0]
     assert len(p.sections) == nsec
     for s in p.sections:
-        a = s.PointerToRawData - stripped
+        a = s.PointerToRawData - stripped + 40
         assert s.get_data() == raw[a:a + s.SizeOfRawData]
     assert hashlib.sha256(pe).hexdigest() == pe_node.sha256
 

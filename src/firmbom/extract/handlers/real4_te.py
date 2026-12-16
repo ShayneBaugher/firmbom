@@ -6,8 +6,8 @@ Layout: UEFI Platform Initialization Specification, volume 1, "Terse Executable 
 {u16 'VZ', u16 machine, u8 sections, u8 subsystem, u16 StrippedSize, u32 entry point, u32 base of code, u64 image base,
 2 data directories (base relocations, debug) as {u32 rva, u32 size}}, then the section table of the original PE, then
 the section data. ``StrippedSize`` is how many bytes of the original headers were removed: the original section table
-sat at ``StrippedSize + 40`` and every ``PointerToRawData`` still names the original file offset, so the data of a
-section is at ``PointerToRawData - StrippedSize`` in the TE file. RVAs are unchanged.
+sat at ``StrippedSize`` and every ``PointerToRawData`` still names the original file offset, so the data of a
+section is at ``PointerToRawData - StrippedSize + 40`` in the TE file (EDK II ``TeStrippedOffset``). RVAs are unchanged.
 
 A TE is not a PE, so a PE reader sees data. This handler rebuilds a PE (a DOS header, 'PE\\0\\0', the COFF header, an
 optional header with the fields the TE keeps, the section table at its original offset, the section data at its
@@ -49,7 +49,7 @@ def _parse(f, offset: int, end: int):
     table = read_at(f, offset + TE_HEADER, nsec * SECTION)
     if len(table) < nsec * SECTION:
         return None
-    first_ptr = TE_HEADER + stripped + nsec * SECTION  # the lowest raw pointer the original table allows
+    first_ptr = stripped + nsec * SECTION  # the lowest raw pointer the original table allows
     secs = []
     prev_rva = -1
     covered = 0
@@ -62,7 +62,7 @@ def _parse(f, offset: int, end: int):
             return None
         prev_rva = rva
         if rawsize:
-            if ptr < first_ptr or ptr - stripped + rawsize > end - offset:
+            if ptr < first_ptr or ptr - stripped + TE_HEADER + rawsize > end - offset:
                 return None
             covered += rawsize
         secs.append((name, vsize, rva, rawsize, ptr, flags))
@@ -80,7 +80,7 @@ def rebuild_pe(f, offset: int, fields: dict, secs: list) -> bytes:
     machine = fields["machine"]
     plus = machine in PE32PLUS
     stripped = fields["stripped"]
-    table_off = TE_HEADER + stripped            # original section table offset
+    table_off = stripped                         # original section table offset
     fixed = 112 if plus else 96
     opt_size = table_off - 0x58                 # the optional header runs from 0x58 to the section table
     if opt_size < fixed:
@@ -115,7 +115,7 @@ def rebuild_pe(f, offset: int, fields: dict, secs: list) -> bytes:
     img[table_off:table_off + nsec * SECTION] = table
     for name, vsize, rva, rawsize, ptr, flags in secs:
         if rawsize:
-            data = read_at(f, offset + ptr - stripped, rawsize)
+            data = read_at(f, offset + ptr - stripped + TE_HEADER, rawsize)
             if len(data) != rawsize:
                 raise NotThisFormat("TE section data is truncated")
             img[ptr:ptr + rawsize] = data
@@ -135,7 +135,7 @@ class UefiTe(Handler):
         got = _parse(f, 0, size)
         if got is None:
             return None
-        end = max([TE_HEADER + len(got[1]) * SECTION] + [s[4] - got[0]["stripped"] + s[3] for s in got[1] if s[3]])
+        end = max([TE_HEADER + len(got[1]) * SECTION] + [s[4] - got[0]["stripped"] + TE_HEADER + s[3] for s in got[1] if s[3]])
         return self.match(0, end, machine=MACHINES[got[0]["machine"]], sections=len(got[1]))
 
     def extract(self, src, offset, length, ctx: ExtractContext, m):
