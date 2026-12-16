@@ -57,18 +57,24 @@ outside the repo; the regression fixtures are in `tests/fixtures/cod/` (README t
 | ISO with zisofs (RR `ZF`) | named only: `fs_optical.py` is another lane's file | |
 | ARC (`.arc`), zpaq, mtree, WARC, shar | named (text/script/zpaq) or unknown | |
 
-Counts: of the 244 generated samples, 205 open, 20 are named for a stated reason (encryption, ZPAQ, thin ar, zisofs,
-text manifests, a cut gzip) and 19 stay unknown (list in "What is still open").
-
+Counts of the 244 generated samples (final run): 212 open (one more, a zip with Unicode names, opens with every
+member present but under names the comparison script does not match), 15 named for a stated reason (encryption, ZPAQ,
+thin ar, zisofs, text manifests, a cut gzip), 3 partial (the encrypted or PPMd members of a zip or 7z are named, the
+rest open) and 13 unknown (brotli x4, bzip3 x3, raw deflate, zlib with a dictionary, lz4 with a dictionary, V7 tar,
+`cpio -H tar`, ARC).
 ## Third-party corpus (libarchive test suite)
 
-519 `*.uu` samples were decoded, 465 had a reference extraction. Against bsdtar, 7-Zip, lha and cabextract:
-about 330 open; the rest are crafted-malformed samples that firmbom refuses on purpose (CRC mismatch, absurd sizes,
-cut data), encrypted samples, formats not decoded (PPMd8 zip, ZPAQ), and a few where bsdtar was the wrong reference
-(bsdtar 3.7.2 mis-decodes 7z ARM/ARM-thumb/IA64/PPC/delta filters and fails RISC-V; GNU tar, `7z` and `lha` agreed with
-firmbom there). Real defects found this way and fixed: 7z chains with a non-LZMA first coder (79/79 7z samples now
-match 7-Zip), the zip probe's version check, a `.Z` probe on sparse data, odc cpio names above 127, lha with a bad
-later header, multi-file lzop streams.
+519 `*.uu` samples were decoded (458 archives or streams of the formats above; the rest are text). 192 gave no
+reference extraction (the reference failed or the sample is deliberately unreadable) and were not compared. Of the 266
+compared, firmbom's output equals the reference's in 223, differs in 34 and is partly different in 9 (the reference was
+bsdtar, 7-Zip, `lha` or `cabextract`, whichever reads the format best). The 43 differences are: encrypted members
+(named, correct), crafted-malformed samples firmbom refuses on purpose (CRC mismatch, declared sizes of gigabytes, cut
+data, bad Huffman tables), RAR multi-volume parts opened one at a time, ISO zisofs, PPMd8 zip, mtree/WARC (named text),
+tar V7, and cases where bsdtar was the wrong reference (bsdtar 3.7.2 mis-decodes 7z ARM/ARM-thumb/IA64/PPC/delta
+filters and fails on RISC-V; GNU tar, `7z`, `lha` and `cabextract` agreed with firmbom there). Real defects found this
+way and fixed: 7z chains with a non-LZMA first coder (all 79 comparable 7z samples now match 7-Zip), the zip probe's
+version check, a `.Z` probe on sparse data, odc cpio names above 127, lha with a bad later header, multi-file lzop
+streams, an empty member of a solid RAR5 archive.
 
 ## Rules the decoders follow
 
