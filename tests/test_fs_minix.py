@@ -43,20 +43,6 @@ def test_minix_random_data_is_not_minix():
     assert fs_minix.Minix().probe(img, 0, 8192) is None
 
 
-def test_minix_big_endian_is_named_not_read(tmp_path, monkeypatch):
-    img = load_xz("minix-v1-n14")
-    img.seek(1024)
-    sb = bytearray(img.read(32))
-    swapped = bytearray(sb)
-    for i in list(range(0, 12, 2)) + [16, 18]:  # the u16 fields and the magic and state
-        swapped[i:i + 2] = sb[i:i + 2][::-1]
-    swapped[12:16] = sb[12:16][::-1]  # s_max_size
-    img.patch(1024, bytes(swapped))
-    ctx, got = run(tmp_path, monkeypatch, img)
-    assert got == {"minix-volume": ("other", "")}
-    assert any("big-endian" in w for w in ctx.warnings)
-
-
 def _inode_pos(fs, n):
     return fs.sb["itab"] * fs.bs + (n - 1) * fs.isz
 

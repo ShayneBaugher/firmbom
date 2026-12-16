@@ -23,6 +23,10 @@ class UdfUnread(Handler):
         starts = [i for i in range(len(vsd) // 2048) if vsd[i * 2048 + 1:i * 2048 + 6] == b"BEA01"]
         if not starts:
             return None
+        # the recognition area begins at offset + 0x8000: every sector before BEA01 is an ISO 9660 descriptor, so a
+        # header (padding, a wrapper) in front of the volume cannot make an earlier offset claim it
+        if any(vsd[i * 2048 + 1:i * 2048 + 6] != b"CD001" for i in range(starts[0])):
+            return None
         nsr = [vsd[i * 2048 + 1:i * 2048 + 6] for i in range(starts[0] + 1, len(vsd) // 2048)]
         ver = next((n for n in nsr if n in (b"NSR02", b"NSR03")), None)
         if ver is None:

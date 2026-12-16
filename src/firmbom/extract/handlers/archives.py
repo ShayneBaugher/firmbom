@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import io
 import os
 import stat
@@ -51,7 +52,7 @@ def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
         w = io.BufferedReader(Window(f, start, None if length is None else length + (offset - start)), 1 << 16)
         try:
             zf = zipfile.ZipFile(w)
-        except zipfile.BadZipFile as e:
+        except (zipfile.BadZipFile, NotImplementedError) as e:  # a central directory naming zip version 8.4 is not zip
             last = e
             continue
         if starts[-1] == start or _headers_agree(zf):
@@ -165,10 +166,31 @@ class Zip(Handler):
                         ctx.warn(f"{name}: {e} ({e2})")
                         ctx.add_other(name, "unsupported-compression")
                 except (zipfile.BadZipFile, EOFError, OSError, ValueError) as e:
+                    if "differ" in str(e) and self._read_renamed(ctx, zf, zi, name, mode):
+                        continue
                     ctx.warn(f"{name}: {e}")
             if enc:
                 ctx.warn(f"{enc} encrypted members not extracted")
             synthesize_block_images(ctx)
+
+
+    @staticmethod
+    def _read_renamed(ctx, zf, zi, name, mode) -> bool:
+        """A member whose local header names another file than the central directory (python refuses it): read it with
+        the local header's name and keep the central directory's name, as the other extractors do."""
+        try:
+            zf.fp.seek(zi.header_offset)
+            hdr = zf.fp.read(30)
+            nlen = struct.unpack_from("<H", hdr, 26)[0]
+            local = zf.fp.read(nlen)
+            alt = copy.copy(zi)
+            alt.orig_filename = local.decode("cp437" if not zi.flag_bits & 0x800 else "utf-8", "replace")
+            with zf.open(alt) as member:
+                ctx.add_file(name, member, mode=mode)
+            ctx.warn(f"{name}: the local header says {alt.orig_filename!r}; kept the central directory name")
+            return True
+        except (zipfile.BadZipFile, EOFError, OSError, ValueError, struct.error, NotImplementedError):
+            return False
 
 
 class Tar(Handler):
@@ -176,6 +198,7 @@ class Tar(Handler):
     magics = [(257, b"ustar")]
     is_filesystem = True
     priority = 55
+    zero_probe = True  # a v7 tar has no "ustar" magic: at offset 0 the header checksum has to carry the identification
 
     def probe(self, f, offset, size):
         hdr = read_at(f, offset, 512)
@@ -188,6 +211,14 @@ class Tar(Handler):
         calc = sum(hdr[:148]) + 8 * 32 + sum(hdr[156:])
         if chk != calc:
             return None
+        if hdr[257:262] != b"ustar":
+            # no magic: a name that is printable text, octal mode and size fields, and a checksum that is not the sum
+            # of a zero-ish block
+            name = hdr[:100].split(b"\x00")[0]
+            if not name or any(c < 32 or c == 127 for c in name):
+                return None
+            if not all(c in b"01234567 \x00" for c in hdr[100:108] + hdr[124:136]) or not hdr[124:136].strip(b"\x00 "):
+                return None
         return self.match(offset, None)
 
     def measure(self, f, offset, size):
@@ -251,12 +282,19 @@ class Tar(Handler):
                             ctx.add_file(ti.name, fo, mode=ti.mode, meta=mt)
                     elif ti.isfile():
                         fo = tf.extractfile(ti)
-                        ctx.add_file(ti.name, fo if fo is not None else b"", mode=ti.mode, meta=mt)
+                        rel = ctx.add_file(ti.name, fo if fo is not None else b"", mode=ti.mode, meta=mt)
+                        if ctx.entries[rel].size != ti.size:
+                            ctx.warn(f"{ti.name}: {ctx.entries[rel].size} of {ti.size} bytes present (archive cut short)")
                     else:
                         ctx.add_other(ti.name, "device" if (ti.ischr() or ti.isblk()) else "fifo", mode=ti.mode)
             except tarfile.TarError as e:
                 ctx.warn(f"tar stream ended early: {e}")
             ctx.consumed = getattr(tf, "offset", None)
+            tail = read_at(f, offset + ctx.consumed, 512) if ctx.consumed is not None else b""
+            if tail and not any(tail):
+                pass  # the end-of-archive blocks (or zero padding) follow the last member
+            elif not ctx.warnings:
+                ctx.warn("tar archive ends without its end-of-archive blocks; it may be cut short")
             synthesize_block_images(ctx)
 
 
@@ -273,7 +311,7 @@ def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, av
     name = read_at(f, name_off, namesize)
     if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 or (high and c > 127) for c in name[:-1]):
         return False
-    return stat.S_IFMT(mode) in _CPIO_TYPES or (mode == 0 and name[:-1] == b"TRAILER!!!")
+    return stat.S_IFMT(mode & 0xFFFF) in _CPIO_TYPES or (mode == 0 and name[:-1] == b"TRAILER!!!")
 
 
 class Cpio(Handler):
@@ -286,11 +324,11 @@ class Cpio(Handler):
         hdr = read_at(f, offset, 110)
         if hdr[:6] in (b"070701", b"070702"):
             try:
-                int(hdr[6:110], 16)
+                _num(hdr[6:110], 16)
+                namesize = _num(hdr[94:102], 16)
+                filesize = _num(hdr[54:62], 16)
             except ValueError:
                 return None
-            namesize = int(hdr[94:102], 16)
-            filesize = int(hdr[54:62], 16)
             if not 2 <= namesize <= 4096 or filesize > size - offset:
                 return None
             name = read_at(f, offset + 110, namesize)
@@ -299,10 +337,10 @@ class Cpio(Handler):
                 return None
         elif hdr[:6] == b"070707":
             try:
-                int(hdr[6:76], 8)
+                _num(hdr[6:76], 8)
+                mode, namesize, filesize = _num(hdr[18:24], 8), _num(hdr[59:65], 8), _num(hdr[65:76], 8)
             except ValueError:
                 return None
-            mode, namesize, filesize = int(hdr[18:24], 8), int(hdr[59:65], 8), int(hdr[65:76], 8)
             if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset, high=True):
                 return None
         elif hdr[:2] in (b"\xc7\x71", b"\x71\xc7"):
@@ -328,14 +366,14 @@ class Cpio(Handler):
             hdr = read_at(f, pos, 110)
             if hdr[:6] in (b"070701", b"070702"):
                 try:
-                    filesize, namesize = int(hdr[54:62], 16), int(hdr[94:102], 16)
+                    filesize, namesize = _num(hdr[54:62], 16), _num(hdr[94:102], 16)
                 except ValueError:
                     break
                 name_off, data_off = pos + 110, offset + _align(pos - offset + 110 + namesize, 4)
                 nxt = offset + _align(data_off - offset + filesize, 4)
             elif hdr[:6] == b"070707":
                 try:
-                    namesize, filesize = int(hdr[59:65], 8), int(hdr[65:76], 8)
+                    namesize, filesize = _num(hdr[59:65], 8), _num(hdr[65:76], 8)
                 except ValueError:
                     break
                 name_off = pos + 76
@@ -382,7 +420,7 @@ class Cpio(Handler):
                 if magic in (b"070701", b"070702"):
                     hdr = magic + f.read(104)
                     try:
-                        fields = [int(hdr[6 + i * 8: 14 + i * 8], 16) for i in range(13)]
+                        fields = [_num(hdr[6 + i * 8: 14 + i * 8], 16) for i in range(13)]
                     except ValueError:
                         ctx.warn(f"bad cpio header at {pos - offset}")
                         break
@@ -398,9 +436,9 @@ class Cpio(Handler):
                 elif magic == b"070707":
                     hdr = magic + f.read(70)
                     try:
-                        mode = int(hdr[18:24], 8)
-                        namesize = int(hdr[59:65], 8)
-                        filesize = int(hdr[65:76], 8)
+                        mode = _num(hdr[18:24], 8)
+                        namesize = _num(hdr[59:65], 8)
+                        filesize = _num(hdr[65:76], 8)
                     except ValueError:
                         ctx.warn(f"bad cpio header at {pos - offset}")
                         break
@@ -439,7 +477,7 @@ class Cpio(Handler):
                     break
                 count += 1
                 closed = False
-                ftype = stat.S_IFMT(mode)
+                ftype = stat.S_IFMT(mode & 0xFFFF)  # stat.S_IFMT raises OverflowError for wider values (Windows)
                 if link is not None and ftype == stat.S_IFREG:
                     if filesize > 0 and link not in carried:
                         carried[link] = (data_off, filesize)
@@ -474,6 +512,13 @@ class Cpio(Handler):
             if not closed:
                 # the listing stopped before the archive's end marker: entries after this point may be missing
                 ctx.warn(f"cpio archive stops without its TRAILER!!! entry at {pos - offset}; listing may be incomplete")
+
+
+def _num(b: bytes, base: int) -> int:
+    """A header field of digits only: int() would also take signs, blanks and underscores (a negative mode or size)."""
+    if not b or b.translate(None, b"01234567" if base == 8 else b"0123456789abcdefABCDEF"):
+        raise ValueError("not a number")
+    return int(b, base)
 
 
 def _align(x: int, a: int) -> int:
@@ -595,7 +640,8 @@ class Asar(Handler):
             except (ValueError, UnicodeDecodeError) as e:
                 raise NotThisFormat(f"asar header: {e}")
             base = offset + 8 + hsize
-            end = offset + length if length is not None else None
+            f.seek(0, 2)
+            end = f.tell() if length is None else min(f.tell(), offset + length)  # data past the file is "outside"
             stack = [("", tree)]
             while stack:
                 ctx.check()
@@ -620,7 +666,7 @@ class Asar(Handler):
                             sz, off = int(e.get("size", 0)), int(e.get("offset", 0))
                         except (TypeError, ValueError):
                             continue
-                        if sz < 0 or off < 0 or (end is not None and base + off + sz > end):
+                        if sz < 0 or off < 0 or base + off + sz > end:
                             ctx.warn(f"{path}: outside the archive")
                             continue
                         f.seek(base + off)

@@ -276,17 +276,8 @@ class SquashfsLegacy(Handler):
         ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
                                 "vendor_magic": info["vendor_magic"]}
         why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
-        if info["version"] <= 3:
-            from .squashfs_legacy import Corrupt, read_legacy
-            try:
-                with open(src, "rb") as fh:
-                    read_legacy(fh, offset, length if length else Path(src).stat().st_size - offset, ctx)
-                return
-            except (Corrupt, struct.error, OSError, ValueError, IndexError, zlib.error) as ex:
-                if ctx.entries:
-                    ctx.warn(f"{why} read only in part: {ex}")
-                    return
-                why = f"{why}; the built-in reader failed ({ex})"
+        # the pure-Python reader (handler "squashfs", priority 60) has already failed on this image: only the external
+        # tools are left
         try:
             _squashfs_external(Path(src), offset, length, ctx, why)
         except NotThisFormat as ex:

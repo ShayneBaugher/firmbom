@@ -434,6 +434,13 @@ class Lz4Legacy(Handler):
 
 def _lzop_header(f, offset: int, size: int) -> tuple[int, int]:
     """(flags, offset of the first block) of the lzop file at ``offset``; ValueError when it is not one."""
+    try:
+        return _lzop_header_fields(f, offset, size)
+    except (IndexError, struct.error) as e:  # a header cut short: f.read() returned fewer bytes than asked
+        raise ValueError("lzop header truncated") from e
+
+
+def _lzop_header_fields(f, offset: int, size: int) -> tuple[int, int]:
     f.seek(offset + 9)
     version, _lib = struct.unpack(">HH", f.read(4))
     if not 0x0900 <= version <= 0x1040:
@@ -531,7 +538,7 @@ class Lzop(Handler):
         return None
 
     def extract(self, src, offset, length, ctx, m):
-        from lzallright import LZOCompressor
+        from lzallright import LZOCompressor, LZOError
 
         lzo = LZOCompressor()
         magic = b"\x89LZO\x00\r\n\x1a\n"

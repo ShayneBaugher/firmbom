@@ -26,6 +26,8 @@ from .startonly import COMMON_STARTS
 SAMPLE = 40 << 10
 KEY_SAMPLE = 128 << 10  # where repeated blocks (padding) give an XOR key away
 MAX_VERIFY = 6
+SPECULATIVE_FLOOR = 64 << 20  # output a header-less stream guess may produce: at least this,
+SPECULATIVE_RATIO = 50  # or this many times the input it reads
 MAX_BYTES = 1 << 30
 MAX_START = 16 << 10  # a format found behind a header of at most this size
 MAX_HITS_PER_MAGIC = 32
@@ -113,6 +115,10 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
     with open(path, "rb") as f:
         keysample = f.read(KEY_SAMPLE)
     head = keysample[:SAMPLE]
+    if len(set(head)) <= 1:
+        # one repeated byte (erased flash, zero fill): every key derived from a magic "decodes" it to that magic, and
+        # each hit costs a full-size pass over the file; no header lies behind a uniform head
+        return False
     cribs = [m for m, tab in _magic_table(engine).items() if len(m) >= 4 and any(o == 0 for o, _ in tab)]
     attempts: list[tuple[str, Any, Any]] = []  # (name, tmeta, head-of-transformed bytes or None)
     for t in tf.single_source():
@@ -236,6 +242,9 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
     cands += [("raw-deflate", o, None) for o in streams.deflate_candidates(buf, size)]
     if before is not None:
         cands = [c for c in cands if c[1] < before]
+    # a candidate inside a run of one repeated byte (zero or 0xFF fill) is no stream header: a valid header is never
+    # 64 identical bytes, and decoding fill from every such offset cost two minutes on a 6 MB file
+    cands = [c for c in cands if len(set(buf[c[1]:c[1] + 64])) > 1 or c[1] + 64 > len(buf)]
     tried: list[dict] = []
     for n, (kind, o, flt) in enumerate(cands):
         if n >= streams.ATTEMPTS:
@@ -244,7 +253,8 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
         tmp = streams.tmpfile(engine.workdir)
         try:
             cap = min(engine.limits.max_file_bytes, engine.budget.room("scan"),
-                      engine.budget.ratio_cap(size - o) or engine.limits.max_file_bytes)
+                      engine.budget.ratio_cap(size - o) or engine.limits.max_file_bytes,
+                      max(SPECULATIVE_FLOOR, SPECULATIVE_RATIO * (size - o)))  # a header-less guess is not a trusted container
             deadline = time.monotonic() + engine.limits.container_timeout_s
             dec = (streams.decode_lzma(path, o, flt, tmp, cap, deadline) if kind == "raw-lzma"
                    else streams.decode_deflate(path, o, tmp, cap, deadline))

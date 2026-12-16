@@ -381,7 +381,9 @@ class Lzh(Handler):
             ctx.warn(f"{name}: not decoded: {ex}")
             return
         if e["crc"] is not None and len(data) <= 256 << 20 and crc16(data) != e["crc"]:
-            ctx.warn(f"{name}: CRC-16 mismatch after extraction")
+            ctx.add_other(name, "lzh-crc-mismatch")
+            ctx.warn(f"{name}: CRC-16 mismatch after extraction; content not stored")
+            return
         ctx.add_file(name, data, mode=mode, meta=meta)
 
 

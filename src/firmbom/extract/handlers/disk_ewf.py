@@ -10,9 +10,11 @@ the start of the file when the base is 0). A stored chunk is followed by its Adl
 stream (its own Adler-32 is checked by zlib). The "hash" / "digest" section holds the MD5 of the whole image, which is
 compared with the rebuilt raw image.
 
-A chunk that fails its checksum is emitted as zeros and reported. A set of segments (E01, E02...) is opened from its
-first segment only as far as that file reaches (the raw image is cut where the data ends and the missing segments are
-named); a later segment alone, EWF2 (Ex01) and logical evidence (L01) are named but closed.
+A chunk that fails its checksum is emitted as zeros and reported. A set of segments (E01, E02... E99, EAA...; S01...) is joined when the later
+segments sit beside the first one under their own names (the chunks of every segment are rebuilt in order, and the
+image counts as complete only when the last segment ends with a "done" section and holds every chunk); otherwise the
+raw image is cut where the first file's data ends and the missing segments are named. A later segment
+alone, EWF2 (Ex01) and logical evidence (L01) are named but closed.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import struct
 import zlib
+from pathlib import Path
 from typing import Iterator
 
 from ..base import Handler, NotThisFormat, read_at
@@ -33,6 +36,7 @@ DESC = 76
 MAX_SECTIONS = 100_000
 MAX_CHUNK = 64 << 20
 MAX_CHUNKS = 1 << 24
+MAX_SEGMENTS = 2000
 
 
 def sections(f, offset: int, end: int) -> Iterator[tuple[str, int, int, int]]:
@@ -92,10 +96,11 @@ def _case_meta(lines: list[str]) -> dict:
     return {}
 
 
-def parse(f, offset: int, end: int) -> dict:
-    """Everything needed to rebuild the image from this segment."""
+def parse(f, offset: int, end: int, later: bool = False) -> dict:
+    """Everything needed to rebuild the image from this segment (``later``: a continuation segment, which has no
+    volume section: only its chunks and its end marker are read)."""
     hd = file_header(f, offset)
-    if hd["kind"] != "ewf1" or hd["segment"] != 1:
+    if hd["kind"] != "ewf1" or (hd["segment"] != 1 and not later):
         return hd
     vol: dict | None = None
     chunks: list[tuple[int, bool, int]] = []  # absolute file position, compressed, length
@@ -133,6 +138,8 @@ def parse(f, offset: int, end: int) -> dict:
             md5 = read_at(f, offset + start + DESC, 16)
         elif typ == "done":
             done = True
+    if later:
+        return {**hd, "chunks": chunks, "done": done, "md5": md5}
     if vol is None or not chunks:
         raise NotThisFormat("EWF without a volume section or chunk table")
     chunk_size = vol["sectors_per_chunk"] * vol["bytes_per_sector"]
@@ -141,9 +148,44 @@ def parse(f, offset: int, end: int) -> dict:
     return {**hd, "vol": vol, "chunks": chunks, "chunk_size": chunk_size, "done": done, "case": case, "md5": md5}
 
 
+def _next_ext(ext: str) -> str | None:
+    """The extension of the next segment: E01..E99, then EAA..EZZ (EnCase), digits for S01/L01 the same way."""
+    if len(ext) != 4 or ext[0] != "." or not ext[1].isalpha():
+        return None
+    head, tail = ext[1], ext[2:]
+    if tail.isdigit():
+        n = int(tail) + 1
+        if n <= 99:
+            return f".{head}{n:02d}"
+        base = "A" if head.isupper() else "a"
+        return f".{head}{base}{base}"
+    if tail.isalpha() and tail[1].lower() < "z":
+        return f".{head}{tail[0]}{chr(ord(tail[1]) + 1)}"
+    if tail.isalpha() and tail[0].lower() < "z":
+        return f".{head}{chr(ord(tail[0]) + 1)}{'A' if tail[0].isupper() else 'a'}"
+    return None
+
+
+def _later_segments(src) -> Iterator[str]:
+    """Paths of the files that follow ``src`` (X.E01 -> X.E02, X.E03 ...) in its directory, while they exist."""
+    p = Path(src)
+    ext = p.suffix
+    if len(ext) != 4 or not ext[2:].isdigit() or int(ext[2:]) != 1:
+        return
+    for _ in range(MAX_SEGMENTS):
+        ext = _next_ext(ext)
+        if ext is None:
+            return
+        nxt = p.with_suffix(ext)
+        if not nxt.is_file():
+            return
+        yield str(nxt)
+
+
 class Ewf(Handler):
     name = "ewf"
     fmt = "ewf"
+    uses_source_name = True  # a set's later segments are the files next to this one
     magics = [(0, SIG), (0, SIG2), (0, SIG_L)]
     priority = 60
 
@@ -180,10 +222,36 @@ class Ewf(Handler):
             ctx.warn(f"ewf: segment {h['segment']} of a set; the image can only be rebuilt from the first segment "
                      f"(E01 / S01) together with the others")
             return
-        vol, chunks, cs = h["vol"], h["chunks"], h["chunk_size"]
+        vol, cs = h["vol"], h["chunk_size"]
+        # chunks as (file index, position, compressed, length); files[i] is open, offs[i] its base offset
+        chunks = [(0, *c) for c in h["chunks"]]
+        files, offs, joined, done = [f], [offset], [], h["done"]
+        for path in _later_segments(src):
+            if done:
+                break
+            try:
+                g = open(path, "rb")
+                try:
+                    gend = file_end(g, 0, None)
+                    seg = parse(g, 0, gend, later=True)
+                except (NotThisFormat, struct.error):
+                    g.close()
+                    break
+            except OSError:
+                break
+            if seg["kind"] != "ewf1" or seg["segment"] != len(files) + 1:
+                g.close()
+                break
+            files.append(g)
+            offs.append(0)
+            joined.append(Path(path).name)
+            chunks.extend((len(files) - 1, *c) for c in seg["chunks"])
+            done = seg["done"]
+            if seg["md5"] and not h["md5"]:
+                h["md5"] = seg["md5"]
         total = vol["sectors"] * vol["bytes_per_sector"] if vol["sectors"] else vol["chunk_count"] * cs
         have = len(chunks) * cs
-        complete = h["done"] and have >= total
+        complete = done and have >= total
         size = total if complete else min(total, have)
         if not complete:
             ctx.warn(f"ewf: this segment holds {len(chunks)} of {-(-total // cs)} chunks; the other segments of the "
@@ -194,12 +262,12 @@ class Ewf(Handler):
         def gen() -> Iterator[bytes]:
             try:
                 left = size
-                for pos, comp, ln in chunks:
+                for fi, pos, comp, ln in chunks:
                     if left <= 0:
                         break
                     ctx.check()
                     want = min(cs, left)
-                    raw = read_at(f, offset + pos, ln if ln else cs + 4)
+                    raw = read_at(files[fi], offs[fi] + pos, ln if ln else cs + 4)
                     data = None
                     if comp:
                         try:
@@ -221,7 +289,8 @@ class Ewf(Handler):
                     left -= want
                     yield data
             finally:
-                f.close()
+                for fh in files:
+                    fh.close()
                 if bad[0] > 3:
                     ctx.warn(f"ewf: {bad[0]} chunks in all failed their checksum")
                 if complete and not bad[0] and h["md5"] and any(h["md5"]):
@@ -232,6 +301,8 @@ class Ewf(Handler):
         ctx.consumed = end - offset
         info = {"segment": 1, "complete": complete, "chunk_size": cs, "virtual_size": total, "sectors": vol["sectors"],
                 "bytes_per_sector": vol["bytes_per_sector"], **h["case"]}
+        if joined:
+            info["segments"] = [Path(src).name, *joined]
         emit_raw(ctx, "disk.raw", size, gen(), {"ewf": info})
 
 
