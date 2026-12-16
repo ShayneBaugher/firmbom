@@ -22,3 +22,7 @@ squashfs_v2_nonstandard/little_endian/__input__/` and `.../squashfs_v3_nonstanda
 name = directory + "." + original name). These are SquashFS 2.0, 2.1 and 3.0 images in the little-endian vendor
 variant with the magic `zlqs`. Expected contents (SHA-256 of apple1-4.txt, or apple.txt and cherry.txt) are the files
 unblob's own `__output__` directories hold for the same inputs; `tests/test_fs5_squashfs_zlqs.py` lists them.
+
+## lvm_head.bin
+
+The first 200 KiB of the second image's PV 1 (`lvm_multi_pv1`): label, metadata area and the first extents, uncompressed so the fuzz tool (`python -m bench fuzz`) finds it as a seed. Not used by the tests.

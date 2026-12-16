@@ -15,6 +15,7 @@ import struct
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, read_at
 from . import mcu_wl
+from .fs_b import Fat
 
 
 class WearLevelledFat(Handler):
@@ -23,7 +24,7 @@ class WearLevelledFat(Handler):
     magics: list = []
     zero_probe = True  # no magic: the configuration and state checksums are the identification
     carvable = False
-    is_filesystem = False
+    is_filesystem = True  # the FAT volume's files are the children
     priority = 30
     isolate = True
 
@@ -51,9 +52,26 @@ class WearLevelledFat(Handler):
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match) -> None:
         ctx.consumed = length
         with open(src, "rb") as f:
-            if not mcu_wl.extract_region(f, offset, length or 0, ctx, "wl.fat.img", "wl.files/"):
-                raise NotThisFormat("not an ESP-IDF wear-levelling partition")
-        ctx.meta["wl_fat"] = dict(m.info)
+            got = mcu_wl.unwrap(read_at(f, offset, length or 0))
+        if got is None:
+            raise NotThisFormat("not an ESP-IDF wear-levelling partition")
+        image, info = got
+        ctx.meta["wl_fat"] = {**m.info, **info}
+        tmp = ctx.tempdir() / "wl-volume.img"
+        tmp.write_bytes(image)
+        fat = Fat()
+        with open(tmp, "rb") as fh:
+            fm = fat.probe(fh, 0, len(image))
+        try:
+            if fm is None:
+                raise NotThisFormat("no FAT boot sector")
+            fat.extract(tmp, 0, len(image), ctx, fm)  # the volume's files are this file's files
+        except NotThisFormat as ex:
+            if ctx.entries:
+                raise
+            # the layer is intact but no FAT volume can be read: keep the logical image for the next identification
+            ctx.add_file("wl-volume.img", image, meta=info)
+            ctx.warn(f"wear-levelled partition holds no readable FAT volume: {ex}")
 
 
 HANDLERS = [WearLevelledFat]

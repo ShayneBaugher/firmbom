@@ -24,15 +24,14 @@ def _scan(tmp_path, data: bytes):
 
 
 def _files(tree) -> dict:
-    return {n.path.split("wl.files/", 1)[1]: hashlib.sha256(tree.blob_path(n).read_bytes()).hexdigest()
-            for n in tree.nodes if n.kind == "file" and "wl.files/" in n.path}
+    return {n.path.split("/", 1)[1]: hashlib.sha256(tree.blob_path(n).read_bytes()).hexdigest()
+            for n in tree.nodes[1:] if n.kind == "file"}
 
 
 def test_raw_partition_dump_opens_with_every_file(tmp_path):
     tree = _scan(tmp_path, (FIX / "wl_fat.img").read_bytes())
     assert tree.nodes[0].fmt == "wl-fat"
     assert _files(tree) == expected()
-    assert any(n.path.endswith("wl.fat.img") for n in tree.nodes)
 
 
 def test_rotated_dump_gives_the_same_files(tmp_path):
@@ -60,7 +59,7 @@ def test_absurd_fields_and_damaged_volume_do_not_crash(tmp_path):
     plain = bytearray(data)
     plain[0:SECTOR * 3] = random.Random(7).randbytes(SECTOR * 3)  # the volume's boot sector is gone, WL structures intact
     ctx = run_handler(h, bytes(plain), tmp_path)
-    assert ctx is not None and ctx.entries  # the unwrapped image is kept even when no FAT can be read
+    assert ctx is not None and "wl-volume.img" in ctx.entries  # the unwrapped image is kept when no FAT can be read
     for pos in (len(data) - SECTOR + 4, len(data) - SECTOR + 8):  # size and page fields
         bad = bytearray(data)
         bad[pos:pos + 4] = b"\xff\xff\xff\x7f"

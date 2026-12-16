@@ -35,11 +35,22 @@ ESP-IDF's wear-levelling layer has no magic; `mcu_images.py` reaches it through 
 partition used to end as `data`. The new handler is a `zero_probe` handler (tried at offset 0 of a file nothing else
 identified): it accepts a region only when the configuration at the end (CRC-32, size equals the region, 4096-byte page
 and sector, 16-byte record) and one of the two state copies (CRC-32, page size, position count that fits the size)
-agree, reading only the last few sectors. `extract` reuses `mcu_wl.extract_region` (unwrap, rotation included, then the
-FAT reader): members `wl.fat.img` and `wl.files/...`. Verified on the partition `wl_fatfsgen.py` (ESP-IDF) wrote, and a
+agree, reading only the last few sectors. `extract` unwraps with `mcu_wl.unwrap` (rotation included) and runs the FAT reader on
+the logical volume, so the volume's files are the dump's children (if no FAT can be read, the logical image is kept as
+`wl-volume.img`). Verified on the partition `wl_fatfsgen.py` (ESP-IDF) wrote, and a
 rotated copy from the `updateWL()` model of `test_mcu_wl.py` (the same caveat as the mcu lane: the rotation is a model,
 not a device dump). Not a carve target (`carvable = False`): inside a blob the end-of-region checksums cannot tell where
 the partition starts.
+
+## Fuzz (`python -m bench fuzz <handler> --seconds 120 --seed 1`)
+
+| handler | seeds | executions | findings |
+|---|---|---|---|
+| `lvm2-pv` | 1 (`tests/fixtures/fs5/lvm_head.bin`, first 200 KiB of a PV) | 3 218 | 0 |
+| `squashfs-zlqs` | 6 (the unblob fixtures) | 8 577 | 0 |
+| `wl-fat` | 1 (`tests/fixtures/mcu/wl/wl_fat.img`) | 10 892 | 0 (a first run reported a TypeError: the harness's blob store has no directory, and the first version of the handler went through `mcu_wl._open_fat`, which calls `store.path`; the handler now runs the FAT reader directly) |
+
+The compressed LVM fixtures are not found as seeds by the fuzz tool (it scans raw files), hence the uncompressed head.
 
 ## squashfs `zlqs` (little-endian vendor variant): opened (`handlers/fs5_squashfs_zlqs.py`)
 
