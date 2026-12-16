@@ -1,4 +1,4 @@
-﻿"""Real-image findings of round 4 (u4/real): uImage script images, UEFI TE images; fixtures cut from public images."""
+"""Real-image findings of round 4 (u4/real): uImage script images, UEFI TE images; fixtures cut from public images."""
 
 from __future__ import annotations
 

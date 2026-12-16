@@ -1,4 +1,4 @@
-﻿# real4 fixtures
+# real4 fixtures
 
 - `tftpboot.scr` (796 bytes): the U-Boot script image `debian-installer/armhf/tftpboot.scr` cut unchanged from the
   public Debian `netboot.tar.gz` for armhf
