@@ -79,3 +79,11 @@ damaged, then xz-packed. `fat_manifest.txt` is the source tree (`path kind sha25
 A 3 MB ext2 (`mke2fs -d`, hostname file, 150 KB random library, text) converted by qemu-img 8.2: `sm_zstd.qcow2.xz`
 (`-c -o compression_type=zstd`), `sm_ext_l2.qcow2.xz` (`-o extended_l2=on,cluster_size=16384`), `sm_ext_zstd.qcow2.xz`
 (both, compressed). `sm_raw.sha256` is the raw image's SHA-256. Script: `D:\firmbom-work\u3\dl\fs\sh\mkq2.sh`.
+
+## Volume members (`tests/test_fs3_volumes.py`)
+
+`vol_pv.img.xz`: 24 MB LVM2 physical volume, group `vgacme`, logical volumes `root` and `data` (lvm2 2.03.16 on a loop
+device). `vol_m1.img.xz`, `vol_m2.img.xz`: the two members of a 8 MB md RAID1, metadata 1.2, name `acme-md`
+(mdadm 4.3). Both made inside `unshare -u` with the host name set to `acmehost`. Script:
+`D:\firmbom-work\u3\dl\fs\sh\mkvol.sh`. The BitLocker volume the test uses is built in the test from the libbde layout
+(synthetic: no BitLocker tool exists on the build host).
