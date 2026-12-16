@@ -69,3 +69,7 @@ of the package (versions 3, 5, 6 and 7); see `docs/lanes/soc.md`.
 |---|---|
 | `tiboot3_rom.bin`, `tiboot3_rom_sha256.bin`, `sysfw_cert.bin` | no TI-released image was available. Each is a DER certificate made by `openssl req -new -x509 -sha512` (or `-sha256`) from the config templates in U-Boot `tools/binman/btool/openssl.py` (`x509_cert_rom`, `x509_cert_sysfw`; extension arc 1.3.6.1.4.1.294.1.x), followed by the image it names: 4,000 bytes of `random.Random(21).randrange(256)` (SHA-256 `b93c816b...`) for the first two, 2,500 further bytes (`07383f51...`) for the system firmware one. The RSA key is a throw-away 2048-bit key that was not kept; subject `Demo boot certificate`, destination 0x41c00000 |
 | `demo.ais` | U-Boot `mkimage -T aisimage -e 0xc1080000 -a 0xc1080000 -n ais.cfg` with a configuration of `PLL0 0x14 0x8`, `PSC 0x1`, `FILL 0x80000000 0x100 0x0 0x0`, `CRCON` and 3,000 bytes of `random.Random(31).randrange(256)` (SHA-256 `c42060d1...`); `mkimage -l` lists the same commands and the load address. mkimage also appends a second copy of the data behind the stream |
+
+## qcom/ (flash descriptions)
+
+`rawprogram0_demo.xml` and `patch0_demo.xml` are written by hand in the layout the QDL / edl tools read (invented partition labels and file names; the sector expressions such as `NUM_DISK_SECTORS-33.` and `CRC32(2,92)` are the ones those tools document). They are not copies of any vendor package.
