@@ -67,3 +67,9 @@ damaged, then xz-packed. `fat_manifest.txt` is the source tree (`path kind sha25
 |---|---|
 | `fat_d_f12_fat1.img.xz` (1.44 MB), `fat_d_f16_fat1.img.xz` (20 MB), `fat_d_f32_fat1.img.xz` (40 MB) | first FAT copy zeroed |
 | `fat_d32_boot.img.xz` | FAT32, boot sector bytes 11-35 overwritten (the `FAT32` string at 82 and the backup at sector 6 kept) |
+
+## EWF segment sets inside a container (`tests/test_fs3_ewf_set.py`)
+
+`ewf_set.E01.xz`, `.E02.xz`, `.E03.xz`: libewf `ewfacquire` (Ubuntu 24.04) of a 2.6 MB raw image (mostly zeros plus text),
+`-c none -f encase6 -S 1M -b 64 -d sha256`, xz-packed; `ewf_set.raw.sha256` is the raw image's SHA-256. Script:
+`D:\firmbom-work\u3\dl\fs\sh\mkewf.sh`.
