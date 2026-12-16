@@ -69,3 +69,5 @@ from `bsdtar -x` (libarchive 3.7.2).
 `p_sparse.Z`: `compress -c` (ncompress 4.2.4.4) of 6 MiB of zeros, the payload, 6 MiB of zeros.
 
 `lib/cpio_odc_cp866.cpio` is libarchive's `test_read_format_cpio_filename_cp866.cpio` (an odc archive whose name is in a DOS code page); expected content hash from `bsdtar -x`.
+
+`lib/lha_oversize_header.lzh` (libarchive `test_read_format_lha_oversize_header.lzh`) and `lib/lha_trailing_junk_header.lzh` (libarchive `test_read_format_lha_filename_utf16.lzh`): LHA archives whose last header is unusable; expected hashes from `lha x` (lhasa-compatible lha 1.14).

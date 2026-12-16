@@ -77,3 +77,21 @@ def test_odc_magic_with_bad_digits_is_not_cpio(tmp_path):
     raw = bytearray((FIX / "lib" / "cpio_odc_cp866.cpio").read_bytes())
     raw[20] = 0xE9  # a non-octal byte in the header
     assert scan_bytes(tmp_path, "bad.cpio", bytes(raw)).nodes[0].fmt != "cpio"
+
+
+def test_lha_with_an_unusable_later_header_keeps_the_earlier_members(tmp_path):
+    want = {"60f47caf717b06cf21b3bbb7775e49269a1b5cd6b94bba62da29a2ecb048ccf2",
+            "d0c504f06bbd64d183524eb35e5482ee5d966d456b905a24147165b2904d301b"}
+    tree = scan_bytes(tmp_path, "o.lzh", (FIX / "lib" / "lha_oversize_header.lzh").read_bytes())
+    assert tree.nodes[0].fmt == "lzh" and want <= shas(tree)
+    sub = tmp_path / "u"
+    sub.mkdir()
+    tree = scan_bytes(sub, "u.lzh", (FIX / "lib" / "lha_trailing_junk_header.lzh").read_bytes())
+    assert tree.nodes[0].fmt == "lzh"
+    assert "d4a6e95ceab1fdc8a6b219e2f36f68916bc9c01fe9592be7582c4f8b6c392598" in shas(tree)
+
+
+def test_lha_whose_first_header_is_unusable_is_not_lzh(tmp_path):
+    raw = bytearray((FIX / "lib" / "lha_oversize_header.lzh").read_bytes())
+    raw[0] = 0x00
+    assert scan_bytes(tmp_path, "b.lzh", bytes(raw)).nodes[0].fmt != "lzh"
