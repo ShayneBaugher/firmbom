@@ -48,3 +48,14 @@ def test_rar5_solid_archive_with_an_empty_member(tmp_path):
     assert {sha(payload(p)) for p in "tbc"} <= shas(tree)
     assert not root_warnings(tree)
     assert any(n.path.endswith("/empty") and n.size == 0 for n in tree.nodes)
+
+
+def test_lrzip_lzo_backend_opens_and_zpaq_stays_named(tmp_path):
+    from test_cod_support import root_warnings
+
+    tree = scan_bytes(tmp_path, "l.lrz", (FIX / "p_lzo.lrz").read_bytes())
+    assert P in shas(tree)
+    sub = tmp_path / "z"
+    sub.mkdir()
+    tree = scan_bytes(sub, "z.lrz", (FIX / "p_zpaq.lrz").read_bytes())
+    assert P not in shas(tree) and any("ZPAQ" in w for w in root_warnings(tree))

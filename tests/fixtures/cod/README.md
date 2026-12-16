@@ -50,3 +50,7 @@ files rebuild identically.
 ## rar
 
 `solid_empty.rar`: `rar a -ma5 -s -m3` (RAR 7.x for Linux, trial) over a.txt, an empty file, b.bin, c.bin; a solid RAR5 archive with an empty member.
+
+## lrzip
+
+`p_lzo.lrz` (`lrzip -l`, lrzip 0.651) and `p_zpaq.lrz` (`lrzip -z`).

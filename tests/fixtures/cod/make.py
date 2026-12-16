@@ -143,6 +143,16 @@ def rar():
         os.remove(out)
     run(f"rar a -ma5 -s -m3 -inul {out} a.txt empty b.bin c.bin", cwd=d)  # solid, with an empty file between the others
 
+@group
+def lrzip():
+    p = payload()
+    open(os.path.join(W, "p.bin"), "wb").write(p)
+    for nm, opt in (("lzo", "-l"), ("zpaq", "-z")):
+        out = os.path.join(OUT, f"p_{nm}.lrz")
+        if os.path.exists(out):
+            os.remove(out)
+        run(f"lrzip -q {opt} -o {out} -f p.bin")
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

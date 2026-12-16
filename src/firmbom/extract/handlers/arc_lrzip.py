@@ -7,8 +7,8 @@ lengths 0, offset of the first block), and for each stream a chain of blocks ``{
 0 holds the control tokens ``{u8 kind, u16 length}`` (kind 0: a literal of that length, taken from stream 1; otherwise a
 match of that length whose offset follows in stream 0), ended by a zero token; stream 1 holds the literals.
 
-**Opened** (v0.6 layout, LZMA, bzip2, gzip and stored back ends): the output must be exactly the stated size and equal
-the MD5 stored at the end of the archive. **Named, closed**: encrypted archives, LZO and ZPAQ back ends (no decoder
+**Opened** (v0.6 layout, LZMA, LZO, bzip2, gzip and stored back ends): the output must be exactly the stated size and equal
+the MD5 stored at the end of the archive. **Named, closed**: encrypted archives and the ZPAQ back end (no decoder
 available), the v0.7 streaming/filter layouts, archives without an MD5 (their CRC form is not verified here).
 """
 
@@ -82,8 +82,17 @@ class _Stream:
             dsize = max(struct.unpack_from("<I", self.props, 1)[0], 4096)
             filt = [{"id": lzma.FILTER_LZMA1, "dict_size": dsize, "lc": lc, "lp": lp, "pb": pb}]
             out = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filt).decompress(raw, ulen)
-        elif ctype in (CT_LZO, CT_ZPAQ):
-            raise LrzError("LZO" if ctype == CT_LZO else "ZPAQ")
+        elif ctype == CT_LZO:
+            try:
+                from lzallright import LZOCompressor
+            except ImportError as e:
+                raise LrzError("LZO") from e
+            try:
+                out = LZOCompressor().decompress(raw, output_size_hint=ulen)
+            except Exception as e:  # noqa: BLE001 - the LZO decoder reports damage as its own exception type
+                raise LrzError(f"LZO block: {e}") from e
+        elif ctype == CT_ZPAQ:
+            raise LrzError("ZPAQ")
         else:
             raise LrzError(f"unknown block type {ctype}")
         if len(out) != ulen:
