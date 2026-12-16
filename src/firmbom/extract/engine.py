@@ -506,7 +506,11 @@ class Extractor:
                 self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
-        if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
+        # a kernel ELF is carved for its payload (below): the appended-archive hosts (a bare-metal ELF's flash
+        # image among them) would leave a RouterOS loader's xz-compressed kernel and initramfs unread
+        kernel_elf = m0 is None and lf == "elf" and self._is_kernel_elf(path, node.path)
+        if (m0 is None and lf in APPENDED_ARCHIVE_HOSTS and not kernel_elf
+                and self._appended_archive(node, path, depth, queue)):
             return
         if m0 is None and lf is None and "carved_from" not in node.meta and node.size >= 32:
             # a stream with no magic (Brotli, a bare LZ4 block): a handler that opted in decodes it and accepts only on an
@@ -526,7 +530,8 @@ class Extractor:
                 return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
-        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
+        elif lf not in CARVE_LEAVES and not (kernel_elf or (m0 is not None and lf == "elf"
+                                                            and self._is_kernel_elf(path, node.path))):
             if m0 is not None:
                 self._deep_extract(node, path, depth, queue)
             return
