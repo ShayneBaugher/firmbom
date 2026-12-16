@@ -115,3 +115,8 @@ def test_noise_with_xz_magic_is_not_xz(tmp_path):
 
     noise = b"\xfd7zXZ\x00" + b"".join(hashlib.sha256(bytes([i])).digest() for i in range(40))
     assert scan_bytes(tmp_path, "n.bin", noise).nodes[0].fmt != "xz"
+
+
+def test_riscv_filter_stream_is_decoded_and_matches_the_payload(tmp_path):
+    tree = scan_bytes(tmp_path, "r.xz", (FIX / "p_riscv.xz").read_bytes())
+    assert sha(payload()) in shas(tree)

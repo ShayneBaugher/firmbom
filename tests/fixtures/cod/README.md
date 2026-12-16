@@ -75,3 +75,7 @@ from `bsdtar -x` (libarchive 3.7.2).
 ## lzop
 
 `p.lzo` (`lzop -c -9`), `p_crc32.lzo` (`--crc32`), `p_parts.lzo` (two `lzop -c` files, one after the other); lzop 1.04.
+
+`lib/7zip_riscv_{lzma1,lzma2,deflate}.7z`: libarchive's `test_read_format_7zip_{lzma1,lzma2,deflate}_riscv.7z` (the RISC-V branch filter; 7-Zip 24.07 wrote them). Expected CRC-32 F7ED24E7 of the single 8488-byte member is the one stored in the archive header (`7z l -slt`); 7-Zip 23.01 and bsdtar 3.7.2 cannot decode the filter.
+
+`p_riscv.xz`: `xz --riscv --lzma2=preset=6 -c` with xz 5.6.4 built from the release tarball (https://github.com/tukaani-project/xz/releases/tag/v5.6.4, outside the repo).

@@ -37,3 +37,26 @@ def test_zstd_coder_with_damaged_frame_is_not_emitted(tmp_path):
     raw[40] ^= 0xFF
     tree = scan_bytes(tmp_path, "bad.7z", bytes(raw))
     assert not (CASES["zstd"] <= shas(tree))
+
+
+def test_riscv_filter_matches_the_crc_stored_in_the_archive(tmp_path):
+    import zlib
+
+    for name in ("lzma1", "lzma2", "deflate"):
+        sub = tmp_path / name
+        sub.mkdir()
+        tree = scan_bytes(sub, f"{name}.7z", (FIX / "lib" / f"7zip_riscv_{name}.7z").read_bytes())
+        crcs = {zlib.crc32(tree.store.path(n.sha256).read_bytes()) for n in tree.nodes if n.sha256 and n.size == 8488}
+        assert 0xF7ED24E7 in crcs, name
+
+
+def test_riscv_filter_pieces_equal_the_whole_stream():
+    from firmbom.extract.handlers.cod_filters import Riscv
+
+    # instructions at every alignment: JAL (ra), AUIPC pairs in both forms, and noise
+    data = bytes([0xEF, 0x00, 0x40, 0x10, 0x97, 0x05, 0x00, 0x00, 0x83, 0xA5, 0x05, 0x01, 0x17, 0x01, 0x00, 0x00]) * 40
+    data += bytes(range(256)) * 3
+    whole = Riscv().run(data, True)
+    f = Riscv()
+    parts = b"".join(f.run(data[i:i + 7], False) for i in range(0, len(data), 7)) + f.run(b"", True)
+    assert parts == whole and len(whole) == len(data)

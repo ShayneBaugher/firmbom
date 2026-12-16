@@ -166,6 +166,14 @@ def lzop():
     put("p_crc32.lzo", run("lzop -c --crc32", p))
     put("p_parts.lzo", run("lzop -c", p[:h]) + run("lzop -c", p[h:]))  # two files back to back, as a tar split into parts
 
+@group
+def xzriscv():
+    """The RISC-V filter needs xz 5.6 (the distribution's 5.4 lacks it): build it from the release tarball and point
+    XZ56 at the binary."""
+    xz = os.environ.get("XZ56", "xz")
+    p = payload()
+    put("p_riscv.xz", run(f"{xz} --riscv --lzma2=preset=6 -c", p))
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

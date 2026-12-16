@@ -54,7 +54,8 @@ AES = bytes.fromhex("06f10701")
 PPMD = bytes.fromhex("030401")
 DEFLATE64 = bytes.fromhex("040109")
 ZSTD7 = bytes.fromhex("04f71101")  # the 7-Zip-zstd fork's Zstandard coder: one or more plain zstd frames
-ARM64_7Z, SWAP2, SWAP4 = b"\x0a", bytes.fromhex("020302"), bytes.fromhex("020304")  # filters liblzma lacks: cod_filters
+ARM64_7Z, SWAP2, SWAP4 = b"\x0a", bytes.fromhex("020302"), bytes.fromhex("020304")
+RISCV_7Z = b"\x0b"  # filters liblzma lacks: cod_filters
 BCJ2 = bytes.fromhex("0303011b")
 
 
@@ -405,6 +406,8 @@ def _post_filter(c: _Coder, raw: bytes) -> bytes:
         return cod_filters.Arm64().run(raw, True)
     if c.cid in (SWAP2, SWAP4):
         return cod_filters.Swap(2 if c.cid == SWAP2 else 4).run(raw, True)
+    if c.cid == RISCV_7Z:
+        return cod_filters.Riscv(int.from_bytes(c.props[:4], "little") if c.props else 0).run(raw, True)
     if c.cid in _BRANCH:
         filt = {"id": _BRANCH[c.cid]}
     elif c.cid == DELTA:
@@ -437,7 +440,7 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
         raw += flush(len(raw))
         for i in order[1:]:
             c = folder.coders[i]
-            if c.cid in _BRANCH or c.cid in (DELTA, ARM64_7Z, SWAP2, SWAP4):
+            if c.cid in _BRANCH or c.cid in (DELTA, ARM64_7Z, SWAP2, SWAP4, RISCV_7Z):
                 raw = _post_filter(c, raw)
                 continue
             d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
@@ -470,7 +473,10 @@ def _own_filter_decoder(folder: _Folder, order: list[int], tick):
     """The coders up to the last are decoded as a chain of their own; the last is a filter liblzma lacks (ARM64, Swap2,
     Swap4) and runs over their output."""
     last = folder.coders[order[-1]]
-    flt = cod_filters.Arm64() if last.cid == ARM64_7Z else cod_filters.Swap(2 if last.cid == SWAP2 else 4)
+    if last.cid == RISCV_7Z:
+        flt = cod_filters.Riscv(int.from_bytes(last.props[:4], "little") if last.props else 0)
+    else:
+        flt = cod_filters.Arm64() if last.cid == ARM64_7Z else cod_filters.Swap(2 if last.cid == SWAP2 else 4)
     if last.cid == ARM64_7Z and last.props:
         raise _Bad("ARM64 filter with a start offset")
     inner = [folder.coders[i] for i in order[:-1]]
@@ -515,7 +521,7 @@ def _decoder(folder: _Folder, tick=None):
         if cid == ZSTD7:
             return _zstd_decoder(folder)
     order = _chain_order(folder)
-    if order is not None and len(order) > 1 and coders[order[-1]].cid in (ARM64_7Z, SWAP2, SWAP4):
+    if order is not None and len(order) > 1 and coders[order[-1]].cid in (ARM64_7Z, SWAP2, SWAP4, RISCV_7Z):
         return _own_filter_decoder(folder, order, tick)
     if order is not None and len(order) > 1 and (coders[order[0]].cid not in (LZMA1, LZMA2)
                                                  or sum(c.cid in (LZMA1, LZMA2) for c in coders) > 1):

@@ -2,7 +2,7 @@
 
 Layout: the xz file format specification (https://tukaani.org/xz/xz-file-format.txt): stream header, blocks (header with
 the filter chain, LZMA2 data, padding, check), index, footer. The LZMA2 data is decoded by liblzma's raw decoder; the
-filters it lacks (ARM64, id 0x0A) are run by ``cod_filters`` on the result. Every block's check (CRC-32, CRC-64,
+filters it lacks (ARM64, id 0x0A; RISC-V, id 0x0B) are run by ``cod_filters`` on the result. Every block's check (CRC-32, CRC-64,
 SHA-256) is verified, and so are the header and index CRCs and the sizes the index lists.
 
 Only a filter chain whose unsupported filter comes first (xz and 7-Zip always write it first) is decoded; others are
@@ -18,14 +18,14 @@ import zlib
 from typing import Iterator
 
 from ..base import read_at
-from .cod_filters import Arm64
+from .cod_filters import Arm64, Riscv
 from .cod_stream import OUT_STEP, READ_STEP
 
 HANDLERS: list = []
 
 MAGIC = b"\xfd7zXZ\x00"
 FILTER_LZMA2 = 0x21
-OWN_FILTERS = {0x0A: "ARM64"}
+OWN_FILTERS = {0x0A: "ARM64", 0x0B: "RISCV"}
 LIBLZMA = {0x03: lzma.FILTER_DELTA, 0x04: lzma.FILTER_X86, 0x05: lzma.FILTER_POWERPC, 0x06: lzma.FILTER_IA64,
            0x07: lzma.FILTER_ARM, 0x08: lzma.FILTER_ARMTHUMB, 0x09: lzma.FILTER_SPARC}
 DICT_CAP = 256 << 20  # the largest dictionary allocated for a block (the standard path's memory limit)
@@ -112,7 +112,7 @@ def _chain(filters: list[tuple[int, bytes]]):
         if fid in OWN_FILTERS:
             if i != 0 or len(props) not in (0, 4):
                 raise XzError(f"{OWN_FILTERS[fid]} filter in an arrangement this decoder does not run")
-            own = Arm64(struct.unpack("<I", props)[0] if props else 0)
+            own = (Arm64 if fid == 0x0A else Riscv)(struct.unpack("<I", props)[0] if props else 0)
         elif fid in LIBLZMA:
             if fid == 0x03:
                 lib.append({"id": lzma.FILTER_DELTA, "dist": (props[0] + 1) if props else 1})
