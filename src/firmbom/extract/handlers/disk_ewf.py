@@ -20,6 +20,7 @@ alone, EWF2 (Ex01) and logical evidence (L01) are named but closed.
 from __future__ import annotations
 
 import hashlib
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -166,8 +167,9 @@ def _next_ext(ext: str) -> str | None:
     return None
 
 
-def _later_segments(src) -> Iterator[str]:
-    """Paths of the files that follow ``src`` (X.E01 -> X.E02, X.E03 ...) in its directory, while they exist."""
+def _later_segments(src, names: frozenset[str] | None = None) -> Iterator[str]:
+    """Paths of the files that follow ``src`` (X.E01 -> X.E02, X.E03 ...) in its directory, while they exist: among
+    ``names`` (the sibling names the engine listed, plain files only) when given, else on disk."""
     p = Path(src)
     ext = p.suffix
     if len(ext) != 4 or not ext[2:].isdigit() or int(ext[2:]) != 1:
@@ -177,15 +179,25 @@ def _later_segments(src) -> Iterator[str]:
         if ext is None:
             return
         nxt = p.with_suffix(ext)
-        if not nxt.is_file():
+        if not (nxt.name in names if names is not None else nxt.is_file()):
             return
         yield str(nxt)
+
+
+def _sibling_pattern(name: str) -> str | None:
+    """Names beside the first segment (``X.E01``, ``X.S01``) that can be later segments of its set."""
+    p = Path(name)
+    ext = p.suffix
+    if len(ext) != 4 or not ext[1].isalpha() or not ext[2:].isdigit() or int(ext[2:]) != 1:
+        return None
+    return re.escape(p.stem) + r"\." + re.escape(ext[1]) + r"(?:\d\d|[a-z]{2})"
 
 
 class Ewf(Handler):
     name = "ewf"
     fmt = "ewf"
     uses_source_name = True  # a set's later segments are the files next to this one
+    sibling_pattern = staticmethod(_sibling_pattern)
     magics = [(0, SIG), (0, SIG2), (0, SIG_L)]
     priority = 60
 
@@ -226,7 +238,8 @@ class Ewf(Handler):
         # chunks as (file index, position, compressed, length); files[i] is open, offs[i] its base offset
         chunks = [(0, *c) for c in h["chunks"]]
         files, offs, joined, done = [f], [offset], [], h["done"]
-        for path in _later_segments(src):
+        listed = m.info.get("siblings")
+        for path in _later_segments(src, None if listed is None else frozenset(n for n in listed if isinstance(n, str))):
             if done:
                 break
             try:
