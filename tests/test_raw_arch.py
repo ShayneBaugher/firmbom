@@ -35,6 +35,20 @@ def test_cortex_m():
     assert cortex_m(bytes(bad)) is None
 
 
+def test_cortex_m_reserved_vectors_filled_by_the_vendor():
+    # Silicon Labs EFR32: the default handler in vectors 7-10, the ApplicationProperties address in vector 13
+    t = bytearray(cm_table())
+    default = struct.unpack_from("<I", t, 12 * 4)[0]
+    for i in (7, 8, 9, 10):
+        struct.pack_into("<I", t, i * 4, default)
+    struct.pack_into("<I", t, 13 * 4, 0x0800_0E64)
+    assert cortex_m(bytes(t))["architecture"] == "arm cortex-m (armv7-m)"
+    for slot, value in ((8, default + 0x40), (13, 0x2000_0100)):  # an unnamed handler; a pointer to RAM
+        bad = bytearray(t)
+        struct.pack_into("<I", bad, slot * 4, value)
+        assert cortex_m(bytes(bad)) is None
+
+
 def test_arm_tricore_ppc():
     ldr = struct.pack("<8I", *([0xE59FF018] * 5 + [0xE1A00000] + [0xE59FF018, 0xE59FF014]))
     assert arm_vectors(ldr)["endianness"] == "little"
