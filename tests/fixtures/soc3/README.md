@@ -38,3 +38,18 @@ Inputs (Python `random.Random(seed)`, one `randrange(256)` per byte): `kernel.bi
 | `tag_kernel_first.bin` | `imagetag -i kernel.bin -f rootfs.bin -o ...` |
 | `tag_root_first.bin` | same plus `--root-first` |
 | `tag_cfe.bin` | same plus `--cfe cfe.bin` |
+
+## Realtek firmware (`soc3_realtek.py`)
+
+Unmodified copies of files from the Debian package `firmware-realtek_20250410-2_all.deb` (downloaded 2026-12-16 from
+`https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/`; the files are redistributable Realtek
+firmware under the licence shipped in the package). Package path in brackets.
+
+| fixture | package path | kind |
+|---|---|---|
+| `rtl8188eufw.bin` | `rtlwifi/rtl8188eufw.bin` | WLAN firmware, 32-byte header |
+| `rtl8723befw.bin` | `rtlwifi/rtl8723befw.bin` | WLAN firmware |
+| `rtl8192cufw_A.bin` | `rtlwifi/rtl8192cufw_A.bin` | WLAN firmware |
+| `rtl8723b_fw.bin` | `rtl_bt/rtl8723b_fw.bin` | Bluetooth epatch v1, 2 patches |
+| `rtl8723cs_xx_fw.bin` | `rtl_bt/rtl8723cs_xx_fw.bin` | Bluetooth epatch v1, 2 patches |
+| `rtl8851bu_fw.bin` | `rtl_bt/rtl8851bu_fw.bin` | Bluetooth epatch v2 (`RTBTCore`), 2 sections |
