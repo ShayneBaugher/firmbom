@@ -197,3 +197,22 @@ def test_qcom_flash_xml_cut_short_is_warned_not_silent(tmp_path):
     assert not any("</data>" in w for w in whole.nodes[0].meta.get("warnings") or [])
     cut, _ = R4.run(tmp_path, xml[:xml.index(b"<program", 500) + 20], "rawprogram0.xml", "cut")
     assert any("</data>" in w for w in cut.nodes[0].meta.get("warnings") or [])
+
+
+def _ar(members: list[tuple[str, bytes]]) -> bytes:
+    out = b"!<arch>\n"
+    for name, body in members:
+        out += (f"{name + '/':<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(body):<10}").encode() + b"`\n" + body
+        out += b"\n" if len(body) & 1 else b""
+    return out
+
+
+def test_ar_magic_with_a_bad_first_header_still_carves_a_valid_archive_behind_it(tmp_path):
+    """Found by the unblob differential: the leaf name 'ar' stopped the carve, so a valid archive behind 268 bytes of
+    garbage that start with the ar magic was never looked at."""
+    good = _ar([("one.txt", b"first body\n"), ("two.txt", b"second\n")])
+    junk = bytes((i * 37 + 11) & 0xFF for i in range(260))
+    tree, secs = R4.run(tmp_path, b"!<arch>\n" + junk + good, "mixed.ar")
+    R4.check(tree, secs, "ar behind a bad header", TIME)
+    names = sorted(n.path.rsplit("/", 1)[-1] for n in tree.nodes if n.kind == "file" and n.parent is not None)
+    assert "one.txt" in names and "two.txt" in names

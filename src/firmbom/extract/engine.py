@@ -528,7 +528,8 @@ class Extractor:
                 return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
-        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
+        elif (lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path))
+              and not (lf == "ar" and m0 is None)):  # an "!<arch>" string whose first header is no ar header: carve
             if m0 is not None:
                 self._deep_extract(node, path, depth, queue)
             return
