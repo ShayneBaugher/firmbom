@@ -534,80 +534,99 @@ class Lzop(Handler):
         from lzallright import LZOCompressor
 
         lzo = LZOCompressor()
+        magic = b"\x89LZO\x00\r\n\x1a\n"
+
+        def header(f) -> tuple[int, int]:
+            """Read the file header after the magic; returns (flags, filter number)."""
+            hdr = f.read(16)
+            if len(hdr) < 16:
+                raise NotThisFormat("short lzop header")
+            version = struct.unpack(">H", hdr[0:2])[0]
+            flags_off = 2 + 2 + (2 if version >= 0x0940 else 0) + 1 + (1 if version >= 0x0940 else 0)
+            f.seek(-16 + flags_off, 1)
+            # field order as lzop's read_header (lzop.c): flags, the filter word (F_H_FILTER), mode, mtime, name,
+            # header checksum, then the extra field (F_H_EXTRA_FIELD: length, data, checksum)
+            flags = struct.unpack(">I", f.read(4))[0]
+            filt = 0
+            if flags & LZOP_F_H_FILTER:
+                word = f.read(4)
+                if len(word) < 4:
+                    raise NotThisFormat("short lzop header")
+                filt = struct.unpack(">I", word)[0]
+                if filt > 16:
+                    raise NotThisFormat(f"lzop filter {filt} is not one lzop defines")
+            f.read(4)  # mode
+            f.read(4)  # mtime low
+            if version >= 0x0940:
+                f.read(4)  # mtime high
+            nb = f.read(1)
+            if not nb:
+                raise NotThisFormat("short lzop header")
+            f.read(nb[0])
+            f.read(4)  # header checksum
+            if flags & LZOP_F_H_EXTRA_FIELD:
+                xh = f.read(4)
+                if len(xh) < 4:
+                    raise NotThisFormat("short lzop header")
+                xl = struct.unpack(">I", xh)[0]
+                # seek, not read: a damaged 32-bit length must not allocate it
+                f.seek(xl + 4, 1)
+            return flags, filt
 
         def gen():
             with open(src, "rb") as f:
                 f.seek(offset + 9)
-                hdr = f.read(16)
-                if len(hdr) < 16:
-                    raise NotThisFormat("short lzop header")
-                version = struct.unpack(">H", hdr[0:2])[0]
-                flags_off = 2 + 2 + (2 if version >= 0x0940 else 0) + 1 + (1 if version >= 0x0940 else 0)
-                f.seek(offset + 9 + flags_off)
-                # field order as lzop's read_header (lzop.c): flags, the filter word (F_H_FILTER), mode, mtime, name,
-                # header checksum, then the extra field (F_H_EXTRA_FIELD: length, data, checksum)
-                flags = struct.unpack(">I", f.read(4))[0]
-                filt = 0
-                if flags & LZOP_F_H_FILTER:
-                    word = f.read(4)
-                    if len(word) < 4:
-                        raise NotThisFormat("short lzop header")
-                    filt = struct.unpack(">I", word)[0]
-                    if filt > 16:
-                        raise NotThisFormat(f"lzop filter {filt} is not one lzop defines")
-                f.read(4)  # mode
-                f.read(4)  # mtime low
-                if version >= 0x0940:
-                    f.read(4)  # mtime high
-                nb = f.read(1)
-                if not nb:
-                    raise NotThisFormat("short lzop header")
-                f.read(nb[0])
-                f.read(4)  # header checksum
-                if flags & LZOP_F_H_EXTRA_FIELD:
-                    xh = f.read(4)
-                    if len(xh) < 4:
-                        raise NotThisFormat("short lzop header")
-                    xl = struct.unpack(">I", xh)[0]
-                    # seek, not read: a damaged 32-bit length must not allocate it
-                    f.seek(xl + 4, 1)
-                produced = 0  # uncompressed bytes this stream has yielded so far
+                produced = 0  # uncompressed bytes the stream has yielded so far, over all the files in it
                 while True:
-                    hd = f.read(4)
-                    if len(hd) < 4:
-                        return
-                    ulen = struct.unpack(">I", hd)[0]
-                    if ulen == 0:
-                        ctx.consumed = f.tell() - offset
-                        return
-                    if ulen > LZOP_MAX_BLOCK:
-                        raise ValueError(f"lzop block of {ulen} bytes is larger than the format's maximum")
-                    # the decoder sizes its output buffer from this header field: the stream's output so far plus this
-                    # block is checked against what the container may produce, before any memory is committed. The
-                    # container's bytes are charged only when the file completes, so the running total is kept here
-                    # (a 1.8 MB input of many 64 MiB-declared blocks reached 1.3 GB without it).
-                    ctx.budget.check("output", produced + ulen)
-                    produced += ulen
-                    clen = struct.unpack(">I", f.read(4))[0]
-                    # f.read(clen) allocates clen bytes up front: a declared length of 1.3 GB committed 1.3 GB from a
-                    # 1.8 MB input. LZO's worst-case expansion bounds any valid compressed block by its output size.
-                    if clen > ulen + (ulen >> 4) + 67:
-                        raise ValueError(f"lzop block of {clen} compressed bytes cannot hold {ulen} bytes")
-                    if flags & 0x1:  # F_ADLER32_D
-                        f.read(4)
-                    if flags & 0x100:  # F_CRC32_D
-                        f.read(4)
-                    if clen < ulen:
-                        if flags & 0x2:
-                            f.read(4)
-                        if flags & 0x200:
-                            f.read(4)
-                    blk = f.read(clen)
-                    out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
-                    yield _lzop_unfilter(out, filt) if filt else out
+                    flags, filt = header(f)
+                    while True:
+                        hd = f.read(4)
+                        if len(hd) < 4:
+                            return
+                        ulen = struct.unpack(">I", hd)[0]
+                        if ulen == 0:
+                            break
+                        if ulen > LZOP_MAX_BLOCK:
+                            raise ValueError(f"lzop block of {ulen} bytes is larger than the format's maximum")
+                        # the decoder sizes its output buffer from this header field: the stream's output so far plus
+                        # this block is checked against what the container may produce, before any memory is
+                        # committed. The container's bytes are charged only when the file completes, so the running
+                        # total is kept here (a 1.8 MB input of many 64 MiB-declared blocks reached 1.3 GB without it).
+                        ctx.budget.check("output", produced + ulen)
+                        produced += ulen
+                        clen = struct.unpack(">I", f.read(4))[0]
+                        # f.read(clen) allocates clen bytes up front: a declared length of 1.3 GB committed 1.3 GB from
+                        # a 1.8 MB input. LZO's worst-case expansion bounds any valid compressed block by its output.
+                        if clen > ulen + (ulen >> 4) + 67:
+                            raise ValueError(f"lzop block of {clen} compressed bytes cannot hold {ulen} bytes")
+                        sum_d = [
+                            (zlib.adler32, f.read(4)) if flags & 0x1 else None,  # F_ADLER32_D
+                            (zlib.crc32, f.read(4)) if flags & 0x100 else None,  # F_CRC32_D
+                        ]
+                        sum_c = []
+                        if clen < ulen:
+                            sum_c = [
+                                (zlib.adler32, f.read(4)) if flags & 0x2 else None,  # F_ADLER32_C
+                                (zlib.crc32, f.read(4)) if flags & 0x200 else None,  # F_CRC32_C
+                            ]
+                        blk = f.read(clen)
+                        if len(blk) < clen:
+                            raise ValueError("lzop block cut short")
+                        out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                        if len(out) != ulen:
+                            raise ValueError("lzop block decoded to the wrong length")
+                        for fn, want in filter(None, sum_c):
+                            if fn(blk) & 0xFFFFFFFF != struct.unpack(">I", want)[0]:
+                                raise ValueError("lzop block checksum mismatch (compressed data)")
+                        for fn, want in filter(None, sum_d):
+                            if fn(out) & 0xFFFFFFFF != struct.unpack(">I", want)[0]:
+                                raise ValueError("lzop block checksum mismatch (uncompressed data)")
+                        yield _lzop_unfilter(out, filt) if filt else out
+                    ctx.consumed = f.tell() - offset
+                    if (length is not None and ctx.consumed >= length) or f.read(9) != magic:
+                        return  # a further file in the stream (a tar split into parts, joined) starts with the magic
 
         ctx.add_file(_out_name(m, (".lzo", ".tzo")), _GenReader(gen()))
-
 
 class _GenReader(io.RawIOBase):
     def __init__(self, gen):

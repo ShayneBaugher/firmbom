@@ -158,6 +158,14 @@ def compress():
     p = payload()
     put("p_sparse.Z", run("compress -c", b"\0" * (6 << 20) + p + b"\0" * (6 << 20)))  # ~12 MB from a few KB: sparse, like a disk image
 
+@group
+def lzop():
+    p = payload()
+    h = len(p) // 2
+    put("p.lzo", run("lzop -c -9", p))  # adler32 of the uncompressed and of the compressed data per block
+    put("p_crc32.lzo", run("lzop -c --crc32", p))
+    put("p_parts.lzo", run("lzop -c", p[:h]) + run("lzop -c", p[h:]))  # two files back to back, as a tar split into parts
+
 if __name__ == "__main__":
     shutil.rmtree(W, ignore_errors=True)
     os.makedirs(W)

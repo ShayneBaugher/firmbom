@@ -95,3 +95,19 @@ def test_lha_whose_first_header_is_unusable_is_not_lzh(tmp_path):
     raw = bytearray((FIX / "lib" / "lha_oversize_header.lzh").read_bytes())
     raw[0] = 0x00
     assert scan_bytes(tmp_path, "b.lzh", bytes(raw)).nodes[0].fmt != "lzh"
+
+
+def test_lzop_files_back_to_back_are_one_stream(tmp_path):
+    for name in ("p.lzo", "p_crc32.lzo", "p_parts.lzo"):
+        sub = tmp_path / name
+        sub.mkdir()
+        assert P in shas(scan_bytes(sub, name, (FIX / name).read_bytes())), name
+
+
+def test_lzop_block_checksum_mismatch_is_not_emitted_as_data(tmp_path):
+    from test_cod_support import root_warnings
+
+    raw = bytearray((FIX / "p.lzo").read_bytes())
+    raw[len(raw) // 2] ^= 0x10  # inside a compressed block
+    tree = scan_bytes(tmp_path, "bad.lzo", bytes(raw))
+    assert P not in shas(tree)

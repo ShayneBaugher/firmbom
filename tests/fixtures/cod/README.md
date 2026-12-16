@@ -71,3 +71,7 @@ from `bsdtar -x` (libarchive 3.7.2).
 `lib/cpio_odc_cp866.cpio` is libarchive's `test_read_format_cpio_filename_cp866.cpio` (an odc archive whose name is in a DOS code page); expected content hash from `bsdtar -x`.
 
 `lib/lha_oversize_header.lzh` (libarchive `test_read_format_lha_oversize_header.lzh`) and `lib/lha_trailing_junk_header.lzh` (libarchive `test_read_format_lha_filename_utf16.lzh`): LHA archives whose last header is unusable; expected hashes from `lha x` (lhasa-compatible lha 1.14).
+
+## lzop
+
+`p.lzo` (`lzop -c -9`), `p_crc32.lzo` (`--crc32`), `p_parts.lzo` (two `lzop -c` files, one after the other); lzop 1.04.
