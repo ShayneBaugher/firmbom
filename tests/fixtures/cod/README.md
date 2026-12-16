@@ -8,7 +8,7 @@ payload's. Rebuild everything, from this directory, in a Linux shell with the to
     python3 make.py lzip       # one group
 
 Reference tools (Ubuntu 24.04 archive): lzip/plzip 1.11, xz 5.4.5, zstd 1.5.5, lz4 1.9.4, lzop 1.04, bzip2 1.0.8,
-bzip3 1.4.0, brotli 1.1.0, GNU tar 1.35, GNU cpio 2.15, Info-ZIP zip 3.0, p7zip 16.02.
+bzip3 1.4.0, brotli 1.1.0, GNU tar 1.35, GNU cpio 2.15, Info-ZIP zip 3.0, 7-Zip 23.01 (/usr/lib/7zip/7z), rar 7.x, bsdtar 3.7.2; xz 5.6.4 (built from the release tarball) for p_riscv.xz.
 
 ## lzip
 
