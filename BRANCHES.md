@@ -18,6 +18,7 @@
 | `kb/scale` | knowledge-base build | fully merged; its worktree `D:\firmbom-work\kb` stays while the `packs\kb2` build started from it runs | merged |
 | `refactor/architecture` | architecture session | the architecture rework (`docs/plans/ARCHITECTURE_PLAN.md`): `core/`, layers, labeler split, rule shards | in progress; pushes small steps to `main` |
 | `unpack/auto`, `unpack/mcu`, `unpack/fs`, `unpack/archive`, `unpack/salvage` | unpack-anything round (`D:\firmbom-work\plan-20261215\PLAN-UNPACK-ANYTHING.md`) | automotive flash, MCU/RTOS flash, file systems and disk images, archives and updates, odd headers and salvage | merged to `main` 2026-12-15 |
+| `u2/auto`, `u2/soc`, `u2/android`, `u2/codec`, `u2/harden` | bulletproof-extraction round 2 (`D:\firmbom-work\plan-20261215\PLAN-ROUND2.md`) | automotive containers, SoC boot and vendor images, Android/OTA/update formats, codecs and archive variants, hardening and differential testing | in progress |
 
 ## Scopes
 
@@ -33,6 +34,11 @@ here is not checked.
 | `unpack/fs` | `src/firmbom/extract/handlers/fs_*`, `src/firmbom/extract/handlers/disk_*`, `src/firmbom/extract/handlers/wim.py`, `src/firmbom/extract/handlers/unread_fs.py`, `src/firmbom/extract/handlers/vmdisk.py`, `tests/test_fs_*`, `tests/test_disk_*`, `tests/fixtures/fs2/*`, `docs/lanes/fs.md` |
 | `unpack/archive` | `src/firmbom/extract/handlers/arc_*`, `src/firmbom/extract/handlers/legacy_archives.py`, `src/firmbom/extract/handlers/compress_extra.py`, `tests/test_arc_*`, `tests/fixtures/arc/*`, `docs/lanes/archive.md` |
 | `unpack/salvage` | `src/firmbom/extract/engine.py`, `src/firmbom/extract/unmask.py`, `src/firmbom/extract/salvage/*`, `tests/test_salvage_*`, `tests/fixtures/salvage/*`, `bench/odd/*`, `docs/lanes/salvage.md` |
+| `u2/auto` | `src/firmbom/extract/handlers/auto2_*`, `src/firmbom/extract/handlers/vbf.py`, `src/firmbom/extract/handlers/odx.py`, `src/firmbom/extract/handlers/auto_*`, `src/firmbom/extract/flashimage.py`, `tests/test_auto2_*`, `tests/test_vbf*`, `tests/test_odx*`, `tests/test_auto_*`, `tests/fixtures/auto2/*`, `docs/lanes/auto2.md` |
+| `u2/soc` | `src/firmbom/extract/handlers/soc_*`, `src/firmbom/extract/handlers/qnx*`, `src/firmbom/extract/handlers/vendor_images.py`, `src/firmbom/extract/handlers/boot_containers.py`, `tests/test_soc_*`, `tests/fixtures/soc/*`, `docs/lanes/soc.md` |
+| `u2/android` | `src/firmbom/extract/handlers/and_*`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/cdex.py`, `src/firmbom/extract/handlers/erofs.py`, `src/firmbom/extract/handlers/f2fs.py`, `tests/test_and_*`, `tests/fixtures/and/*`, `docs/lanes/android.md` |
+| `u2/codec` | `src/firmbom/extract/codecs/*`, `src/firmbom/extract/handlers/cod_*`, `src/firmbom/extract/handlers/compression.py`, `src/firmbom/extract/handlers/compress_extra.py`, `src/firmbom/extract/handlers/archives.py`, `src/firmbom/extract/handlers/legacy_archives.py`, `src/firmbom/extract/handlers/arc_*`, `src/firmbom/extract/handlers/cab.py`, `src/firmbom/extract/handlers/sevenzip.py`, `src/firmbom/extract/handlers/rar.py`, `tests/test_cod_*`, `tests/test_codecs*`, `tests/test_arc_*`, `tests/fixtures/cod/*`, `tests/fixtures/codecs/*`, `tests/fixtures/arc/*`, `docs/lanes/codec.md` |
+| `u2/harden` | `src/firmbom/extract/handlers/*`, `src/firmbom/extract/salvage/*`, `src/firmbom/extract/engine.py`, `src/firmbom/extract/unmask.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `bench/fuzzall/*`, `bench/odd/*`, `docs/lanes/harden.md` |
 
 ## Consolidation of 2026-12-11
 
