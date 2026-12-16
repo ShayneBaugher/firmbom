@@ -30,6 +30,8 @@ def parse_section(f, size: int) -> dict | None:
         if name != ".wixburn" or rsize < 40:
             continue
         raw = read_at(f, rptr, min(rsize, 4096))
+        if len(raw) < 48:  # a section that runs past the end of the file
+            return None
         magic, version = struct.unpack_from("<II", raw, 0)
         if magic != MAGIC or version not in (2,):
             return None

@@ -5,6 +5,8 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
+import pytest
+
 from firmbom.extract.base import BlobStore, ExtractContext, Limits
 from firmbom.extract.handlers import legacy_archives as la
 
@@ -146,3 +148,25 @@ def test_squashfs_legacy_fallback_goes_to_the_external_reader(tmp_path, monkeypa
     ctx = ExtractContext(BlobStore(tmp_path / "bs"), Limits(), tmp_path)
     h.extract(img, 0, m.length, ctx, m)
     assert calls
+
+
+@pytest.mark.parametrize("handler,name", [("burn", "find-burn-short-section.bin"), ("izpack", "find-izpack-zip-version.bin"),
+                                          ("qnx-ifs", "find-qnx-ifs-wide-mode.bin")])
+def test_fuzz_findings_end_in_a_typed_outcome(tmp_path, handler, name):
+    """Inputs found by bench.fuzzall (kept as found): a short .wixburn section, a zip central directory naming
+    version 8.4, a QNX IFS entry with a 32-bit mode. Each used to end in struct.error, NotImplementedError and
+    OverflowError; now the probe says no or the handler raises NotThisFormat or finishes."""
+    from firmbom.extract.base import ExtractContext, NotThisFormat
+    from firmbom.extract.registry import by_name
+    p = tmp_path / "in.bin"
+    p.write_bytes((Path(__file__).parent / "fixtures" / "hard" / name).read_bytes())
+    h = by_name(handler)
+    with open(p, "rb") as f:
+        m = h.probe(f, 0, p.stat().st_size)
+    if m is None:
+        return
+    ctx = ExtractContext(BlobStore(tmp_path / "store"), Limits(), tmp_path / "work")
+    try:
+        h.extract(p, 0, m.length, ctx, m)
+    except NotThisFormat:
+        pass

@@ -67,7 +67,7 @@ class Zip(Handler):
             w = io.BufferedReader(Window(f, offset, length), 1 << 16)
             try:
                 zf = zipfile.ZipFile(w)
-            except zipfile.BadZipFile as e:
+            except (zipfile.BadZipFile, NotImplementedError) as e:  # a central directory naming zip version 8.4 is not zip
                 raise NotThisFormat(str(e))
             names = {_zip_name(zi) for zi in zf.infolist()}
             kind = "zip"
