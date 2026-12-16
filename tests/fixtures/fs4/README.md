@@ -45,3 +45,15 @@ gave zero differences; that image stays in `D:\firmbom-work\u4\dl\fs\img\`.
 Independent check: the Linux 6.8 udf driver (read-only mount, in the throwaway VM, `vm/vmread.sh`) read both images to a tree
 identical to the source (`cmptree.py`: 82 = 82, 0 differences). A first attempt had the kernel reject directory entries whose
 descriptor CRC length lacked the 4-byte padding, which is how the writer was corrected.
+
+## WIM with LZMS (`tests/test_fs4_wim_lzms.py`)
+
+| file | how |
+|---|---|
+| `wim_lzms.wim` | `wimlib-imagex capture TREE img.wim Acme --compress=LZMS` (1.14.4; 128 KiB LZMS chunks), TREE = the 82-entry mktree tree plus `code/` (x86-like call/lea patterns, a 16-bit ramp for delta matches, text, zeros, random bytes) and 5 symlinks stored as reparse points |
+| `wim_lzms_solid.wim` | the same tree with `--solid` (version 3584, one solid LZMS resource, 64 MiB chunks) |
+| `wim_lzms.manifest` | what `wimlib-imagex extract` writes for the solid image (the oracle; the two images hold the same tree) |
+
+Besides the fixtures, a 15 MB set of real x86-64 programs and libraries (not committed) was captured both ways (`--solid`, and
+`--compress=LZMS --chunk-size=32K`); every stream of the non-solid image matched its SHA-1 from the lookup table and the solid
+image's tree matched wimlib's extraction, which exercises the x86 call filter that the small images barely touch.

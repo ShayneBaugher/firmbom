@@ -13,6 +13,7 @@ drivers inside a throwaway qemu VM (see `tests/fixtures/fs4/README.md`); big ima
 | WIM LZMS (ESD) | named, not read | see below |
 | UDF 2.50 / 2.60 | read (`udf.py`), only 2.01 verified | see below |
 | bcachefs, ZFS | named with facts | see below |
+| WIM LZMS (ESD, solid, `--compress=LZMS`) | named, not read ("LZMS is not read") | **opened** (`fs4_lzms.py`, `wim.py`) |
 | UDF 2.50/2.60 (metadata partition, VAT) | metadata partition read; VAT reported only | **opened** (`udf.py`: VAT read added), verified against the kernel driver |
 | ReFS | `data` | **named-closed** (`fs4_refs.py`), not verified on a real sample |
 | ext4 fscrypt (encrypted directories) | read as ciphertext (binary names, noise files) | **named-closed** (`fs_a.py`, `_ExtWalker.add`) |
@@ -90,3 +91,23 @@ firmbom produces the same 82 entries with equal hashes. UDF 2.60 differs by the 
 and the optional metadata bitmap (free space only, not needed to read). Not verified: sparable partitions with
 remapped packets (read without remapping, as before), multi-session VAT chains (only the last table is read),
 real-disc samples.
+
+## WIM LZMS and solid resources: opened (`handlers/fs4_lzms.py`, `handlers/wim.py`)
+
+`fs4_lzms.decompress(block, out_len)` is a from-the-description LZMS decoder (the format is documented only by the wimlib
+sources, read for constants and layout; nothing copied): forward range decoder with 64-bit probability histories, backward
+Huffman/raw-bit stream, five adaptive canonical codes (ties to leaves), LZ and delta matches with delayed repeat queues, and
+the x86 filter undone over the block. The offset and length slot tables are derived from their extra-bit counts instead of
+being copied. `wim.py` now also reads solid resources (header 16 bytes, 32-bit chunk-size table, resource and stream entries
+in one lookup-table run) and skips and reads the per-file stream entries that follow a dentry (the unnamed stream's hash;
+named streams are counted in a warning, not extracted; this also fixed trees containing reparse-point symlinks, which
+stopped the walk at the first one).
+
+Verified against wimlib 1.14.4: 87-entry trees equal wimlib's extraction for the plain-LZMS and solid images; a 15 MB set of
+real x86-64 binaries decodes to the lookup table's SHA-1 for every stream (chunk 32 KiB, 64 MiB). Guards: exhausted input
+(forward or backward) beyond a few units raises instead of decoding zeros to the end of a 64 MiB chunk; solid chunk size must be a
+power of two up to 256 MiB; solid uncompressed size up to 1 TiB must lie inside the file. Hostile tests: damaged headers and
+byte-flipped blocks fail fast.
+
+Not done: speed (pure Python: roughly 0.5 MB/s, so a multi-gigabyte ESD takes hours and the engine's limits apply first),
+WIMBoot / pointer-only WIMs, encrypted or pipable WIMs, named data streams, hard-link groups beyond what the lookup hash gives.
