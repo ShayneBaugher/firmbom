@@ -1,0 +1,119 @@
+{
+ "alpha_v1.enc": {
+  "wrgac65_dlink.2015_dir842.bin": "e56b864974f480900f47f46db3b41e8ec6ef257ed6a03bc9b9116ac27073b855"
+ },
+ "alpha_v2.bin": {
+  "wapac30_dkbs_dap2610.bin": "7d6b710ed300e1294233aa271859621382b5aef3495f3434f89ed9359d4b3357"
+ },
+ "autel_ecc.bin": {
+  "output.bin.decrypted": "fdb4a54a87aa369a9edbb7309f0ee09137bff4f09c30057dadcf14ebe695531a"
+ },
+ "bvx-.lzfse": {
+  "bvx-.bin": "49770644169d92b33ca5628a0d825c822439107df174332b1008723f35e699d3"
+ },
+ "bvx1.lzfse": {
+  "bvx1.bin": "e6867ffd8a035d91c67aee97f98f75faf898b71bc4d5955fb6ea22fcada070ce"
+ },
+ "bvx2.lzfse": {
+  "bvx2.bin": "d039c83d570cf7c31f8e50c05d7d29c3d25d30897eaf383557d7c0c7526e23a9"
+ },
+ "bvxn.lzfse": {
+  "bvxn.bin": "5ef6da0e159ba049c57e9e6da35aeaf2963a594317182666fc1e4b22a5706028"
+ },
+ "cromfs_big.cromfs": {
+  "caf\u00e9.txt": "efd77be5b46a9a3b8c5683711f885849a01354d93e6c8e088aba186312cb7671",
+  "empty-dir/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "nested/message.txt": "e49a521d64b83769ab5ee2c9559315dc725b69139efe789f712627cb9ce15c0c",
+  "raw.bin": "41ea4187f130faeade4d9259011f2b4b82a113ea1e28fa90c943de2d24cafb13"
+ },
+ "cromfs_little.cromfs": {
+  "caf\u00e9.txt": "efd77be5b46a9a3b8c5683711f885849a01354d93e6c8e088aba186312cb7671",
+  "empty-dir/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "empty.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "nested/message.txt": "e49a521d64b83769ab5ee2c9559315dc725b69139efe789f712627cb9ce15c0c",
+  "raw.bin": "41ea4187f130faeade4d9259011f2b4b82a113ea1e28fa90c943de2d24cafb13"
+ },
+ "empty.lzfse": {
+  "empty.bin": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "foo.erofs.img.par2": {},
+ "foo.erofs.img.vol00+01.par2": {},
+ "hdr1.bin": {
+  "blob0": "9c2fa298a10bbfed53d1742e2ed9aa6bbdc01e40de4706067ab42dcaa20a2292",
+  "blob1": "42e0a62ab7ed0173e513344b4cdfa9bc3353b357f92e2b7246a74afd10750e28",
+  "blob2": "7eda3a441c45c07f9ae4368ec30c7abf7481ac87116d397f9a6a46e048e41f87",
+  "blob3": "5d2aae5d82a8ccf65b1a92e772c8df9f2d81a9814fe1339050cbd2a1e576c38a",
+  "blob4": "f5cb93c12ec7ce846880ff289fdc3946acf41fa18aa3344e8731b1c26eae9c03",
+  "blob5": "81fada56ec5b06e042f863dcfbe8eeea652d6d20994e91fe52bf5d2dec080997",
+  "blob6": "0e77f94411db504aa4d5db507c76327615d3989296f38a1df42e3b1dd301c9bb",
+  "blob7": "eb67d594754b545e5879fcd08ef90493d4985a538fcc3c73d2fefcddc56e2b41"
+ },
+ "hdr2.bin": {
+  "blob0": "9c2fa298a10bbfed53d1742e2ed9aa6bbdc01e40de4706067ab42dcaa20a2292",
+  "blob1": "42e0a62ab7ed0173e513344b4cdfa9bc3353b357f92e2b7246a74afd10750e28",
+  "blob2": "7eda3a441c45c07f9ae4368ec30c7abf7481ac87116d397f9a6a46e048e41f87",
+  "blob3": "5d2aae5d82a8ccf65b1a92e772c8df9f2d81a9814fe1339050cbd2a1e576c38a",
+  "blob4": "f5cb93c12ec7ce846880ff289fdc3946acf41fa18aa3344e8731b1c26eae9c03",
+  "blob5": "81fada56ec5b06e042f863dcfbe8eeea652d6d20994e91fe52bf5d2dec080997",
+  "blob6": "0e77f94411db504aa4d5db507c76327615d3989296f38a1df42e3b1dd301c9bb",
+  "blob7": "32f1c9e35b9788717b0b9b23f09c1e8673fd69e4f9cf1405a44a5bb2c4a0bc1c"
+ },
+ "instar.pkg": {
+  "instar_hd.deobfuscated": "fab9135f2faaf1c9b40b8a4c052d92c13df21c1be7c5058858df68ab43e55440",
+  "instar_hd.deobfuscated_extract/sample.txt": "e6478ea19e2122817e1986151847d3590e114ffd7c5d65d8d91cccea316c1cf2"
+ },
+ "lorem.qca_lzma": {
+  "132-2688.qca_lzma": "8860248da315a96f4134d325a471e7feceb5f9f51efc35854d0010bc2a07bb20",
+  "132-2688.qca_lzma_extract/132-2688.uncompressed": "8f6d7f33aca4af63fb80e693319b0986b612c9a004977cecebb3c0040a538c26"
+ },
+ "qnap_nas.img": {
+  "sample.img.decrypted": "e0dcc1c8fe02c8bfbfb60cc49f700ae640e8e4fe7b699a1b0da61c4f999f21ec",
+  "sample.img.decrypted_extract/gzip.uncompressed": "3ea572d896d68d914b83bcc338b737206126b76c945feb7eaeb41101823756b8",
+  "sample.img.decrypted_extract/gzip.uncompressed_extract/fruits.ubi": "85cea451eec057fa7e734548ca3ba6d779ed5836a3f9de14b8394575ef0d7d8e",
+  "sample.img.decrypted_extract/gzip.uncompressed_extract/fruits.ubi_extract/gzip.uncompressed": "84ff92691f909a05b224e1c56abb4864f01b4f8e3c854e4bb4c7baf1d3f6d652"
+ },
+ "qnap_net.img": {
+  "sample.img.decrypted": "b3e506dd3bf06bcb0f4734c3a20cb578ded8d53faa2df6a8f14393f17a23d637",
+  "sample.img.decrypted_extract/gzip.uncompressed": "9913f7db663926c49a78de817cd878c21c325303666cbd749c31566d7735f50a",
+  "sample.img.decrypted_extract/gzip.uncompressed_extract/testfile.txt": "2035bae46e4534401cf0ad56e38524502304b99e9292e6a35e0eae1667848a0c"
+ },
+ "qnx_lzo.deflated": {
+  "lorem_ipsum.uncompressed": "124ca51f2e1afe33753bf0ffd746d2d00db78c6c0d978f12c738c847c8275eee"
+ },
+ "qnx_ucl.deflated": {
+  "lorem_ipsum_ulc.uncompressed": "124ca51f2e1afe33753bf0ffd746d2d00db78c6c0d978f12c738c847c8275eee"
+ },
+ "sample.bdl": {
+  "ipkg000": "c99dd4e215b508395aed42ebfee1e87d64b6bb5551c165934fe1a759e40093ee",
+  "ipkg000_extract/sample.txt": "e6478ea19e2122817e1986151847d3590e114ffd7c5d65d8d91cccea316c1cf2",
+  "ipkg001": "c99dd4e215b508395aed42ebfee1e87d64b6bb5551c165934fe1a759e40093ee",
+  "ipkg001_extract/sample.txt": "e6478ea19e2122817e1986151847d3590e114ffd7c5d65d8d91cccea316c1cf2"
+ },
+ "sample.ipkg": {
+  "sample.txt": "e6478ea19e2122817e1986151847d3590e114ffd7c5d65d8d91cccea316c1cf2"
+ },
+ "trx_v1.trx": {
+  "part0": "5745e1e2d85ae053d327ce2e5064c1328b9b9256b5eb6a93dfec62857ba1bab8",
+  "part1": "5745e1e2d85ae053d327ce2e5064c1328b9b9256b5eb6a93dfec62857ba1bab8",
+  "part2": "ea7315a477c2bf9bc5f0c3112e44efa9b611e42f8284f0e1658e740762f8cc8a"
+ },
+ "trx_v2.trx": {
+  "part0": "5745e1e2d85ae053d327ce2e5064c1328b9b9256b5eb6a93dfec62857ba1bab8",
+  "part1": "5745e1e2d85ae053d327ce2e5064c1328b9b9256b5eb6a93dfec62857ba1bab8",
+  "part2": "5745e1e2d85ae053d327ce2e5064c1328b9b9256b5eb6a93dfec62857ba1bab8",
+  "part3": "c82de4b25c8e02008b9f567ca46b2455ffa5b193f2110ccc1b9611e3a38f9e6b"
+ },
+ "uzip_lzma.ulzma": {
+  "0-59316.uzip": "c8f164384ebee852bbdc6f5fabcf231fa5fc35d9f236c30e38b9746f871be122",
+  "0-59316.uzip_extract/0-59316": "e04449191a0c3eab172e5819c5c1e9c10a9cd2e4ffca2abacf065ac1e3bd1328"
+ },
+ "uzip_zlib.uzip": {
+  "0-59397.uzip": "2ba6c3e09fa4b144f8f9fc29721c71df0bee753507c7071bdb8132409ce182d4",
+  "0-59397.uzip_extract/0-59397": "e04449191a0c3eab172e5819c5c1e9c10a9cd2e4ffca2abacf065ac1e3bd1328"
+ },
+ "uzip_zstd.uzst": {
+  "0-58269.uzip": "204c31af96edd20c6e074f58663a78106a8671930c76826938dcce4b9553d00e",
+  "0-58269.uzip_extract/0-58269": "e04449191a0c3eab172e5819c5c1e9c10a9cd2e4ffca2abacf065ac1e3bd1328"
+ }
+}
