@@ -20,6 +20,18 @@ is in `tests/test_soc_nxp.py`). The `.cfg` files are the exact configurations.
 `mkimage -l imx6_sd.imx` reports data size 24576, load address 0x177ff420, entry 0x17800000: the handler reports the same.
 The AHAB image hashes are recomputed with `hashlib` and match those the writer stored.
 
+## rockchip/
+
+| fixture | origin |
+|---|---|
+| `firefly_idbloader_init_only.img` | the first 53,248 bytes (header + init part) of `usr/lib/u-boot/firefly-rk3399/idbloader.img` of Debian `u-boot-rockchip_2025.01-3+deb13u1_arm64.deb`. The init part equals the package's `u-boot-tpl.bin` (49,949 bytes; first four bytes excluded, the writer puts the chip tag there). The rest of the file (the SPL) is not committed because one of its strings trips the private-name guard; offline, the handler's `boot.bin` equalled `u-boot-spl.bin` (108,208 bytes, same exclusion) |
+| `rk3399_loader_v1.20.119.bin` | a published RK3399 USB boot loader, `https://dl.radxa.com/rockpi4/images/loader/rk3399_loader_v1.20.119.bin` (SHA-256 starts `d38ed3ff`; the file's own CRC-32 verifies, which is the check) |
+| `rk3399_sd.img`, `rk3399_spi.img`, `rk3568_rkns.img`, `rk3288_sd.img`, `rk3188_rc4_sd.img` | U-Boot `mkimage` 2025.10: `mkimage -n rk3399 -T rksd -d tpl.bin:spl.bin ...`, `-T rkspi` (same inputs), `mkimage -n rk3568 -T rksd -d tpl.bin:spl.bin ...` (RKNS), `mkimage -n rk3288 -T rksd -d spl.bin ...`, `mkimage -n rk3188 -T rksd -d spl.bin ...` (RC4 payload) |
+
+`tpl.bin` = `82 00 00 14` + 8,000 bytes and `spl.bin` = `82 00 00 14` + 30,000 bytes of `random.Random(11).randrange(256)`; their SHA-256 (without the first four bytes) are in `tests/test_soc_rockchip.py`.
+RKNS images were written by the independent U-Boot tool; the image hashes and the header hash in it are recomputed by the test.
+The RC4 key is the 16-byte key printed in U-Boot `tools/rkcommon.c`.
+
 ## qcom/
 
 Qualcomm secure-boot ELF images, from `firmware-qcom-soc_20250410-2_all.deb` (linux-firmware `qcom/`, redistributable
