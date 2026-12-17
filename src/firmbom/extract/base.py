@@ -210,7 +210,7 @@ class Entry:
     meta: dict[str, Any] = field(default_factory=dict)
 
 
-_VERIFIED: dict[str, set[str]] = {}
+_VERIFIED: dict[str, dict[str, tuple[int, int]]] = {}
 
 
 class BlobStore:
@@ -221,7 +221,8 @@ class BlobStore:
         self.tmp.mkdir(exist_ok=True)
         # blobs whose bytes this process wrote or checked in this directory (shared by every store object on the
         # same root: an isolated worker opens one per job, and its duplicates need not be read back again)
-        self._verified: set[str] = _VERIFIED.setdefault(str(self.root.resolve()), set())
+        # (with the blob's size and mtime when it was checked: a blob changed on disk since is checked again)
+        self._verified: dict[str, tuple[int, int]] = _VERIFIED.setdefault(str(self.root.resolve()), {})
 
     def path(self, sha: str) -> Path:
         return self.root / sha[:2] / sha
@@ -229,11 +230,28 @@ class BlobStore:
     def has(self, sha: str) -> bool:
         return self.path(sha).exists()
 
+    def _mark(self, dst: Path, sha: str) -> None:
+        try:
+            st = dst.stat()
+            self._verified[sha] = (st.st_size, st.st_mtime_ns)
+        except OSError:
+            self._verified.pop(sha, None)
+
+    def _trusted(self, dst: Path, sha: str) -> bool:
+        seen = self._verified.get(sha)
+        if seen is None:
+            return False
+        try:
+            st = dst.stat()
+        except OSError:
+            return False
+        return seen == (st.st_size, st.st_mtime_ns)
+
     def _blob_ok(self, dst: Path, sha: str, size: int) -> bool:
-        """Whether an existing blob holds the bytes its name says. A blob this store wrote is trusted; one found
-        on disk (a reused work directory) is hashed once before it stands in for new content."""
-        verified = self._verified
-        if sha in verified:
+        """Whether an existing blob holds the bytes its name says. A blob this store wrote is trusted while its
+        size and mtime are unchanged; one found on disk (a reused work directory) is hashed once before it stands in
+        for new content."""
+        if self._trusted(dst, sha):
             return True
         try:
             if dst.stat().st_size != size:
@@ -246,7 +264,7 @@ class BlobStore:
             return False
         if h.hexdigest() != sha:
             return False
-        verified.add(sha)
+        self._mark(dst, sha)
         return True
 
     def _commit(self, tmp: Path, sha: str) -> None:
@@ -261,12 +279,12 @@ class BlobStore:
                 if not self._blob_ok(dst, sha, tmp.stat().st_size):  # (another process may have just fixed it)
                     raise
                 tmp.unlink(missing_ok=True)
-            self._verified.add(sha)
+            self._mark(dst, sha)
             return
         dst.parent.mkdir(exist_ok=True)
         try:
             os.replace(tmp, dst)
-            self._verified.add(sha)
+            self._mark(dst, sha)
         except OSError:
             if dst.exists():
                 tmp.unlink(missing_ok=True)
@@ -277,7 +295,7 @@ class BlobStore:
         """A payload that fit in one chunk: hashed in memory; a blob this store already holds is not written again."""
         sha = hashlib.sha256(data).hexdigest()
         dst = self.path(sha)
-        if sha in self._verified and dst.exists():
+        if self._trusted(dst, sha):
             return sha, len(data)
         # A new blob is created under its own name in one step (no temporary file and rename: on a scanned disk each
         # costs milliseconds). A partial file left by a crash is harmless: a blob found on disk is hashed before it
@@ -300,7 +318,7 @@ class BlobStore:
             except BaseException:
                 dst.unlink(missing_ok=True)
                 raise
-            self._verified.add(sha)
+            self._mark(dst, sha)
             return sha, len(data)
         tmp_fd, name = tempfile.mkstemp(dir=self.tmp)  # a damaged or foreign blob under this name: replace it
         tmp = Path(name)

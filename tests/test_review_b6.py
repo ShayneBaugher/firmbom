@@ -21,6 +21,8 @@ def test_damaged_blob_is_replaced(tmp_path):
     first = BlobStore(tmp_path / "store")
     first.put_bytes(data)
     first.path(sha).write_bytes(b"acme firmware bytez")  # damaged in place, same size
+    from firmbom.extract import base
+    base._VERIFIED.clear()  # a later run is a new process: what this one verified is not known to it
     again = BlobStore(tmp_path / "store")  # a later run reusing the work directory
     assert again.put_bytes(data) == (sha, len(data))
     assert again.path(sha).read_bytes() == data
