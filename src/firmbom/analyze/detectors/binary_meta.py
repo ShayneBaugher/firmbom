@@ -152,7 +152,7 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
         if lic_l == "proprietary":
             origin = ORIGIN_PROPRIETARY
         author = _first(mi, "author")
-        project = module_project(name, mi) if version else None
+        project = module_project(name, mi, lambda: view.read(node, _MAX_MODULE)) if version else None
         if project is not None:
             # an out-of-tree module whose project names it (Realtek's 8812au.ko is rtl8812au): the project's own
             # name and release, one component for all of its modules
@@ -180,12 +180,14 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
 # (up to 64 characters: Realtek's "v5.12.5.2-0-g70054197b.20210708_COEX20190509-6d6f" is one release)
 _RELEASE_LIKE = re.compile(r"v?\d[\w.+~:-]{0,63}|[A-Za-z]{0,6}\d[\w.+~:-]{0,63}")
 _COEX_TAIL = re.compile(r"_COEX\d{8}(?:-[0-9a-f]{2,12})?$")
+_MAX_MODULE = 16 << 20  # how much of a module is searched for its source tree
 
-_MODULE_PROJECTS: list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None]] | None = None
+_MODULE_PROJECTS: list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None, re.Pattern | None]] | None = None
 
 
-def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None]]:
-    """data/kernel_module_projects.json: (module name, modinfo fields, project name template, supplier)."""
+def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None, re.Pattern | None]]:
+    """data/kernel_module_projects.json: (module name, modinfo fields, project name template, supplier, source
+    tree pattern)."""
     global _MODULE_PROJECTS
     if _MODULE_PROJECTS is None:
         import json
@@ -193,17 +195,25 @@ def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str
         p = Path(__file__).resolve().parent.parent.parent / "data" / "kernel_module_projects.json"
         rows = json.loads(p.read_text(encoding="utf-8")).get("projects") or []
         _MODULE_PROJECTS = [(re.compile(r["module"]), {k: re.compile(v) for k, v in (r.get("modinfo") or {}).items()},
-                             r["name"], r.get("supplier")) for r in rows]
+                             r["name"], r.get("supplier"),
+                             re.compile(r["source_tree"].encode()) if r.get("source_tree") else None) for r in rows]
     return _MODULE_PROJECTS
 
 
-def module_project(name: str, modinfo: dict[str, Any]) -> tuple[str, str | None] | None:
+def module_project(name: str, modinfo: dict[str, Any], read=None) -> tuple[str, str | None] | None:
     """(project name, supplier) of an out-of-tree module that data/kernel_module_projects.json names by its
-    module name and modinfo fields; None for any other module."""
-    for module, fields, template, supplier in _module_projects():
-        if module.fullmatch(name) and all(rx.fullmatch((_first(modinfo, k) or "").strip())
-                                          for k, rx in fields.items()):
-            return template.replace("{module}", name), supplier
+    module name and modinfo fields; None for any other module. ``read`` returns the module's bytes, for the rows
+    that name the project by the source tree its build paths state."""
+    for module, fields, template, supplier, tree in _module_projects():
+        if not (module.fullmatch(name) and all(rx.fullmatch((_first(modinfo, k) or "").strip())
+                                               for k, rx in fields.items())):
+            continue
+        if tree is not None:
+            found = tree.search(read()) if read is not None else None
+            if found is None:
+                continue
+            template = template.replace("{tree}", found.group(1).decode("ascii", "replace").lower())
+        return template.replace("{module}", name), supplier
     return None
 
 
