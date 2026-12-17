@@ -1,6 +1,6 @@
 """The blind-decode hook: formats with no magic, tried on a blob nothing else explained.
 
-A handler opts in with ``blind = True`` (read with ``getattr``, like ``zero_probe`` and ``appended``) and may set:
+A handler opts in with ``blind = True`` (declared on ``Handler``, like ``zero_probe`` and ``appended``) and may set:
 
 - ``blind_size``: (smallest, largest) input in bytes (default 64 .. 256 MiB);
 - ``blind_entropy``: least Shannon entropy, in bits per byte, of the first 64 KiB (default 0: any);
@@ -23,13 +23,12 @@ from ..base import LimitExceeded, Match
 from ..entropy import byte_entropy
 
 SAMPLE = 64 << 10
-DEFAULT_SIZE = (64, 256 << 20)
 
 
 def handlers(engine: Any) -> list[Any]:
     got = getattr(engine, "_blind_handlers", None)
     if got is None:
-        got = sorted((h for h in engine._handlers if getattr(h, "blind", False)), key=lambda h: (-h.priority, h.name))
+        got = sorted((h for h in engine._handlers if h.blind), key=lambda h: (-h.priority, h.name))
         engine._blind_handlers = got
     return got
 
@@ -47,12 +46,12 @@ def find(engine: Any, node: Node, path: Path, firmware: bool) -> Match | None:
             return None  # fill: no stream starts like that
         ent = byte_entropy(sample)
         for h in cands:
-            lo, hi = getattr(h, "blind_size", DEFAULT_SIZE)
+            lo, hi = h.blind_size
             if not lo <= size <= hi:
                 continue
-            if not (firmware or name.endswith(tuple(getattr(h, "blind_suffixes", ())))):
+            if not (firmware or name.endswith(h.blind_suffixes)):
                 continue
-            if len(sample) >= 4096 and ent < getattr(h, "blind_entropy", 0.0):
+            if len(sample) >= 4096 and ent < h.blind_entropy:
                 continue
             try:
                 m = engine._probe(h, f, 0, size)

@@ -324,6 +324,8 @@ class AvbVbmeta(Handler):
             ctx.warn("avb: the authentication hash does not match the vbmeta contents")
         elif v.get("signature_ok") is False:
             ctx.warn("avb: the signature does not verify under the embedded public key")
+        if not v.get("public_key_bytes"):
+            ctx.meta["opened_empty"] = True  # the descriptors are in the summary; no key, so no member to list
 
 
 class AvbFooter(Handler):

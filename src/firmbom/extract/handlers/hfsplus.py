@@ -10,7 +10,10 @@ extents-overflow B-tree.
 Handled: directories, regular files, symlinks (the data fork holds the target), device/fifo/socket entries (listed),
 file hard links (``hlnk`` files resolved through "HFS+ Private Data"), and transparently compressed files (decmpfs
 attribute, types 3/4 zlib, 7/8 LZVN, 9/10 stored, 11/12 LZFSE; LZFSE FSE blocks are reported). The private
-directories, the journal and resource forks of ordinary files are not emitted. Journals are not replayed.
+directories and the journal are not emitted; journals are not replayed. Extended attributes (attributes B-tree,
+inline and fork records with their extents-continuation records) become members ``<path>#xattr/<name>`` (the volume
+root's are ``#xattr/<name>``); a non-empty resource fork becomes ``<path>#rsrc`` unless decmpfs consumed it. The
+Finder info of the catalog record is not an attribute and is not emitted. Spec: Apple TN1150 (HFS Plus Volume Format).
 """
 
 from __future__ import annotations
@@ -254,6 +257,83 @@ class HfsPlus(Handler):
                     raise NotThisFormat(f"hfs+: {ex}") from ex
                 ctx.warn(f"hfs+ tree truncated: {ex}")
 
+    def _attributes(self, vol: _Vol, vh: dict, ctx) -> tuple[dict[int, bytes], dict[int, list]]:
+        """The attributes B-tree: (decmpfs payloads, every other extended attribute by CNID).
+
+        Records: 0x10 inline data, 0x20 fork data (a fork descriptor, more extents in 0x30 records keyed by the
+        first block they map). Each xattr becomes ``(name, bytes | (size, extents))``."""
+        decmp: dict[int, bytes] = {}
+        xattrs: dict[int, list] = {}
+        more: dict[tuple[int, str], list[tuple[int, list[tuple[int, int]]]]] = {}
+        fork_attrs: list[tuple[int, str, int, list[tuple[int, int]], int]] = []
+        if vh["forks"]["attrs"][:8] == bytes(8) or not struct.unpack_from(">I", vh["forks"]["attrs"], 12)[0]:
+            return decmp, xattrs
+        n = 0
+        try:
+            for rec in _Tree(vol, vh["forks"]["attrs"], 8).leaves():
+                key, data = _rec_data(rec)
+                if len(key) < 14 or len(data) < 16:
+                    continue
+                fid, start = struct.unpack_from(">II", key, 4)
+                nlen = struct.unpack_from(">H", key, 12)[0]
+                name = _uni(key[14:14 + 2 * nlen])
+                rtype = struct.unpack_from(">I", data, 0)[0]
+                n += 1
+                if n % 4096 == 0:
+                    ctx.check()
+                if n > MAX_ITEMS:
+                    ctx.warn("hfs+: attribute record limit reached")
+                    break
+                if rtype == 0x10:
+                    sz = struct.unpack_from(">I", data, 12)[0]
+                    val = data[16:16 + sz]
+                    if name == "com.apple.decmpfs":
+                        decmp[fid] = val
+                    else:
+                        xattrs.setdefault(fid, []).append((name, val))
+                elif rtype == 0x20 and len(data) >= 88:
+                    fork = data[8:88]
+                    fork_attrs.append((fid, name, struct.unpack_from(">Q", fork, 0)[0], _extents(fork),
+                                       struct.unpack_from(">I", fork, 12)[0]))
+                elif rtype == 0x30 and len(data) >= 72:
+                    more.setdefault((fid, name), []).append(
+                        (start, [(s, c) for s, c in struct.iter_unpack(">II", data[8:72]) if c]))
+        except _Bad as ex:
+            ctx.warn(f"hfs+ attributes tree unreadable: {ex}")
+        for fid, name, size, ext, total in fork_attrs:
+            have = sum(c for _s, c in ext)
+            for start, ex2 in sorted(more.get((fid, name), []), key=lambda t: t[0]):
+                if start == have and have < total:
+                    ext += ex2
+                    have += sum(c for _s, c in ex2)
+            if have * vol.bs < size:
+                ctx.warn(f"hfs+: attribute {name!r} of CNID {fid}: extents cover {have * vol.bs} of {size} bytes")
+            if name == "com.apple.decmpfs":
+                if size <= (1 << 20):
+                    decmp[fid] = b"".join(vol.stream(ext, size))
+            else:
+                xattrs.setdefault(fid, []).append((name, (size, ext)))
+        return decmp, xattrs
+
+    def _emit_xattrs(self, vol: _Vol, ctx, xattrs: dict, rel: str, fid: int) -> None:
+        """Extended attributes of one catalog entry as members ``<path>#xattr/<name>``."""
+        for name, val in sorted(xattrs.get(fid, ()), key=lambda t: t[0]):
+            safe = name.replace("/", "_").replace("\x00", "_")
+            if safe in ("", ".", ".."):
+                safe = "_" + safe
+            tgt = f"{rel}#xattr/{safe}" if rel else f"#xattr/{safe}"
+            if isinstance(val, bytes):
+                ctx.add_file(tgt, val, meta={"hfsplus_xattr": name})
+            else:
+                add_stream(ctx, tgt, val[0], vol.stream(val[1], val[0]), meta={"hfsplus_xattr": name})
+
+    def _emit_rsrc(self, vol: _Vol, ctx, rel: str, fid: int, rfork: bytes) -> None:
+        """A resource fork as the member ``<path>#rsrc``."""
+        rs = struct.unpack_from(">Q", rfork, 0)[0]
+        if rs:
+            add_stream(ctx, f"{rel}#rsrc", rs, vol.stream(vol.fork_extents(rfork, fid, 0xFF), rs),
+                       meta={"hfsplus_fork": "resource"})
+
     def _walk(self, vol: _Vol, vh: dict, ctx) -> None:
         if vh["forks"]["extents"][:8] != bytes(8):
             for rec in _Tree(vol, vh["forks"]["extents"], 3).leaves():
@@ -263,20 +343,7 @@ class HfsPlus(Handler):
                 ftype, fid, start = struct.unpack_from(">xxBxII", key, 0)
                 vol.overflow.setdefault((ftype, fid), []).append(
                     (start, [(s, c) for s, c in struct.iter_unpack(">II", data[:64]) if c]))
-        decmp: dict[int, bytes] = {}
-        if vh["forks"]["attrs"][:8] != bytes(8) and struct.unpack_from(">I", vh["forks"]["attrs"], 12)[0]:
-            try:
-                for rec in _Tree(vol, vh["forks"]["attrs"], 8).leaves():
-                    key, data = _rec_data(rec)
-                    if len(key) < 14 or len(data) < 16:
-                        continue
-                    fid = struct.unpack_from(">I", key, 4)[0]
-                    nlen = struct.unpack_from(">H", key, 12)[0]
-                    if _uni(key[14:14 + 2 * nlen]) == "com.apple.decmpfs" and struct.unpack_from(">I", data, 0)[0] == 0x10:
-                        sz = struct.unpack_from(">I", data, 12)[0]
-                        decmp[fid] = data[16:16 + sz]
-            except _Bad as ex:
-                ctx.warn(f"hfs+ attributes tree unreadable: {ex}")
+        decmp, xattrs = self._attributes(vol, vh, ctx)
         kids: dict[int, list[tuple[str, bytes]]] = {}
         n = 0
         for rec in _Tree(vol, vh["forks"]["catalog"], 4).leaves():
@@ -316,13 +383,16 @@ class HfsPlus(Handler):
                     if nm.startswith(("\x00\x00\x00\x00HFS+ Private", ".HFS+ Private")) and cnid == ROOT:
                         continue
                     ctx.add_dir(rel, mode)
+                    self._emit_xattrs(vol, ctx, xattrs, rel, fid)
                     if fid not in seen:
                         seen.add(fid)
                         stack.append((fid, rel, depth + 1))
                     continue
-                self._file(vol, ctx, rel, rec, priv, decmp)
+                self._file(vol, ctx, rel, rec, priv, decmp, xattrs)
+        if xattrs.get(ROOT):
+            self._emit_xattrs(vol, ctx, xattrs, "", ROOT)
 
-    def _file(self, vol: _Vol, ctx, rel: str, rec: bytes, priv: dict, decmp: dict) -> None:
+    def _file(self, vol: _Vol, ctx, rel: str, rec: bytes, priv: dict, decmp: dict, xattrs: dict) -> None:
         if rec[48:56] == b"hlnk" + b"hfs+":
             inode = struct.unpack_from(">I", rec, 44)[0]
             tgt = priv.get(f"iNode{inode}")
@@ -332,6 +402,19 @@ class HfsPlus(Handler):
                 return
             rec = tgt
         fid = struct.unpack_from(">I", rec, 8)[0]
+        kept = self._file_data(vol, ctx, rel, rec, decmp)
+        self._emit_xattrs(vol, ctx, xattrs, rel, fid)
+        # a resource fork that carries decmpfs data (types 4, 8, 10, 12) is consumed by the decompression
+        if kept is False:
+            try:
+                self._emit_rsrc(vol, ctx, rel, fid, rec[168:248])
+            except (struct.error, IndexError, ValueError, OSError) as ex:
+                ctx.warn(f"hfs+: {rel}: resource fork unreadable ({ex})")
+
+    def _file_data(self, vol: _Vol, ctx, rel: str, rec: bytes, decmp: dict) -> bool | None:
+        """Emit the data fork. None: not a regular file; True: the resource fork was consumed (decmpfs);
+        False: a regular file whose resource fork is still to be emitted."""
+        fid = struct.unpack_from(">I", rec, 8)[0]
         mode = struct.unpack_from(">H", rec, 42)[0]
         fmt = mode & 0o170000
         dfork, rfork = rec[88:168], rec[168:248]
@@ -340,10 +423,10 @@ class HfsPlus(Handler):
         if fmt == 0o120000:
             tgt = b"".join(vol.stream(vol.fork_extents(dfork, fid, 0), min(size, 4096)))
             ctx.add_symlink(rel, tgt.split(b"\0")[0], perm)
-            return
+            return None
         if fmt in (0o020000, 0o060000, 0o010000, 0o140000):
             ctx.add_other(rel, {0o020000: "chardev", 0o060000: "blockdev", 0o010000: "fifo", 0o140000: "socket"}[fmt])
-            return
+            return None
         owner_flags = rec[41]
         if owner_flags & UF_COMPRESSED and fid in decmp and size == 0:
             def rsrc():
@@ -356,7 +439,7 @@ class HfsPlus(Handler):
             except AppleCompError as ex:
                 ctx.warn(f"hfs+: {rel}: {ex}; compressed content not read")
                 ctx.add_other(rel, "decmpfs-unread")
-                return
+                return False
 
             def safe():
                 try:
@@ -364,8 +447,9 @@ class HfsPlus(Handler):
                 except (AppleCompError, zlib.error, struct.error, ValueError) as ex:
                     ctx.warn(f"hfs+: {rel}: compressed data damaged ({ex}); padded with zeros")
             add_stream(ctx, rel, usize, safe(), mode=perm)
-            return
+            return struct.unpack_from("<I", decmp[fid], 4)[0] in (4, 8, 10, 12)
         add_stream(ctx, rel, size, vol.stream(vol.fork_extents(dfork, fid, 0), size), mode=perm)
+        return False
 
 
 HANDLERS = [HfsPlus]

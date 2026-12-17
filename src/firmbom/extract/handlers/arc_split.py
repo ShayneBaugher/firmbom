@@ -18,6 +18,8 @@ is never joined: it is reported.
 Two ways in:
 
 * ``ArcSplit`` (handler): the first part is read from disk under its real name, as ``firmbom scan x.7z.001`` does.
+  The probe looks at the directory once to decide; the join itself uses the names the engine lists
+  (``sibling_pattern``: plain files beside the input, no links, bounded), so a link in the directory is never read.
   It emits the joined archive as one member and the engine recurses into it.
 * ``join_entries``: the engine's hook for a container whose members include parts (an unpacked vendor release, a
   scanned directory), where the files are blobs without their names on disk.
@@ -47,6 +49,10 @@ _NUM = re.compile(r"^(?P<stem>.+)\.(?P<n>\d{3,})$")
 _ALPHA_PART = re.compile(r"^(?P<stem>.+)\.part[-_](?P<s>[a-z]{2,3})$")
 _ALPHA_EXT = re.compile(r"^(?P<stem>.+\.(?:zip|7z|tar|gz|tgz|bz2|xz|zst|lz4|img|bin|iso|cpio|squashfs|ubi))\.(?P<s>[a-z]{2})$",
                         re.I)
+# Two-digit parts (``X.gz.01 X.gz.02``, ``split -d -a 2``, some vendor tools) are taken only after a compressed-archive or
+# image extension, so that ``libfoo.so.01`` or ``data.12`` are not read as part sets. A set starts at 00 or 01.
+_NUM2 = re.compile(r"^(?P<stem>.+\.(?:gz|tgz|bz2|xz|zst|lz4|lzma|7z|tar|img|bin|iso|cpio|squashfs|ubi|rar|zip))\.(?P<n>\d{2})$",
+                   re.I)
 _ZIPPART = re.compile(r"^(?P<stem>.+)\.z(?P<n>\d{2,})$", re.I)
 _ZIPLAST = re.compile(r"^(?P<stem>.+)\.zip$", re.I)
 
@@ -79,11 +85,11 @@ def find_sets(names: Iterable[str]) -> list[PartSet]:
     (sorted by joined name), so the result does not depend on listing order."""
     nums: dict[tuple[str, str], dict[int, str]] = {}
     for name in sorted(names):
-        for kind, rx in (("numeric", _NUM), ("alpha", _ALPHA_PART), ("alpha", _ALPHA_EXT), ("zip", _ZIPPART)):
+        for kind, rx in (("numeric", _NUM), ("numeric2", _NUM2), ("alpha", _ALPHA_PART), ("alpha", _ALPHA_EXT), ("zip", _ZIPPART)):
             m = rx.match(name)
             if not m:
                 continue
-            if kind == "numeric":
+            if kind in ("numeric", "numeric2"):
                 idx = int(m["n"])
                 if m["stem"].lower().endswith(".part") or _ZIPPART.match(m["stem"]):
                     continue
@@ -103,9 +109,11 @@ def find_sets(names: Iterable[str]) -> list[PartSet]:
             first, joined = 1, stem + ".joined.zip"
         else:
             first = 1 if kind == "numeric" else 0
+            if kind == "numeric2":
+                first = 0 if 0 in parts else 1
             joined = stem
         order = sorted(parts)
-        ps = PartSet(joined, kind)
+        ps = PartSet(joined, "numeric" if kind == "numeric2" else kind)
         want = first
         for i in order:
             while want < i:
@@ -285,6 +293,9 @@ def _first_part_name(name: str) -> bool:
     m = _NUM.match(name)
     if m and int(m["n"]) == 1:
         return True
+    m = _NUM2.match(name)
+    if m and int(m["n"]) in (0, 1):
+        return True
     m = _ALPHA_PART.match(name) or _ALPHA_EXT.match(name)
     if m and _alpha_index(m["s"]) == 0:
         return True
@@ -316,12 +327,33 @@ def _first_part_set(path: Path, siblings: Iterable[str] | None = None) -> PartSe
     return None
 
 
+def _sibling_pattern(name: str) -> str | None:
+    """Names beside the first part of a set that can belong to it (the handler's ``sibling_pattern``)."""
+    if not _first_part_name(name):
+        return None
+    m = _NUM.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.\d{3,}"
+    m = _NUM2.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.\d{2}"
+    m = _ALPHA_PART.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.part[-_][a-z]{2,3}"
+    m = _ALPHA_EXT.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.[a-z]{2}"
+    m = _ZIPPART.match(name)
+    return re.escape(m["stem"]) + r"\.(?:z\d{2,}|zip)" if m else None
+
+
 class ArcSplit(Handler):
     name = "arc_split"
     fmt = "split-archive"
     uses_source_name = True
     carvable = False
     priority = 75
+    sibling_pattern = staticmethod(_sibling_pattern)
     magics = [(0, b"PK\x03\x04"), (0, b"PK\x07\x08"), (0, b"7z\xbc\xaf\x27\x1c"), (0, b"\x1f\x8b\x08"),
               (0, b"BZh"), (0, b"\xfd7zXZ\x00"), (0, b"\x28\xb5\x2f\xfd"), (257, b"ustar")]
 
@@ -342,7 +374,8 @@ class ArcSplit(Handler):
 
     def extract(self, src: Path, offset: int, length, ctx: ExtractContext, m: Match):
         src = Path(src)
-        ps = _first_part_set(src, m.info.get("siblings"))
+        listed = m.info.get("siblings")  # the engine's list (plain files beside the input, never links), minus the input
+        ps = _first_part_set(src, None if listed is None else [*(n for n in listed if isinstance(n, str)), src.name])
         if ps is None:
             raise NotThisFormat("not the first part of a complete part set")
         paths = [src.parent / n for n in ps.parts]

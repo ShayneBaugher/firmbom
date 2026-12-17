@@ -132,6 +132,9 @@ class Cab(Handler):
                 if folder["kind"] == "lzx":
                     self._lzx_folder(f, idx, folder, members, h["res_data"], end, ctx)
                     continue
+                if folder["kind"] == "quantum":
+                    self._quantum_folder(f, idx, folder, members, h["res_data"], end, ctx)
+                    continue
                 if folder["kind"] not in ("none", "mszip"):
                     ctx.warn(f"folder {idx}: {folder['kind']} compression not supported")
                     for fi in members:
@@ -183,6 +186,37 @@ class Cab(Handler):
             ctx.warn(f"folder {idx}: LZX: {e}")
             for fi in members:
                 ctx.add_other(fi["name"].replace("\\", "/"), "cab-lzx-damaged")
+            return
+        for fi in members:
+            ctx.add_file(fi["name"].replace("\\", "/"), buf[fi["offset"]:fi["offset"] + fi["size"]])
+
+    @staticmethod
+    def _quantum_folder(f, idx: int, folder: dict, members: list[dict], res_data: int, end: int, ctx) -> None:
+        """A Quantum folder (the CFDATA blocks are one stream with a model that runs across them)."""
+        from ..codecs import quantum
+        from ..codecs import CodecError
+
+        need = max(fi["offset"] + fi["size"] for fi in members)
+        if need > ctx.budget_bytes - ctx.bytes_written:
+            ctx.warn(f"folder {idx}: {need} bytes exceed the output budget")
+            return
+        pos, blocks = folder["start"], []
+        try:
+            for _ in range(folder["blocks"]):
+                hdr = read_at(f, pos, 8)
+                if len(hdr) < 8:
+                    raise ValueError("truncated CFDATA")
+                _csum, cb, _cbu = struct.unpack("<IHH", hdr)
+                pos += 8 + res_data
+                if pos + cb > end or cb > MAX_BLOCK:
+                    raise ValueError("CFDATA block out of range")
+                blocks.append(read_at(f, pos, cb))
+                pos += cb
+            buf = quantum.decompress_folder(blocks, folder["window_bits"], need)
+        except (CodecError, ValueError, IndexError, struct.error) as e:
+            ctx.warn(f"folder {idx}: Quantum: {e}")
+            for fi in members:
+                ctx.add_other(fi["name"].replace("\\", "/"), "cab-quantum-damaged")
             return
         for fi in members:
             ctx.add_file(fi["name"].replace("\\", "/"), buf[fi["offset"]:fi["offset"] + fi["size"]])

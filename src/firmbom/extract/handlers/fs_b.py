@@ -649,7 +649,22 @@ class Ubifs(Handler):
     isolate = True
     priority = 60
 
+    @staticmethod
+    def _node_plausible(hdr: bytes, whole: bytes) -> bool:
+        """The common header of a superblock node (magic, node type 6, its length, the CRC over it), tested before
+        ubi_reader is imported: that import pulls in the cryptography package, which takes seconds to load, and a
+        file that merely starts with the four magic bytes must not cost that."""
+        if len(hdr) < 24 or hdr[:4] != UBIFS_MAGIC or hdr[20] != 6:
+            return False
+        ln = struct.unpack_from("<I", hdr, 16)[0]
+        if not 24 <= ln <= 8192 or len(whole) < ln:
+            return False
+        return (~zlib.crc32(whole[8:ln])) & 0xFFFFFFFF == struct.unpack_from("<I", hdr, 4)[0]
+
     def probe(self, f, offset, size):
+        head = read_at(f, offset, 8192)
+        if not self._node_plausible(head[:24], head):
+            return None
         from ubireader.ubifs.defines import UBIFS_COMMON_HDR_SZ, UBIFS_SB_NODE_SZ
 
         buf = read_at(f, offset, UBIFS_COMMON_HDR_SZ + UBIFS_SB_NODE_SZ)
@@ -930,6 +945,23 @@ class _FatVolume:
         self.f.seek(root_off)
         return self.f.read(min(n, self.end - root_off))
 
+    def is_empty(self, root: bytes) -> bool:
+        """A freshly formatted volume: the root directory lists nothing (a volume label at most), and the allocation
+        table has no cluster in use (FAT32's root directory cluster aside). A volume whose directory was wiped but whose
+        table still has chains is not empty: its files are somewhere, and the caller reports it as unread."""
+        if len(root) < 32 or self.parse_dir(root):
+            return False
+        for i in range(0, min(len(root) - 31, 1 << 16), 32):
+            if root[i] == 0x00:
+                break
+            if root[i] != 0xE5 and not root[i + 11] & 0x08:  # not a deleted entry, not the label
+                return False
+        used_from = {"FAT12": 3, "FAT16": 4, "FAT32": 12}[self.kind]
+        n = self.bpb["clusters"] + 2
+        span = {"FAT12": (n * 3 + 1) // 2, "FAT16": n * 2, "FAT32": n * 4}[self.kind]
+        tail = self.fat[used_from:span]
+        return tail.count(0) == len(tail)
+
     def parse_dir(self, data: bytes) -> list[tuple[str, int, int, int]]:
         """Return (name, attr, first_cluster, size) for live entries; LFN names are used when their checksum matches."""
         out: list[tuple[str, int, int, int]] = []
@@ -1012,7 +1044,11 @@ class Fat(Handler):
             vol = _FatVolume(f, offset, end, bpb, ctx)
             ctx.meta.update({"fat_type": bpb["kind"], "volume_label": bpb["label"],
                              "clusters": bpb["clusters"], "cluster_size": vol.csize})
-            stack: list[tuple[str, bytes | int, int, set[int]]] = [("", vol.root_entries(), 0, set())]
+            root = vol.root_entries()
+            if vol.is_empty(root):
+                ctx.meta["empty_volume"] = True  # a formatted volume with nothing on it: opened, not unreadable
+                return
+            stack: list[tuple[str, bytes | int, int, set[int]]] = [("", root, 0, set())]
             count = 0
             while stack:
                 ctx.check()

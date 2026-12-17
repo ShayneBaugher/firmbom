@@ -24,6 +24,7 @@ import subprocess
 import calendar
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 from zlib import crc32
 
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
@@ -402,20 +403,22 @@ def parse_volume(f, path: Path, base: int, end: int) -> Volume:
 
 
 # ----------------------------------------------------------------------------------------------- volumes
-def _volume_neighbour(path: Path, step: int) -> Path | None:
-    name = path.name
+def volume_name(name: str, step: int, present: Callable[[str], bool]) -> str | None:
+    """The name of the volume ``step`` away from ``name`` (``X.part1.rar`` -> ``X.part2.rar``, ``X.rar`` -> ``X.r00`` ->
+    ``X.r01`` ... ``X.s00``), when ``present(name)`` says that file exists. A pure function of names: the same rule
+    serves files on disk, the sibling names the engine lists, and the members of a container."""
     m = re.search(r"(?i)\.part(\d+)\.rar$", name)
     if m:
         n = int(m.group(1)) + step
         if n < 1:
             return None
-        cand = path.with_name(name[:m.start(1)] + str(n).zfill(len(m.group(1))) + name[m.end(1):])
-        return cand if cand.exists() else None
+        cand = name[:m.start(1)] + str(n).zfill(len(m.group(1))) + name[m.end(1):]
+        return cand if present(cand) else None
     if re.search(r"(?i)\.rar$", name):
         if step < 0:
             return None
-        cand = path.with_name(name[:-4] + name[-4:-3].replace(".", ".") + "r00") if False else path.with_name(name[:-3] + ("R00" if name[-3:].isupper() else "r00"))
-        return cand if cand.exists() else None
+        cand = name[:-3] + ("R00" if name[-3:].isupper() else "r00")
+        return cand if present(cand) else None
     m = re.search(r"(?i)\.([r-z])(\d\d)$", name)
     if m:
         letter, num = m.group(1), int(m.group(2)) + step
@@ -425,11 +428,31 @@ def _volume_neighbour(path: Path, step: int) -> Path | None:
                 return None
         if step < 0 and num < 0:
             if letter.lower() == "r":
-                cand = path.with_name(name[:m.start()] + (".RAR" if letter.isupper() else ".rar"))
-                return cand if cand.exists() else None
+                cand = name[:m.start()] + (".RAR" if letter.isupper() else ".rar")
+                return cand if present(cand) else None
             letter, num = chr(ord(letter) - 1), 99
-        cand = path.with_name(name[:m.start()] + "." + letter + f"{num:02d}")
-        return cand if cand.exists() else None
+        cand = name[:m.start()] + "." + letter + f"{num:02d}"
+        return cand if present(cand) else None
+    return None
+
+
+def _volume_neighbour(path: Path, step: int, names: frozenset[str] | None = None) -> Path | None:
+    """The neighbouring volume of ``path``: among ``names`` (the sibling names the engine listed, which never include
+    links) when given, else on disk."""
+    present = (lambda n: n in names) if names is not None else (lambda n: path.with_name(n).exists())
+    cand = volume_name(path.name, step, present)
+    return path.with_name(cand) if cand else None
+
+
+def volume_pattern(name: str) -> str | None:
+    """Regular expression for the names beside ``name`` that can be volumes of its set (the handler's
+    ``sibling_pattern``): same stem, ``.partN.rar`` or ``.rar`` / ``.rNN``."""
+    m = re.search(r"(?i)\.part\d+\.rar$", name)
+    if m:
+        return re.escape(name[:m.start()]) + r"\.part\d+\.rar"
+    m = re.search(r"(?i)\.(rar|[r-z]\d\d)$", name)
+    if m:
+        return re.escape(name[:m.start()]) + r"\.(?:rar|[r-z]\d\d)"
     return None
 
 
@@ -497,6 +520,8 @@ class Rar(Handler):
     magics = [(0, SIG3), (0, SIG5)]
     is_filesystem = True
     priority = 55
+    uses_source_name = True  # the volumes that follow are the files beside this one
+    sibling_pattern = staticmethod(volume_pattern)
 
     def probe(self, f, offset, size):
         sig = read_at(f, offset, 8)
@@ -542,7 +567,8 @@ class Rar(Handler):
         whole_file = offset == 0
         if whole_file and not first.first:
             # a continuation volume: its first volume (if next to it) reads the whole set
-            prev = _volume_neighbour(src, -1)
+            prev = _volume_neighbour(src, -1, None if m.info.get("siblings") is None else
+                                     frozenset(n for n in m.info["siblings"] if isinstance(n, str)))
             if prev is not None:
                 ctx.add_other("rar-continuation-volume", "rar-continuation")
                 ctx.warn(f"continuation volume of a multi-volume set; extracted from the first volume ({prev.name})")
@@ -551,8 +577,10 @@ class Rar(Handler):
             ctx.warn("continuation volume whose first volume is not present: entries that began earlier are unread")
         cur = src
         last = first
+        listed = m.info.get("siblings")  # the engine's list for a scanned input: plain files beside it, never links
+        names = None if listed is None else frozenset(n for n in listed if isinstance(n, str)) | {src.name}
         while whole_file and len(vols) < MAX_VOLUMES and (last.more or (last.members and last.members[-1].split_after)):
-            nxt = _volume_neighbour(cur, 1)
+            nxt = _volume_neighbour(cur, 1, names)
             if nxt is None:
                 ctx.warn(f"multi-volume archive: the next volume after {cur.name} is missing; "
                          "entries that continue into it are incomplete")
@@ -568,6 +596,13 @@ class Rar(Handler):
             vols.append(last)
             paths.append(nxt)
             cur = nxt
+        self.extract_volumes(vols, ctx, src, offset)
+        ctx.consumed = first.end - offset if first.end > offset else None
+
+    def extract_volumes(self, vols: list[Volume], ctx, src: Path, offset: int) -> None:
+        """Members of a set of parsed volumes (their fragments name the files they sit in). ``offset`` is 0 for an archive
+        on disk, where an external tool may be asked for what the built-in decoders cannot read, and -1 for a
+        volume set held in one file, which no external tool can open."""
         ctx.meta["rar_volumes"] = len(vols)
         for i, v in enumerate(vols):
             if v.header_encrypted:
@@ -575,8 +610,7 @@ class Rar(Handler):
             if v.truncated:
                 ctx.warn(f"volume {i + 1}: truncated archive")
         members = self._merge(vols, ctx)
-        self._extract_members(members, first, ctx, src, offset)
-        ctx.consumed = first.end - offset if first.end > offset else None
+        self._extract_members(members, vols[0], ctx, src, offset)
 
     @staticmethod
     def _merge(vols, ctx) -> list[Member]:

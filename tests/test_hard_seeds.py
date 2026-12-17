@@ -18,12 +18,18 @@ def test_seed_directory_is_not_empty():
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_seed_is_accepted_by_its_handler(name):
+def test_seed_is_accepted_by_its_handler(name, tmp_path):
     h = F.resolve_handler(name)
     seeds = committed_seeds(name)
     assert seeds
     for data in seeds:
-        m = h.probe(io.BytesIO(data), 0, len(data))
+        if name in F.SET_INPUT:  # matches only a file with a set-like name (the fuzzer writes it the same way)
+            p = F.current_file(tmp_path, name)
+            p.write_bytes(data)
+            with open(p, "rb") as fh:
+                m = h.probe(fh, 0, len(data))
+        else:
+            m = h.probe(io.BytesIO(data), 0, len(data))
         assert m is not None and 0 <= m.offset < len(data), name
 
 
