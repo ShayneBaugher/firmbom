@@ -1,0 +1,34 @@
+{
+ "expected_image_sha256": "8288afffa56a384305559d2fb94fc1ee73042a11fe525db118183302bac09cd3",
+ "image_blocks": 121,
+ "files": {
+  "v2_gz_4096.cow": {
+   "size": 2178323,
+   "dump_lines": 55
+  },
+  "v2_lz4_4096.cow": {
+   "size": 2210079,
+   "dump_lines": 55
+  },
+  "v3_zstd_65536.cow": {
+   "size": 2223533,
+   "dump_lines": 20
+  },
+  "v3_lz4_16384.cow": {
+   "size": 2263915,
+   "dump_lines": 25
+  },
+  "v3_brotli_4096.cow": {
+   "size": 2227491,
+   "dump_lines": 52
+  },
+  "v3_none_4096.cow": {
+   "size": 2318478,
+   "dump_lines": 52
+  },
+  "v3_gz_16384.cow": {
+   "size": 2233922,
+   "dump_lines": 25
+  }
+ }
+}
