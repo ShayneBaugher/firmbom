@@ -121,3 +121,15 @@ def test_damaged_metadata_checksum_leaves_the_files_alone(tmp_path):
     p = _tar(tmp_path / "disks.tar", {"a.img": bytes(a), "b.img": b})
     n = _nodes(Extractor(tmp_path / "w").scan(p))
     assert not any(k.endswith(".lvmset") for k in n)
+
+
+def test_truncated_files_name_their_volumes_without_reading_past_the_end(tmp_path):
+    """lvmset_head.bin: the first 100 KiB of PV 1 and PV 2 (label and metadata only) in an envelope (also the fuzz seed)."""
+    p = tmp_path / "head.lvmset"
+    p.write_bytes((FIX / "lvmset_head.bin").read_bytes())
+    tree = Extractor(tmp_path / "w").scan(p)
+    n = _nodes(tree)
+    assert tree.nodes[0].fmt == "lvm2-vg-set"
+    assert n["vgset/span12"].kind == "other" and n["vgset/stripe12"].kind == "other"
+    warns = " ".join(str(w) for w in tree.nodes[0].meta.get("warnings", []))
+    assert "truncated" in warns

@@ -37,3 +37,26 @@ Notes for the coordinator to fold into `docs/FORMATS.md`. Fixtures: `tests/fixtu
   first two still open and the third is named. The ext2 volumes open through the engine and their files have the
   written sizes.
 * Not done: thin/snapshot/RAID/mirror/cache across files, `pvmove` in flight, metadata only on a PV that is absent.
+
+## ZFS (`handlers/fs6_zfs.py`): opened (single vdev, or one side of a mirror), little-endian pools
+
+Was: no match (carved as zlib streams). Now: labels (L0..L3, XDR configuration), highest-txg uberblock, MOS, object
+directory `root_dataset`, DSL directories and datasets (children recursively, `$ORIGIN` and friends skipped), ZPL master
+node, system-attribute registry and layouts (and spill blocks), directories as micro or fat ZAP, files through the dnode
+block-pointer tree (indirect levels, holes as zeros, embedded block pointers). Members are listed under the data set name
+(`tank/fs/...`), which coincides with the path below the pool's mount root. Every block read is checked against its
+block pointer: fletcher4 and SHA-256 (a mismatch drops the object with a warning: a file's bad block becomes zeros and
+the warning says so). Compression: off, lzjb, zle, lz4, gzip-1..9, zstd (magicless frames; needs the `zstandard`
+module, otherwise named closed per block).
+Named closed (reason in the warning): RAID-Z / dRAID, pools with several top-level devices (blocks on another device),
+encrypted data sets, gang blocks, big-endian pools, checksum types other than off / fletcher4 / SHA-256, zvols
+(`<name>#volume`), snapshots (not listed), xattr directories, ACLs. The intent log is ignored.
+
+Verified on pools written by the Ubuntu 6.8.0-155 kernel's OpenZFS 2.2 module in QEMU/TCG (`mkzfs.sh`): ashift 12,
+a source tree of 115 entries (400-byte-class files, a 460 KB compressible file crossing the direct-block limit, a sparse
+1 MiB file, random data, 100 long names forcing a fat ZAP, symlinks including a 208-byte target held in a spill block,
+a hard link, a FIFO), extracted into data sets with lz4, off, gzip-9, lzjb, zle, zstd, SHA-256 checksums and a nested
+data set: every data set's entries equal the source tree entry for entry (SHA-256 of files, link targets, kinds). Not
+verified: RAID-Z / mirror pools (a mirror's file should open; not tried), pools written on big-endian hosts, ashift 9,
+`copies>1`, deduplicated pools, pools with a separate log or special vdev, old pool versions (znode bonus buffers are
+implemented from the headers and never exercised), zstd above the default level.
