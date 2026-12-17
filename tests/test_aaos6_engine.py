@@ -155,3 +155,79 @@ def test_a_named_leaf_is_not_carved_and_keeps_its_name(tmp_path: Path):
     r, nodes = _nodes(tmp_path, bytes(body), "AndroidManifest.xml")
     assert r.tree.nodes[0].fmt == "android-axml"
     assert not nodes and not r.tree.stats.limits_hit
+
+
+# ---- images inside a blob that is not an image ---------------------------------------------------------------------
+
+
+def _png(width: int = 3, height: int = 2, extra: bytes = b"") -> bytes:
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    raw = b"".join(b"\x00" + b"\x7f" * (width * 3) for _ in range(height))
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + extra
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def test_png_and_jpeg_inside_a_protobuf_are_carved_as_images(tmp_path: Path):
+    # the geoid height tile of an Android system image (public AOSP asset frameworks/base/core/res/assets/geoid_height_map):
+    # a protobuf message with a JPEG and then a PNG; the zlib stream of the PNG used to be carved instead
+    data = (FIX / "geoid-tile.pb").read_bytes()
+    r, nodes = _nodes(tmp_path, data, "tile-1.pb")
+    kinds = {p: n for p, n in nodes.items() if "@0x" in p}
+    assert {p.split("/")[-1] for p in kinds} == {"@0x6.image", "@0x2d6a.image"}
+    jpeg, png = kinds["@0x6.image"], kinds["@0x2d6a.image"]
+    assert (jpeg.size, png.size) == (11617, 618)
+    assert r.tree.blob_path(jpeg).read_bytes() == data[6:6 + 11617] and r.tree.blob_path(png).read_bytes() == data[11626:]
+    assert jpeg.fmt == png.fmt == "image"
+    root = r.tree.nodes[0]
+    assert not any("zlib" in p for p in kinds)
+    assert sum(ln for _o, ln in root.meta.get("gaps", [])) < 16  # only the protobuf's own tag and length bytes are left
+
+
+def test_a_png_carved_from_noise_must_parse_to_iend_with_every_crc(tmp_path: Path):
+    png = _png()
+    noise = bytes(range(1, 200)) * 8
+    r, nodes = _nodes(tmp_path / "a", noise + png + noise)
+    found = [n for n in nodes.values() if n.fmt == "image"]
+    assert len(found) == 1 and found[0].size == len(png) and found[0].meta["offset"] == len(noise)
+    bad = bytearray(png)
+    bad[40] ^= 1  # a byte of IDAT: its CRC no longer agrees
+    cases = {
+        "crc": bytes(bad),
+        "cut": png[:-12],
+        "iend with data": png[:-12] + struct.pack(">I", 1) + b"IEND" + b"x" + struct.pack(">I", zlib.crc32(b"IENDx")),
+        "ihdr depth": _png(extra=b"")[:24] + b"\x07" + _png()[25:],
+        "no ihdr first": png[:8] + png[33:],
+    }
+    for name, blob in cases.items():
+        d = tmp_path / name.replace(" ", "_")
+        r, nodes = _nodes(d, noise + blob + noise)
+        assert not any(n.fmt == "image" for n in nodes.values()), name
+
+
+def test_a_jpeg_carved_from_noise_must_reach_eoi_after_a_frame_header_and_a_scan(tmp_path: Path):
+    tile = (FIX / "geoid-tile.pb").read_bytes()
+    jpeg = tile[6:6 + 11617]
+    noise = bytes(range(1, 200)) * 8
+    r, nodes = _nodes(tmp_path / "a", noise + jpeg + noise)
+    found = [n for n in nodes.values() if n.fmt == "image"]
+    assert len(found) == 1 and found[0].size == len(jpeg)
+    sof = jpeg.index(b"\xff\xc0")
+    cases = {
+        "cut before eoi": jpeg[:-2] + b"\x00\x00",
+        "no scan": jpeg[:jpeg.index(b"\xff\xda")] + b"\xff\xd9",
+        "segment beyond file": jpeg[:2] + b"\xff\xe0\xff\xff" + jpeg[4:],
+        "zero width": jpeg[:sof + 7] + b"\x00\x00" + jpeg[sof + 9:],
+        "bad precision": jpeg[:sof + 4] + b"\x03" + jpeg[sof + 5:],
+        "soi only": b"\xff\xd8\xff\xe0" + bytes(60),
+    }
+    for name, blob in cases.items():
+        d = tmp_path / name.replace(" ", "_")
+        r, nodes = _nodes(d, noise + blob + noise)
+        assert not any(n.fmt == "image" for n in nodes.values()), name
+
+
+def test_a_file_that_is_an_image_keeps_its_own_name_and_is_not_carved_for_itself(tmp_path: Path):
+    r, nodes = _nodes(tmp_path, _png(), "icon.png")
+    assert r.tree.nodes[0].fmt == "image" and not nodes
