@@ -261,6 +261,27 @@ def _plan_lv(d: dict, extent: int, where: dict, segs: list[_Seg]) -> int:
     return expect * extent
 
 
+def _attach_thin(vg: dict, plan: list[tuple[Lv, list[_Seg]]]) -> None:
+    """Thin volumes and snapshots whose pool lies across the files of the set: the readable volumes get their runs
+    (offsets in the envelope, adjacent ones merged) and ``fs7_lvmthin`` opens what depends on them."""
+    from . import fs7_lvmthin
+    for lv, segs in plan:
+        if lv.closed:
+            continue
+        runs: list[tuple[int, int]] = []
+        for pos, ln in _runs(segs):
+            if runs and runs[-1][0] + runs[-1][1] == pos:
+                runs[-1] = (runs[-1][0], runs[-1][1] + ln)
+            else:
+                runs.append((pos, ln))
+        lv.segments = runs
+    try:
+        extent = _int(vg.get("extent_size"), "extent_size") * SECTOR
+    except Bad:
+        return
+    fs7_lvmthin.attach(vg, [lv for lv, _s in plan], extent)
+
+
 class LvmSet(Handler):
     """The logical volumes of a volume group held in several physical-volume files (see the module notes)."""
 
@@ -304,6 +325,7 @@ class LvmSet(Handler):
             ctx.meta["lvm2_set"] = {"vg": vg_name, "files": len(lay), "seqno": best["seqno"]}
             vdir = _safe(vg_name)
             added = hidden = 0
+            _attach_thin(vg, plan)
             for lv, segs in plan:
                 if not lv.visible:
                     hidden += 1
@@ -313,6 +335,16 @@ class LvmSet(Handler):
                 if lv.closed:
                     ctx.add_other(f"{vdir}/{_safe(lv.name)}", "lvm2-logical-volume")
                     ctx.warn(f"lvm2: logical volume {lv.name!r} of group {vg_name!r} not read: {lv.closed}")
+                elif lv.opener is not None:
+                    try:
+                        stream = lv.opener(f, 0, ctx.check)
+                    except OSError as ex:  # damaged pool metadata or snapshot store: this volume only is lost
+                        ctx.add_other(f"{vdir}/{_safe(lv.name)}", "lvm2-logical-volume")
+                        ctx.warn(f"lvm2: logical volume {lv.name!r} of group {vg_name!r} not read: {ex}")
+                    else:
+                        ctx.add_file(f"{vdir}/{_safe(lv.display or lv.name)}.img", stream, length=lv.size,
+                                     meta={"logical_volume": lv.display or lv.name, "volume_group": vg_name,
+                                           "files": len(lay)})
                 else:
                     ctx.add_file(f"{vdir}/{_safe(lv.name)}.img", SegmentReader(f, 0, _runs(segs), ctx.check),
                                  length=lv.size, meta={"logical_volume": lv.name, "volume_group": vg_name,

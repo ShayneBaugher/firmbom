@@ -73,10 +73,9 @@ def test_raidz1_rebuilds_one_missing_disk_from_parity(tmp_path):
     assert not _bad(got)
 
 
-def test_raidz2_with_two_disks_missing_is_named_not_guessed(tmp_path):
-    _tree, got, warns = _scan(tmp_path, "zr2", skip=(1, 3))
-    assert "more columns are missing" in warns
-    assert "big.txt" not in got
+def test_raidz2_with_two_disks_missing_is_rebuilt_from_p_and_q(tmp_path):
+    _tree, got, _warns = _scan(tmp_path, "zr2", skip=(1, 3))
+    assert not _bad(got)  # was named closed before fs8 added Q/R reconstruction
 
 
 def test_damaged_device_is_not_used(tmp_path):

@@ -14,8 +14,9 @@ vdev offset ``off`` (a DVA offset, after the 4 MiB of labels) starts on column `
 sectors and the others ``q`` (when ``q == 0`` only ``r + parity`` columns are used); the first ``parity`` columns are
 parity, the rest are the data in order; a column that wraps past the last disk sits one sector row lower; RAID-Z1 swaps
 the first two columns when bit 20 of the offset is set. A mirror holds the same bytes at the same offset on each side.
-A column on a file that is not present is rebuilt from the P parity column when it is the only one missing; anything
-more is named closed for that block (the checksum of the block pointer decides whether any bytes are used).
+Missing data columns (files that are not present) are rebuilt from the surviving P, Q and R parity columns, as many
+columns as parity columns survive (``fs8_raidz``); anything more is named closed for that block (the checksum of the
+block pointer decides whether any bytes are used).
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from typing import Callable, Iterator
 
 from ..base import Entry, Handler, NotThisFormat, read_at
 from . import fs6_zfs as Z
+from . import fs8_raidz
 from .fs6_zfs import _Bad, _Closed
 
 MAGIC = b"FBZFSSET"
@@ -230,16 +232,11 @@ class MultiPool(Z._Pool):
         data: list[bytes | None] = []
         for disk, coff, sz in cols:
             data.append(self._leaf(top.guids[disk], coff, sz))
-        missing = [i for i in range(top.parity, len(cols)) if data[i] is None]
-        if missing:
-            if len(missing) > 1 or data[0] is None:
-                raise _Closed("raidz: more columns are missing than the P parity can rebuild")
-            acc = bytearray(data[0])
-            for i in range(top.parity, len(cols)):
-                if i != missing[0]:
-                    for k, v in enumerate(data[i]):
-                        acc[k] ^= v
-            data[missing[0]] = bytes(acc[:cols[missing[0]][2]])
+        if any(d is None for d in data[top.parity:]):
+            fixed = fs8_raidz.rebuild(data, top.parity, [c[2] for c in cols])
+            if fixed is None:
+                raise _Closed("raidz: more columns are missing than the surviving parity columns can rebuild")
+            return b"".join(fixed)[:n]
         return b"".join(data[top.parity:])[:n]
 
 
