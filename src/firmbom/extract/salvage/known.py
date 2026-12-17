@@ -147,12 +147,15 @@ def _zstd_frame_end(f: BinaryIO, pos: int, size: int) -> tuple[int, int | None] 
         at = hdr - fcs_len
         content = int.from_bytes(head[at:hdr], "little") + (256 if fcs_len == 2 else 0)
     pos += hdr
+    window, wbase = b"", 0  # block headers are read from a 1 MiB window: a seek and read per block costs ~60 us
     for _ in range(MAX_ZSTD_BLOCKS):
-        f.seek(pos)
-        b = f.read(3)
-        if len(b) != 3:
+        at = pos - wbase
+        if at < 0 or at + 3 > len(window):
+            f.seek(pos)
+            window, wbase, at = f.read(1 << 20), pos, 0
+        if at + 3 > len(window):
             return None
-        v = b[0] | b[1] << 8 | b[2] << 16
+        v = window[at] | window[at + 1] << 8 | window[at + 2] << 16
         last, kind, n = v & 1, (v >> 1) & 3, v >> 3
         if kind == 3:
             return None
