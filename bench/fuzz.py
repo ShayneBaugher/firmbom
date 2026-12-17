@@ -360,48 +360,16 @@ def _g_tuning_images() -> list[tuple[str, Path]]:
     return out
 
 
-def g_magic_index(root: Path) -> dict[str, dict[str, list[int]]]:
-    """item -> {magic hex: first 32 offsets} over corpus G's tuning images, for every handler magic.
+def g_magic_index(root: Path, magics: list[bytes] | None = None) -> dict[str, dict[str, list[int]]]:
+    """item -> {magic hex: first 32 offsets} over corpus G's tuning images, for the given magics (default: every
+    handler magic).
 
     Most G images are far larger than a seed (filesystems of 20 to 170 MB), so seeds are cut from indexed offsets
-    rather than found by reading whole images per handler. Built once (one mmap scan of the tuning images) and
-    cached in ``root``; the cache is rebuilt when the set of magics changes."""
-    from firmbom.extract.registry import handlers
+    rather than found by reading whole images per handler. The index is the incremental one of
+    ``bench.fuzzall.seedcache`` (per image content and per magic, saved as it goes), kept in ``root``."""
+    from bench.fuzzall import seedcache
 
-    magics = sorted({mg for h in handlers() for _, mg in h.magics})
-    sig = hashlib.sha256(b"\n".join(magics)).hexdigest()
-    cache = root / "seed-index.json"
-    if cache.exists():
-        try:
-            c = json.loads(cache.read_text(encoding="utf-8"))
-            if c.get("magics") == sig:
-                return c["items"]
-        except (OSError, ValueError, KeyError):
-            pass
-    import mmap
-
-    index: dict[str, dict[str, list[int]]] = {}
-    for name, path in _g_tuning_images():
-        per: dict[str, list[int]] = {}
-        if path.stat().st_size == 0:
-            index[name] = per
-            continue
-        with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-            for mg in magics:
-                pos: list[int] = []
-                i = mm.find(mg)
-                while i >= 0 and len(pos) < 32:
-                    pos.append(i)
-                    i = mm.find(mg, i + 1)
-                if pos:
-                    per[mg.hex()] = pos
-        index[name] = per
-    root.mkdir(parents=True, exist_ok=True)
-    tmp = cache.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"magics": sig, "items": index}), encoding="utf-8")
-    os.replace(tmp, cache)
-    return index
-
+    return seedcache.g_magic_index(root, magics)
 
 def _seed_files():
     if FIXTURES.exists():
@@ -457,7 +425,7 @@ def select_seeds(h: Any, scratch: Path, limit: int = SEEDS_PER_HANDLER) -> list[
         # a self-test handler needs no corpus: rebuilding the G magic index (after any handler's magics change)
         # takes minutes and made the harness's own tests depend on the bench data root
         return sorted(found, key=lambda r: (len(r), r))[:limit]
-    index = g_magic_index(data_root() / "fuzz")
+    index = g_magic_index(data_root() / "fuzz", [mg for _, mg in h.magics] if h.magics else [])
     images = dict(_g_tuning_images())
     for name, per in sorted(index.items()):
         path = images.get(name)

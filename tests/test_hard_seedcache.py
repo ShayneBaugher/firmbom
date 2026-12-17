@@ -35,6 +35,43 @@ def test_incremental_scan_and_reuse(tmp_path, monkeypatch):
     assert len(calls) == n
 
 
+def test_one_pass_scan_across_chunks(tmp_path, monkeypatch):
+    monkeypatch.setattr(S, "CHUNK", 7)
+    img = tmp_path / "a.bin"
+    data = b"xxABCDxABABCDABCD" + b"\0" * 20 + b"ABCDAB"
+    img.write_bytes(data)
+
+    def ref(m):
+        return [i for i in range(len(data)) if data.startswith(m, i)]
+    got = S._scan(img, [b"ABCD", b"AB", b"QQ"])
+    assert got == {b"ABCD".hex(): ref(b"ABCD"), b"AB".hex(): ref(b"AB")}
+
+
+def test_cache_is_saved_before_the_scan_ends(tmp_path, monkeypatch):
+    a, b = tmp_path / "a.bin", tmp_path / "b.bin"
+    a.write_bytes(b"MAGIC1")
+    b.write_bytes(b"xMAGIC1")
+    cache = tmp_path / "idx.json"
+    monkeypatch.setattr(S, "SAVE_EVERY", -1.0)
+    real = S._scan
+    seen = []
+
+    def spy(path, magics):
+        seen.append(cache.exists())
+        if path == b:
+            raise KeyboardInterrupt
+        return real(path, magics)
+
+    monkeypatch.setattr(S, "_scan", spy)
+    try:
+        S.build_index(cache, [("a", a), ("b", b)], [b"MAGIC1"])
+    except KeyboardInterrupt:
+        pass
+    assert seen == [False, True]
+    monkeypatch.setattr(S, "_scan", real)
+    assert S._load(cache)["scans"]  # image a is kept
+
+
 def test_changed_image_is_rescanned(tmp_path):
     img = tmp_path / "a.bin"
     img.write_bytes(b"xxMAGIC1")
