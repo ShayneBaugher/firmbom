@@ -91,3 +91,5 @@ tool-made image would be unverified guesswork, so it was not started.
 * bcachefs: journal replay (unclean volumes), several devices, encryption, format versions other than 1.4 checked.
 * Speed: crc32c/crc64/xxhash are pure Python; each fixture scan takes 25-35 s on the loaded machine. ZFS set tests take
   20-60 s each for the same reason.
+
+Fuzz (LVM thin/snapshot): own in-process mutation of the pool metadata blocks, the snapshot header/exception area and the PV header (1-6 byte overwrites): 120 runs, 0 exceptions. ZFS set and RAID-Z: covered by tests with a damaged device, truncated device and missing devices; bench fuzz not run (images are 64 MiB, over the tool's seed limit).
