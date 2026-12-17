@@ -274,9 +274,10 @@ IDF_COMMON_LINKED = ("cxx", "esp_common")
 # ESP_SYSTEM_INIT_FN start-up step); the anchor is defined in all 8 corpus D 5.4.5 application ELFs, with esp_timer in the
 # common requirement closure of each. (component, first release it was measured in): an older release is not assumed.
 # Not here: nvs_sec_provider and esp_vfs_console force their links too, but only a full build includes them (no common
-# component requires them), so an application built with MINIMAL_BUILD has neither; pthread is in the closure but
-# forces nothing, so the linker drops it when nothing calls it.
-IDF_REQUIRED_FORCED = (("esp_security", "5.4.0"), ("esp_timer", "5.4.0"))
+# component requires them), so an application built with MINIMAL_BUILD has neither. pthread: newlib requires it and
+# links newlib_include_pthread_impl, and pthread's CMakeLists links pthread_include_pthread_impl and four more anchors
+# (cond_var, local_storage, rwlock, semaphore); all are defined in all 8 corpus D 5.4.5 application ELFs.
+IDF_REQUIRED_FORCED = (("esp_security", "5.4.0"), ("esp_timer", "5.4.0"), ("pthread", "5.4.0"))
 # confidence of each rule: the descriptor and the architecture are facts of the image; the common requirements are the
 # SDK build system's documented rule, so a claim at the tier's lower bound (tiers.LIKELY_MIN)
 IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}

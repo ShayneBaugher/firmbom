@@ -343,6 +343,7 @@ def _implied_pack(tmp_path: Path, version: str = "9.9.9") -> dict:
         "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
         "esp_security": [["source-path", "components/esp_security/src/init.c"]],
         "esp_timer": [["source-path", "components/esp_timer/src/esp_timer_init.c"]],
+        "pthread": [["source-path", "components/pthread/pthread.c"]],
     })
     return smap.load(_pack_file(tmp_path, rel))
 
@@ -401,6 +402,7 @@ def test_a_required_component_that_forces_its_own_link_is_in_an_application_imag
                                                 _implied_pack(tmp_path))}
     assert found["esp_security"].evidence[0].method == "sdk-map-implied"
     assert found["esp_timer"].evidence[0].method == "sdk-map-implied"
+    assert found["pthread"].evidence[0].method == "sdk-map-implied"
     # a release before the one the rule was measured in (5.4) is not assumed to force the same links
     old = tmp_path / "old53"
     old.mkdir()
