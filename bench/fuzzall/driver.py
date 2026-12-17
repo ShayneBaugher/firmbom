@@ -183,6 +183,7 @@ PARTIAL_OPT_OUT: dict[str, str] = {
                     "no end marker: a cut at a frame/chunk boundary is a complete stream"),
     "ar": "the engine warns 'container yielded no members'; the oracle runs the handler alone",
     "nxp-imx-ivt": "a tail under 4 KiB is builder padding; recorded as nxp_unstored_tail",
+    "fmp-auth-image": "the payload runs to the end of the file and nothing states its length: a cut is undetectable",
     "esp-partition-table": "absent partitions are recorded on purpose (merged flash images)",
     **dict.fromkeys(("dbc", "ldf", "a2l", "arxml", "tekhex", "ti-txt", "dcm", "intel-hex",
                      "shell-installer"), "text format: a cut at a line boundary is a complete file"),
