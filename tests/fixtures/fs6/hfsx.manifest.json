@@ -1,0 +1,11 @@
+{
+ "a.txt": "be099984d26bb8877b6e6a2a5118111dbdd9cc7c8c34b7b96f61db56131ea1b0",
+ "a.txt#xattr/user.comment": "4ef08c9d80e30169aacd80f25055c1140ac4147657b1bac0cc75db9972d6a170",
+ "a.txt#xattr/user.second": "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3",
+ "docs#xattr/user.dirnote": "251ec6c377b68ceb226b2e8606ae38a6af83d885fd934ba2cb27e4826304ad59",
+ "docs/b.txt": "f957b19529906961933c5c30f8713c500a9bb5d9d0695c40d48c97a26a3594ec",
+ "docs/b.txt#xattr/com.apple.quarantine": "5887e13722159c7f36879d3ec5137731736c20c889373ea145ce5c457f44cb4a",
+ "docs/sub/blob.bin": "52eacacb519fb71450f8e046fdf136895b53b64b360f464cb432a7103965087d",
+ "docs/sub/blob.bin#xattr/user.big": "e1630f843370f402870799e14abbf2b06af2d23b0153658e1211dffabc61ad8f",
+ "emptydir#xattr/user.empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
