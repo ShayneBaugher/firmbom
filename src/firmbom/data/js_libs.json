@@ -43,7 +43,7 @@
   "jqplot": {"file": ["jquery.jqplot"], "content": ["\\bjqPlot\\s*\\n[\\s*]*Pure JavaScript plotting plugin using jQuery[\\s*]*Version:\\s*(?P<v>\\d+\\.\\d+\\.\\d+(?:r\\d+)?)\\b", "\\.jqplot\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']"], "requires": []},
   "msdropdown": {"file": [], "content": ["\\bmsBeautify\\s*=\\s*\\{\\s*version:\\s*\\{\\s*msDropdown:\\s*[\"'](?P<v>\\d+\\.\\d+(?:\\.\\d+)?)[\"']"], "requires": [], "purl_type": "generic"},
   "javascript-infovis-toolkit": {"file": ["jit"], "content": ["\\$jit\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']"], "requires": [], "purl_type": "generic"},
-  "crypto-js": {"file": [], "content": ["\\bvar CryptoJS\\s*=\\s*CryptoJS\\s*\\|\\|\\s*\\(?\\s*function\\b"], "requires": []},
+  "crypto-js": {"file": [], "content": ["CryptoJS v(?P<v>\\d+\\.\\d+\\.\\d+)\\s*\\n\\s*code\\.google\\.com/p/crypto-js", "\\bvar CryptoJS\\s*=\\s*CryptoJS\\s*\\|\\|\\s*\\(?\\s*function\\b"], "requires": []},
   "swfobject": {"file": ["swfobject"], "content": ["\\bSWFObject v(?P<v>\\d+\\.\\d+(?:\\.\\d+)?)\\b"], "requires": ["swfobject"]},
   "jquery-mousewheel": {"file": ["jquery.mousewheel", "jquery-mousewheel"], "content": ["Brandon Aaron[\\s\\S]{0,600}?\\* Version: (?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": ["mousewheel"]},
   "popper.js": {"file": ["popper"], "content": ["Kickass library to create and place poppers[\\s\\S]{0,80}?@version (?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},

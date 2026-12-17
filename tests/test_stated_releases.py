@@ -76,6 +76,13 @@ def test_header_naming_its_own_file_states_the_release(tmp_path: Path):
     assert {(c.name, c.version) for c in found} == set(got.items())
 
 
+def test_cryptojs_header_inside_a_concatenated_script():
+    text = ("var jQuery = 1;\n/*\nCryptoJS v3.1.2\ncode.google.com/p/crypto-js\n*/\n"
+            "var CryptoJS = CryptoJS || function () {};\n")
+    assert [(n, v) for n, v, *_ in web_assets.library_constants("js/jquery.js", text) if n == "crypto-js"] == [
+        ("crypto-js", "3.1.2")]
+
+
 def test_a_module_of_jquery_ui_is_jquery_ui():
     text = "/*!\n * jQuery UI Widget 1.8.14\n * Licensed MIT license\n */\n"
     assert web_assets.header_banner("js/jquery.ui.widget.js", text)[:2] == ("jquery-ui", "1.8.14")
