@@ -422,7 +422,7 @@ def _tainted_sink_lines(lines: list[str], scope: list[int], taint: re.Pattern, s
                         sanitize: re.Pattern, source: re.Pattern, name_fmt: str) -> list[tuple[int, str]]:
     names = set()
     for k in scope:
-        m = taint.search(lines[k])
+        m = taint.search(lines[k][:4096])  # (PHP_TAINT is quadratic on an endless line of assignments)
         if m:
             names.add(m.group(1))
     out = []

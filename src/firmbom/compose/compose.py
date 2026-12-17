@@ -836,8 +836,9 @@ def _declared_dependencies(raw: list, refs: dict[tuple[str, str], str]) -> dict[
     return out
 
 
-_CONTACT_EMAIL = re.compile(r"\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
-_CONTACT_URL = re.compile(r"\s*\(\s*(https?://[^()\s]+)\s*\)|\s*<\s*(https?://[^<>\s]+)\s*>")
+# (the look-behinds: a long run of blanks is tried once, not from each of its characters)
+_CONTACT_EMAIL = re.compile(r"(?<!\s)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
+_CONTACT_URL = re.compile(r"(?<!\s)\s*(?:\(\s*(https?://[^()\s]+)\s*\)|<\s*(https?://[^<>\s]+)\s*>)")
 _BARE_EMAIL = re.compile(r"^\s*([\w.+-]+@[\w-]+(?:\.[\w-]+)+)\s*$")
 
 

@@ -33,7 +33,7 @@ def norm(s: str) -> str:
 def base_name(s: str) -> str:
     s = norm(s)
     s = re.sub(r"^lib(?=[a-z0-9]{2})", "", s)
-    s = re.sub(r"(\d+(\.\d+)*)$", "", s) or s
+    s = s.rstrip("0123456789") or s  # (norm has already dropped the dots; a regex here is quadratic)
     return s
 
 

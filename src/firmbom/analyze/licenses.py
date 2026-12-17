@@ -46,7 +46,7 @@ _TERMS_START = re.compile(r"TERMS\s+AND\s+CONDITIONS\s+FOR\s+COPYING|TERMS\s+AND
                           r"|TERMS\s+AND\s+CONDITIONS\s+0\."
                           # the revised-versions section of the terms, for copies that lost the heading
                           r"|Free\s+Software\s+Foundation\s+may\s+publish\s+revised"
-                          r"|\d+\.\s+Revised\s+Versions\s+of\s+this\s+License", re.I)
+                          r"|(?<!\d)\d+\.\s+Revised\s+Versions\s+of\s+this\s+License", re.I)
 
 
 def _gpl(text: str, family: str, version: str, title: bool = False) -> tuple[str, str]:
@@ -303,8 +303,9 @@ _OPERATORS = {"AND", "OR", "WITH"}
 
 # Debian copyright files (DEP-5) name each licence in a "License:" field with the short names of the Debian
 # licensing guidelines ("GPL-2+", "Expat", "BSD-3-clause"); the field's text is the declaration of the licence.
-_DEP5_LICENCE = re.compile(r"(?m)^License:[ \t]*([^\r\n]+?)[ \t]*$")
-_DEP5_SPLIT = re.compile(r"\s+(?:and/or|or|and)\s+|\s*[,|]\s*", re.IGNORECASE)
+_DEP5_LICENCE = re.compile(r"(?m)^License:[ \t]*([^\r\n]+)")  # the readers strip the value
+# (the look-behind: a run of blanks is tried once, not from each of its characters; the parts are stripped)
+_DEP5_SPLIT = re.compile(r"(?<!\s)\s+(?:and/or|or|and)\s+|[,|]", re.IGNORECASE)
 _DEP5_NAMES = {
     "Apache-2.0": "Apache-2.0", "Apache-1.1": "Apache-1.1", "Artistic": "Artistic-1.0",
     "Artistic-2.0": "Artistic-2.0", "BSD-2-clause": "BSD-2-Clause", "BSD-3-clause": "BSD-3-Clause",
@@ -414,7 +415,7 @@ def detect_licenses(text: str) -> list[str]:
 
 
 _COPYRIGHT = re.compile(
-    r"(?:\bcopyright\b|\(c\)|©)\s*(?:\(c\)\s*)?(?:\d{4}(?:\s*[-,]\s*\d{4})*)?\s*(?:by\s+)?"
+    r"(?:\bcopyright\b|\(c\)|©)\s*(?:\(c\)\s*)?(?:\d{4}(?:\s*[-,]\s*\d{4})*\s*)?(?:by\s+)?"
     r"(?P<holder>[^\r\n]+)",
     re.IGNORECASE,
 )
@@ -439,6 +440,7 @@ _BAD_FIRST = {"notice", "notices", "holder", "holders", "owner", "owners", "auth
 def _clean_holder(raw: str, keep_dot: bool = False) -> str | None:
     """A holder name from the text after "Copyright ...". ``keep_dot`` keeps the period of a company suffix
     ("Free Software Foundation, Inc."), for statements; supplier names drop it."""
+    raw = " ".join(raw[:4096].split())  # (_CUT's "\s*<" is quadratic on a long run of blanks)
     holder = _CUT.split(raw, maxsplit=1)[0]
     dotted = bool(re.search(r"(?i)\b(?:inc|ltd|co|corp)\.$", holder.rstrip()))
     holder = " ".join(w for w in holder.split() if "@" not in w)  # an address is not part of the name
@@ -462,7 +464,7 @@ def _clean_holder(raw: str, keep_dot: bool = False) -> str | None:
 _STATEMENT = re.compile(
     r"(?im)^[ \t#*/;\-]*(?P<s>(?:copyright\b|\(c\)\s*\d|©)[^\r\n]{3,300})$")
 _STATEMENT_PLACEHOLDER = re.compile(
-    r"(?i)copyright\s*(?:\(c\))?\s*(?:<?year>?|\[yyyy\]|yyyy|\{yyyy\}|\[year\])|"
+    r"(?i)copyright\s*(?:\(c\)\s*)?(?:<?year>?|\[yyyy\]|yyyy|\{yyyy\}|\[year\])|"
     r"copyright\s+(?:notice|holders?|owners?|and\s+license|license|statement|file|laws?|\(c\)\s*$)|"
     r"copyright\s*:?\s*$|above copyright|this copyright|the copyright|copyright \(c\) <")
 MAX_STATEMENTS = 20
