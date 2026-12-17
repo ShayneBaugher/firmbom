@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterable
 
 CHUNK = 1 << 20
+SMALL_PAYLOAD = 16 << 10  # a stored file up to this size is handed to the engine in memory (identification reads no file)
+SMALL_TOTAL = 16 << 20  # most of those one container keeps
 
 
 class LimitExceeded(Exception):
@@ -53,6 +55,47 @@ class Limits:
     max_probes_per_file: int = 50_000  # magic probes spent identifying one file (carving); reaching it is recorded
     max_probe_seconds: float = 600.0  # wall time spent probing one file
     worker_memory_bytes: int = 1536 << 20  # memory one isolated handler process may commit (0: no cap)
+    # A container's time allowance counts the work the extraction used (its CPU time plus the I/O it asked for, at the
+    # nominal rate below), not the time it spent waiting for other programs or a slow disk. It starts at
+    # container_timeout_s and grows with the container's source so that a large image gets what it needs
+    # (source / container_min_rate_bytes_s). Wall-clock time is bounded separately: three times the allowance, and
+    # never more than container_ceiling_s.
+    container_min_rate_bytes_s: int = 1 << 20
+    container_io_rate_bytes_s: int = 64 << 20
+    container_ceiling_s: float = 21600.0
+    oci_merged_view: bool = False  # docker/OCI image: also list the merged root file system (layers stay as they are)
+
+    def allowance(self, source_length: int | None) -> tuple[float, float]:
+        """(work seconds, wall seconds) one container may use, given the length of its source."""
+        ceiling = max(self.container_ceiling_s, self.container_timeout_s)
+        scaled = (source_length or 0) / max(1, self.container_min_rate_bytes_s)
+        work = min(ceiling, max(self.container_timeout_s, scaled))
+        return work, min(ceiling, work * 3)
+
+    def wall_seconds(self, source_length: int | None) -> float:
+        return self.allowance(source_length)[1]
+
+
+try:  # optional: the I/O the process has done (without it only the bytes the container wrote count)
+    import psutil as _psutil
+except ImportError:  # pragma: no cover
+    _psutil = None
+_PROC: dict[int, Any] = {}
+
+
+def _process_io_bytes() -> int | None:
+    """Bytes this process has read and written so far, or None where the platform cannot say."""
+    if _psutil is None:
+        return None
+    try:
+        proc = _PROC.get(os.getpid())
+        if proc is None:
+            _PROC.clear()
+            proc = _PROC[os.getpid()] = _psutil.Process()
+        c = proc.io_counters()
+        return int(c.read_bytes + c.write_bytes)
+    except Exception:  # noqa: BLE001 - any failure to read the counters means "unknown"
+        return None
 
 
 class Budget:
@@ -79,6 +122,37 @@ class Budget:
         self.scan_bytes = 0  # extracted file bytes across the scan (scan budget only)
         self.probes = 0  # probes spent on the current file (scan budget only)
         self.probe_started = time.monotonic()
+        # the work allowance (see Limits.allowance); work is measured from here
+        self.work_limit_s = limits.allowance(source_length)[0]
+        self._cpu0 = time.process_time()
+        self._io0 = _process_io_bytes()
+        self._work_read_at = 0.0  # monotonic time of the last measurement (reading the counters is a system call)
+
+    def work_seconds(self) -> float:
+        """Work this container has used so far: CPU seconds of the process plus the I/O it did at the nominal rate."""
+        io = _process_io_bytes()
+        moved = self.bytes_written if io is None or self._io0 is None else max(0, io - self._io0)
+        return (time.process_time() - self._cpu0) + moved / max(1, self.limits.container_io_rate_bytes_s)
+
+    def _check_time(self) -> None:
+        now = time.monotonic()
+        if self.deadline is None:
+            return
+        if now > self.deadline:
+            raise LimitExceeded(
+                f"container extraction stopped by the wall-clock ceiling (the {self.limits.container_ceiling_s:g} s "
+                f"ceiling, or three times its work allowance of {self.work_limit_s:g} s)", budget="container_wall_s",
+                limit=self.limits.container_ceiling_s)
+        if now - self._work_read_at < 0.25:
+            return
+        self._work_read_at = now
+        used = self.work_seconds()
+        if used > self.work_limit_s:
+            raise LimitExceeded(
+                f"container extraction used its work allowance of {self.work_limit_s:g} s (CPU and I/O time it used: "
+                f"{used:.0f} s; allowance = container_timeout_s {self.limits.container_timeout_s:g} s, grown to "
+                f"{self.limits.container_min_rate_bytes_s >> 10} KiB/s of source up to {self.limits.container_ceiling_s:g} s)",
+                budget="container_timeout_s", limit=self.work_limit_s)
 
     # -- the limits -------------------------------------------------------------------------------
     def ratio_cap(self, source_length: int | None) -> int | None:
@@ -141,10 +215,7 @@ class Budget:
         ``entries`` (pass the current count as ``used``), ``probes`` (count and elapsed time), ``time`` (the
         container deadline)."""
         if kind == "time":
-            if self.deadline is not None and time.monotonic() > self.deadline:
-                raise LimitExceeded(f"container extraction timed out (container_timeout_s "
-                                    f"{self.limits.container_timeout_s:g})", budget="container_timeout_s",
-                                    limit=self.limits.container_timeout_s)
+            self._check_time()
             return
         if kind == "probes":
             elapsed = time.monotonic() - self.probe_started
@@ -219,6 +290,9 @@ class BlobStore:
         self.root.mkdir(parents=True, exist_ok=True)
         self.tmp = self.root / "_tmp"
         self.tmp.mkdir(exist_ok=True)
+        # the bytes of the payload the last put stored, when it was small: the caller may keep them so that the file
+        # is identified without being opened again (see ExtractContext.small)
+        self.last_small: bytes | None = None
         # blobs whose bytes this process wrote or checked in this directory (shared by every store object on the
         # same root: an isolated worker opens one per job, and its duplicates need not be read back again)
         # (with the blob's size and mtime when it was checked: a blob changed on disk since is checked again)
@@ -295,6 +369,8 @@ class BlobStore:
         """A payload that fit in one chunk: hashed in memory; a blob this store already holds is not written again."""
         sha = hashlib.sha256(data).hexdigest()
         dst = self.path(sha)
+        if len(data) <= SMALL_PAYLOAD:
+            self.last_small = data
         if self._trusted(dst, sha):
             return sha, len(data)
         # A new blob is created under its own name in one step (no temporary file and rename: on a scanned disk each
@@ -333,6 +409,7 @@ class BlobStore:
 
     def put_stream(self, src: BinaryIO, limit: int | None = None, length: int | None = None) -> tuple[str, int]:
         """Copy ``src`` (up to ``length`` bytes) into the store; raise LimitExceeded past ``limit``."""
+        self.last_small = None
         want = CHUNK if length is None else min(CHUNK, length)
         first = src.read(want) if want > 0 else b""
         if len(first) < CHUNK:
@@ -439,6 +516,8 @@ class ExtractContext:
         self.deadline = deadline
         # budget_bytes: what the scan has left for this container; source_length: the compressed input it decodes
         self.budget = Budget(limits, output_room=budget_bytes, source_length=source_length, deadline=deadline)
+        self.small: dict[str, bytes] = {}  # content of the small files stored so far, by SHA-256 (see SMALL_PAYLOAD)
+        self._small_bytes = 0
         self.consumed: int | None = None  # bytes of the source the format actually used
         self._tmpdirs: list[Path] = []
         self._next_suffix: dict[str, int] = {}
@@ -543,6 +622,10 @@ class ExtractContext:
         else:
             sha, n = self._store_stream(data, room, name, ceiling, length)
         self.budget.charge("output", n)
+        held = getattr(self.store, "last_small", None)
+        if held is not None and len(held) == n and n and sha not in self.small and self._small_bytes + n <= SMALL_TOTAL:
+            self.small[sha] = held
+            self._small_bytes += n
         return self._add(Entry(norm_rel(rel), "file", sha256=sha, size=n, mode=mode, meta=dict(meta or {})))
 
     def _store_stream(self, src: BinaryIO, room: int, name: str, ceiling: int,

@@ -151,7 +151,7 @@ def run_job(job: dict) -> dict:
     store = BlobStore(Path(job["store"]))
     workdir = Path(job["workdir"])
     workdir.mkdir(parents=True, exist_ok=True)
-    ctx = ExtractContext(store, limits, workdir, deadline=time.monotonic() + limits.container_timeout_s,
+    ctx = ExtractContext(store, limits, workdir, deadline=time.monotonic() + limits.wall_seconds(job.get("source_length")),
                          budget_bytes=job["budget"], source_length=job.get("source_length"))
     h = by_name(job["handler"])
     m = Match(job["handler"], job["offset"], job["length"], job["fmt"], job.get("info") or {})
@@ -171,6 +171,7 @@ def run_job(job: dict) -> dict:
     out["meta"] = _safe(ctx.meta)
     out["warnings"] = ctx.warnings + ([_CAP_FAILED] if _CAP_FAILED else [])
     out["consumed"] = ctx.consumed
+    out["small"] = {sha: data.hex() for sha, data in ctx.small.items()}  # small files, so the engine need not reopen them
     return out
 
 

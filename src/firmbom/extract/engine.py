@@ -26,6 +26,7 @@ from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limit
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
+from .salvage.known import known_stream
 from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
@@ -36,6 +37,7 @@ _KERNEL_PAYLOAD_MAGICS = (b"\xfd7zXZ\x00", b"\x1f\x8b\x08\x00", b"\x5d\x00\x00\x
 
 log = logging.getLogger("firmbom.extract")
 
+SMALL_KEEP = 128 << 20  # small file contents the engine holds for identification (oldest dropped first)
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
 SALVAGE_MIN = 64  # smallest firmware-level blob the salvage steps look at (each step has its own floor)
@@ -144,6 +146,20 @@ class Extractor:
         self._salvage_magics: dict[bytes, list[tuple[int, Any]]] | None = None  # magics of 4 bytes and more
         self._pairs_done: set[int] = set()  # nodes already tried as one chip of an interleaved ROM pair
         self._pe_facts: dict[str, dict | None] = {}  # sha256 of a UEFI module image -> its header facts
+        # small stored files by SHA-256 (from ExtractContext.small): identified from memory, not by reopening them
+        self._small: dict[str, bytes] = {}
+        self._small_bytes = 0
+        self._run_small: dict[str, bytes] = {}
+
+    def _keep_small(self) -> None:
+        for sha, data in self._run_small.items():
+            if sha not in self._small:
+                self._small[sha] = data
+                self._small_bytes += len(data)
+        self._run_small = {}
+        while self._small_bytes > SMALL_KEEP and self._small:  # oldest first
+            old = self._small.pop(next(iter(self._small)))
+            self._small_bytes -= len(old)
 
     def close(self) -> None:
         """End the isolated handler process; scan() and scan_dir() do this when they return."""
@@ -330,7 +346,7 @@ class Extractor:
         return max(1, src.stat().st_size - m.offset)
 
     def _run_handler(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
-        deadline = time.monotonic() + self.limits.container_timeout_s
+        deadline = time.monotonic() + self.limits.wall_seconds(self._source_length(src, m))
         if self.isolate and h.isolate:
             return self._run_isolated(h, src, m, budget)
         ctx = ExtractContext(self.store, self.limits, self.workdir / "tmp", deadline=deadline, budget_bytes=budget,
@@ -354,6 +370,7 @@ class Extractor:
             err = f"{type(e).__name__}: {e}"
         finally:
             ctx.cleanup()
+        self._run_small = ctx.small
         if err:
             ctx.warn(err)
             if not ctx.entries:
@@ -368,13 +385,16 @@ class Extractor:
             from .pool import WorkerPool
             self._pool = WorkerPool(self.workdir / "jobs", self.limits.worker_memory_bytes)
         try:
-            data = self._pool.run(job, self.limits.container_timeout_s + 30)
+            data = self._pool.run(job, self.limits.wall_seconds(job["source_length"]) + 30)
         except WorkerDied as e:
             if e.timed_out:
-                raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s",
-                                       limited=True) from None
+                wall = self.limits.wall_seconds(job["source_length"])
+                raise ExtractionFailed(f"{h.name}: the worker did not answer within the wall-clock ceiling of "
+                                       f"{wall:.0f} s (three times its work allowance, at most "
+                                       f"{self.limits.container_ceiling_s:g} s)", limited=True) from None
             raise ExtractionFailed(f"{h.name}: {e}") from None
         entries = [Entry(**e) for e in data["entries"]]
+        self._run_small = {sha: bytes.fromhex(h) for sha, h in (data.get("small") or {}).items()}
         if data.get("limit"):
             self.tree.stats.limits_hit.append(f"{h.name}: {data['limit']}")
         if data.get("error") and not entries:
@@ -492,7 +512,11 @@ class Extractor:
         path = self.tree.blob_path(node)
         f = None
         try:
-            f = open(path, "rb")
+            held = self._small.get(node.sha256)
+            if held is not None and len(held) == node.size:
+                f = io.BytesIO(held)  # stored a moment ago and held in memory: no open
+            else:
+                f = open(path, "rb")
             head = f.read(HEAD)
         except OSError as e:
             if f is not None:
@@ -560,6 +584,8 @@ class Extractor:
                 self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
+            if node.meta.get("whole_stream"):
+                return  # a known whole-file stream that a limit stopped: carving its compressed bytes finds nothing
         # a kernel ELF is carved for its payload (below): the appended-archive hosts (a bare-metal ELF's flash
         # image among them) would leave a RouterOS loader's xz-compressed kernel and initramfs unread
         kernel_elf = m0 is None and lf == "elf" and self._is_kernel_elf(path, node.path)
@@ -949,7 +975,7 @@ class Extractor:
                 results, reason = self._external_results[key]
                 report["reused"] = True
             else:
-                deadline = time.monotonic() + self.limits.container_timeout_s
+                deadline = time.monotonic() + self.limits.wall_seconds(size)
                 with tempfile.TemporaryDirectory(prefix="deep-", dir=self.workdir) as tmp:
                     source = Path(tmp) / "input.bin"
                     digest = external.stage(path, source, offset, size, deadline)
@@ -1158,6 +1184,17 @@ class Extractor:
             if not entries and warnings:
                 if warnings:
                     node.meta["warnings"] = warnings[:20]
+                stopped = next((w for w in warnings if w.startswith("limit:")), None)
+                known = known_stream(path, node.size) if stopped and m.offset == 0 else None
+                if known is not None:
+                    # a whole-file stream that a limit stopped: its framing says what it holds, and what is inside
+                    # compressed bytes is not found by carving them (that costs minutes and finds chance magics)
+                    unc = known["uncompressed"]
+                    what = (f"decodes to {unc} bytes" if unc else "decodes to an unstated size")
+                    self._unextracted(node, m.fmt, f"{m.fmt} stream of {node.size} bytes ({known['streams']} "
+                                      f"stream(s), {what}) not decoded: {stopped[6:].strip()}"[:300])
+                    node.meta["whole_stream"] = known
+                    return False
                 self._unextracted(node, m.fmt, "handler produced no entries")
                 return False
             if not entries and h.is_filesystem and not empty_volume:
@@ -1173,6 +1210,7 @@ class Extractor:
             if not any(w.startswith("limit:") for w in warnings):
                 self._done_blobs[cache_key] = (entries, meta, warnings, consumed)
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
+            self._keep_small()
         if consumed and node.size - consumed >= MIN_GAP:
             self._record_gaps(node, [(consumed, node.size - consumed)])
             node.meta["consumed"] = consumed
