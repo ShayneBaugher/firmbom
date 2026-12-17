@@ -81,7 +81,8 @@ def test_arxml_bsw_implementation_versions_and_nested_packages(tmp_path):
 def test_arxml_without_components_and_truncation(tmp_path):
     t = run(tmp_path / "a", b'<?xml version="1.0"?><AUTOSAR xmlns="http://autosar.org/schema/r4.0"><AR-PACKAGES/></AUTOSAR>',
             "e.arxml")
-    assert t.nodes[0].fmt != "arxml" or "unextracted" in t.nodes[0].meta
+    # a complete skeleton is opened empty (round 7); only a cut document is "not this format"
+    assert t.nodes[0].fmt == "arxml" and t.nodes[0].meta["format_info"]["opened_empty"] is True
     good = (FIX / "timer.arxml").read_bytes()
     for k, cut in enumerate((300, len(good) // 2, len(good) - 10)):
         run(tmp_path / f"c{k}", good[:cut], "c.arxml")

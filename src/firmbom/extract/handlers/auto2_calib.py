@@ -137,6 +137,40 @@ _AR_TAG = {k: re.compile(rf"<{k}>\s*([^<]{{1,100}})\s*</{k}>") for k in ("SW-VER
 _AR_SCHEMA = re.compile(r'(?:schemaLocation="[^"]*?|xmlns="http://autosar\.org/schema/)(r4\.0|AUTOSAR_[0-9A-Za-z_-]+\.xsd)')
 
 
+_AR_TOKEN = re.compile(r"<(/?)([A-Z][A-Z0-9-]*)(?=[\s>/])[^<>]*?(/?)>")
+_AR_SHORT = re.compile(r"\s*<SHORT-NAME>([^<]{1,200})</SHORT-NAME>")
+
+
+def _arxml_definitions(text: str, ctx) -> tuple[dict[str, int], list[str]]:
+    """The elements that sit directly in an ``<ELEMENTS>`` list of an ``AR-PACKAGE`` (data types, constants, port
+    interfaces, systems, ECU instances, ...) as ``kind<TAB>/package/name``, with their counts per kind."""
+    stack: list[str] = []
+    packages: list[str] = []
+    counts: dict[str, int] = {}
+    rows: list[str] = []
+    for n, tm in enumerate(_AR_TOKEN.finditer(text)):
+        if not n & 4095:
+            ctx.check()
+        closing, tag, selfclosed = tm.group(1), tm.group(2), tm.group(3)
+        if closing:
+            if tag in stack:
+                while stack and stack.pop() != tag:
+                    pass
+            if tag == "AR-PACKAGE" and packages:
+                packages.pop()
+            continue
+        if selfclosed:
+            continue
+        sm = _AR_SHORT.match(text, tm.end())
+        if tag == "AR-PACKAGE":
+            packages.append(sm.group(1).strip() if sm else "")
+        elif sm and len(stack) >= 2 and stack[-1] == "ELEMENTS" and stack[-2] == "AR-PACKAGE" and len(rows) < MAX_LIST:
+            counts[tag] = counts.get(tag, 0) + 1
+            rows.append("\t".join((tag, "/" + "/".join(packages) + "/" + sm.group(1).strip())))
+        stack.append(tag)
+    return counts, rows
+
+
 class Arxml(Handler):
     name = "arxml"
     magics = [(0, b"<?xml"), (0, b"\xef\xbb\xbf<?xml"), (0, b"<AUTOSAR")]
@@ -187,7 +221,17 @@ class Arxml(Handler):
                 extra = "\t".join(f"{k}={v}" for k, v in found.items())
             rows.append("\t".join((kind, "/" + "/".join(path) + "/" + name.strip(), extra)).rstrip("\t"))
         if not counts:
-            raise NotThisFormat("no software components or modules in this ARXML")
+            # a definitions-only file (data types, constants, port interfaces, system and ECU descriptions): it is
+            # still AUTOSAR XML with a root and packages, so list what its packages hold
+            counts, rows = _arxml_definitions(text, ctx)
+            if not counts:
+                if "</AUTOSAR>" not in text[-4096:]:
+                    raise NotThisFormat("no software components, modules or package elements in this ARXML")
+                # a complete document with no element in any package (a skeleton): opened, nothing to list
+                ctx.meta["arxml_empty"] = True
+                ctx.meta["opened_empty"] = True
+                return
+            ctx.meta["arxml_definitions_only"] = True
         ctx.meta["arxml_items"] = counts
         ctx.add_file("components.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
 
