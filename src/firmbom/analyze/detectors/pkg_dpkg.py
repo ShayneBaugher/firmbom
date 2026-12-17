@@ -14,7 +14,7 @@ import re
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
 from ...package_identity import deb_source
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_records, read_text
+from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, item, node_at, os_id, parse_paragraphs, read_records, read_text
 
 log = logging.getLogger("firmbom.detect.dpkg")
 
@@ -59,7 +59,7 @@ def _scan_root(root, facts=None) -> list[Candidate]:
         seen.add(node.id)
         text = read_records(root, STATUS, facts)  # a truncated database is recorded, not silently cut
         if text:
-            out.extend(_records(root, STATUS, text, ns, "package-db:dpkg"))
+            out.extend(_records(root, STATUS, text, ns, "package-db:dpkg", facts))
 
     # distroless images keep one RFC822 paragraph per file in status.d
     try:
@@ -74,20 +74,17 @@ def _scan_root(root, facts=None) -> list[Candidate]:
         seen.add(fn.id)
         text = read_text(root, path)
         if text:
-            out.extend(_records(root, path, text, ns, "package-db:dpkg-distroless"))
+            out.extend(_records(root, path, text, ns, "package-db:dpkg-distroless", facts))
     return out
 
 
-def _records(root, db: str, text: str, ns: str | None, method: str) -> list[Candidate]:
+def _records(root, db: str, text: str, ns: str | None, method: str, facts=None) -> list[Candidate]:
     out: list[Candidate] = []
     for para in parse_paragraphs(text):
-        try:
+        with item(facts, f"{root.label}{db} ({para.get('Package', '')})"):
             cand = _package(root, db, para, ns, method)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed dpkg record in %s", db, exc_info=True)
-            continue
-        if cand is not None:
-            out.append(cand)
+            if cand is not None:
+                out.append(cand)
     return out
 
 

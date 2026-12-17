@@ -15,7 +15,7 @@ import logging
 import posixpath
 
 from ...model import Candidate
-from ._util import (build_package, deb_relations, detection_roots, is_file, node_at, os_namespace, parse_paragraphs,
+from ._util import (build_package, deb_relations, detection_roots, is_file, item, node_at, os_namespace, parse_paragraphs,
                     read_records, read_text)
 
 log = logging.getLogger("firmbom.detect.opkg")
@@ -47,7 +47,10 @@ def _scan_root(root, facts=None) -> list[Candidate]:
     seen: set[int] = set()
     for pre in PREFIXES:
         # the configured places first: their info_dir goes with them
-        databases = _configured(root, pre) + [(pre + suffix, None) for suffix in STATUS_SUFFIXES]
+        configured: list[tuple[str, str | None]] = []
+        with item(facts, f"{root.label}{pre}/etc/opkg.conf"):  # a broken configuration loses only the places it names
+            configured = _configured(root, pre)
+        databases = configured + [(pre + suffix, None) for suffix in STATUS_SUFFIXES]
         for sp, info_dir in databases:
             node = node_at(root, sp)  # follows symlinks: /var/lib/opkg -> /usr/lib/opkg counts once
             if node is None or node.kind != "file" or node.id in seen:
@@ -56,7 +59,7 @@ def _scan_root(root, facts=None) -> list[Candidate]:
             text = read_records(root, sp, facts)
             if not text:
                 continue
-            out.extend(_scan_status(root, sp, pre, text, info_dir))
+            out.extend(_scan_status(root, sp, pre, text, facts, info_dir))
     return out
 
 
@@ -92,7 +95,7 @@ def _configured(root, pre: str) -> list[tuple[str, str | None]]:
     return out[:MAX_DATABASES]
 
 
-def _scan_status(root, sp: str, pre: str, text: str, info_dir: str | None = None) -> list[Candidate]:
+def _scan_status(root, sp: str, pre: str, text: str, facts=None, info_dir: str | None = None) -> list[Candidate]:
     info_dir = info_dir or posixpath.dirname(sp) + "/info"
     paras = parse_paragraphs(text)
     # with no os-release: OpenEmbedded records the recipe ("Source: openssh_9.6p1.bb"), OpenWrt a feed path
@@ -107,10 +110,8 @@ def _scan_status(root, sp: str, pre: str, text: str, info_dir: str | None = None
         name = para.get("Package", "").strip()
         if not name or "not-installed" in para.get("Status", "") or _stub(root, pre, info_dir, name, para):
             continue
-        try:
+        with item(facts, f"{root.label}{sp} ({name})"):
             out.append(_package(root, sp, pre, info_dir, name, para, ns))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed opkg record %r in %s", name, sp, exc_info=True)
     return out
 
 

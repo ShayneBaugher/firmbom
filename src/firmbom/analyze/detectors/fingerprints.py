@@ -36,6 +36,7 @@ from ...cpe_rewrites import rewrite as rewrite_cpe
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from ..rules.index import get_database
 from .signature_scan import _wanted
+from ._util import item
 
 log = logging.getLogger("firmbom.fingerprints")
 
@@ -722,31 +723,32 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
     """(sighting, coverage) for every binary of the view (``keep``: only the files at these paths)."""
     entries: list[tuple[Candidate, float]] = []
     for sha, nodes in view.unique_leaf_files().items():
-        if keep is not None:
-            nodes = [n for n in nodes if n.path in keep]
-            if not nodes:
+        with item(facts, nodes[0].path):
+            if keep is not None:
+                nodes = [n for n in nodes if n.path in keep]
+                if not nodes:
+                    continue
+            node = nodes[0]
+            if not sha or node.size < MIN_FILE or not _wanted(node):
                 continue
-        node = nodes[0]
-        if not sha or node.size < MIN_FILE or not _wanted(node):
-            continue
-        if node.fmt not in (None, "elf", "pe", "mz", "macho", "macho-fat"):
-            continue
-        if node.fmt is None and b"\0" not in _head(view, node):
-            continue  # raw blobs are binary only: a text file's words are not a component's identity
-        feats = _features(view, facts, node, pack)
-        if len(feats) < MIN_FEATURES:
-            continue
-        founds = _identify_all(pack, feats)
-        if not founds:
-            continue
-        bare = bare_versions(facts.strings(node))
-        paths = sorted({n.path for n in nodes})
-        for found in founds:
-            if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
-                # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary
-                # also states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+            if node.fmt not in (None, "elf", "pe", "mz", "macho", "macho-fat"):
                 continue
-            entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
+            if node.fmt is None and b"\0" not in _head(view, node):
+                continue  # raw blobs are binary only: a text file's words are not a component's identity
+            feats = _features(view, facts, node, pack)
+            if len(feats) < MIN_FEATURES:
+                continue
+            founds = _identify_all(pack, feats)
+            if not founds:
+                continue
+            bare = bare_versions(facts.strings(node))
+            paths = sorted({n.path for n in nodes})
+            for found in founds:
+                if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
+                    # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary
+                    # also states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+                    continue
+                entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
     return entries
 
 

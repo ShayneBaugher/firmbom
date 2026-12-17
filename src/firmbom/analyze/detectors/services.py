@@ -23,16 +23,21 @@ from __future__ import annotations
 import posixpath
 import re
 
+from ._util import item
+
 MAX_SCRIPT = 256 << 10
 MAX_UNITS = 4000
 _PATH = r"/(?:usr/(?:local/)?)?(?:s?bin|libexec|lib(?:exec)?/[\w.+-]+)/[\w.+-]+|/opt/[\w./+-]+"
-_ASSIGN = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=[\"']?(" + _PATH + r")[\"']?\s*(?:#.*)?$", re.M)
+# (indentation is [^\S\n]*, not \s*: from every line of a run of blank lines \s* reaches its end again)
+_ASSIGN = re.compile(r"^[^\S\n]*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=[\"']?(" + _PATH
+                     + r")[\"']?[^\S\n]*(?:#.*)?$", re.M)
 _DAEMON_LINES = re.compile(
-    r"procd_set_param\s+command\s+(?P<a>[^\n]+)|start-stop-daemon\b[^\n]*?(?:--exec|-x)\s+(?P<b>\S+)|"
-    r"service_start\s+(?P<c>\S+)|^\s*(?:daemon|startproc)\s+(?:-\S+\s+)*(?P<d>\S+)", re.M)
+    r"procd_set_param\s+command\s+(?P<a>[^\n]+)|"
+    r"start-stop-daemon\b(?:(?!start-stop-daemon)[^\n])*?(?:--exec|-x)\s+(?P<b>\S+)|"
+    r"service_start\s+(?P<c>\S+)|^[^\S\n]*(?:daemon|startproc)\s+(?:-\S+\s+)*(?P<d>\S+)", re.M)
 _SYSTEMD_DIRS = ("/etc/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system")
-_EXEC = re.compile(r"^\s*ExecStart\s*=\s*[-@+!:]*\s*(\S+)", re.M)
-_LISTEN = re.compile(r"^\s*Listen(Stream|Datagram|SequentialPacket)\s*=\s*(\S+)", re.M)
+_EXEC = re.compile(r"^[^\S\n]*ExecStart[^\S\n]*=[^\S\n]*(?:[-@+!:]+[^\S\n]*)?(\S+)", re.M)
+_LISTEN = re.compile(r"^[^\S\n]*Listen(Stream|Datagram|SequentialPacket)\s*=\s*(\S+)", re.M)
 _OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]{1,40}")
 MAX_OPTIONS = 200
 
@@ -42,7 +47,8 @@ def options(text: str) -> list[str]:
     return sorted(set(_OPTION.findall(text)))[:MAX_OPTIONS]
 
 
-_SOCK_SERVICE = re.compile(r"^\s*Service\s*=\s*(\S+)", re.M)
+_SOCK_SERVICE = re.compile(r"^[^\S\n]*Service\s*=\s*(\S+)", re.M)
+MAX_TOKEN = 4096  # a path; "$a$a$a..." with a long value would otherwise grow without bound
 
 
 def _subst(token: str, env: dict[str, str]) -> str:
@@ -52,18 +58,20 @@ def _subst(token: str, env: dict[str, str]) -> str:
 
 def script_daemons(text: str) -> list[str]:
     """Paths of the programs an init script starts as daemons."""
-    env = {m.group(1): m.group(2) for m in _ASSIGN.finditer(text)}
-    out: list[str] = []
+    env = {m.group(1): m.group(2) for m in _ASSIGN.finditer(text) if len(m.group(2)) <= 256}
+    out: dict[str, None] = {}
     for m in _DAEMON_LINES.finditer(text):
         raw = next(g for g in m.groups() if g)
-        first = raw.split()[0] if raw.split() else ""
+        first = next(iter(raw.split(None, 1)), "")
+        if len(first) > MAX_TOKEN:
+            continue
         p = _subst(first, env)
-        if re.fullmatch(_PATH, p) and p not in out:
-            out.append(p)
+        if len(p) <= MAX_TOKEN and re.fullmatch(_PATH, p):
+            out[p] = None
     for var in ("PROG", "DAEMON", "BIN", "EXEC", "PROGRAM", "DAEMON_BIN"):
         if var in env and env[var] not in out and re.search(r"\$\{?" + var + r"\b", text):
-            out.append(env[var])
-    return out
+            out[env[var]] = None
+    return list(out)
 
 
 def _port(value: str, proto: str) -> str | None:
@@ -83,15 +91,15 @@ def inetd_entries(text: str) -> list[tuple[str, str, str]]:
 
 
 def inittab_programs(text: str) -> list[str]:
-    out = []
+    out: dict[str, None] = {}
     for line in text.splitlines():
         line = line.split("#", 1)[0].strip()
         f = line.split(":", 3)
         if len(f) == 4 and f[2] in ("respawn", "askfirst", "once", "wait", "boot", "bootwait", "sysinit"):
             cmd = f[3].strip().lstrip("-").split()
-            if cmd and cmd[0].startswith("/") and cmd[0] not in out:
-                out.append(cmd[0])
-    return out
+            if cmd and cmd[0].startswith("/"):
+                out[cmd[0]] = None
+    return list(out)
 
 
 def _files(root, paths: list[str]) -> list[str]:
@@ -118,6 +126,18 @@ def _text(root, path: str) -> str:
         return root.text(path, MAX_SCRIPT) or ""
     except Exception:  # noqa: BLE001
         return ""
+
+
+def _lines_with(text: str):
+    """word -> the lines of ``text`` that mention it, looked up once per word."""
+    lines = text.splitlines()
+    seen: dict[str, str] = {}
+
+    def of(word: str) -> str:
+        if word not in seen:
+            seen[word] = "\n".join(l for l in lines if word in l)
+        return seen[word]
+    return of
 
 
 def root_services(root) -> list[dict]:
@@ -173,21 +193,21 @@ def root_services(root) -> list[dict]:
                         "options": options("\n".join(l for l in utext.splitlines() if l.lstrip().startswith("Exec")))})
     # ---- inetd ----
     inetd = _text(root, "/etc/inetd.conf")
-    for svc, proto, prog in inetd_entries(inetd):
+    mentions = _lines_with(inetd)
+    for svc, proto, prog in inetd_entries(inetd)[:MAX_UNITS]:
         files = _files(root, [prog])
         if files:
             port = f"{proto}/{svc}"
-            line = "\n".join(l for l in inetd.splitlines() if prog in l)
             out.append({"name": posixpath.basename(prog), "kind": "inetd", "unit": "/etc/inetd.conf", "enabled": True,
-                        "files": files, "listen": [port], "options": options(line)})
+                        "files": files, "listen": [port], "options": options(mentions(prog))})
     # ---- inittab ----
     inittab = _text(root, "/etc/inittab")
-    for prog in inittab_programs(inittab):
+    mentions = _lines_with(inittab)
+    for prog in inittab_programs(inittab)[:MAX_UNITS]:
         files = _files(root, [prog])
         if files:
-            line = "\n".join(l for l in inittab.splitlines() if prog in l)
             out.append({"name": posixpath.basename(prog), "kind": "inittab", "unit": "/etc/inittab", "enabled": True,
-                        "files": files, "listen": [], "options": options(line)})
+                        "files": files, "listen": [], "options": options(mentions(prog))})
     return out
 
 
@@ -198,7 +218,8 @@ def detect_services(view, facts) -> list:
     found: list[dict] = []
     roots = list(view.fs_roots)
     for root in roots:
-        found.extend(root_services(root))
+        with item(facts, f"{root.label} (services)"):
+            found.extend(root_services(root))
     if found:
         seen = set()
         out = []

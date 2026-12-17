@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
+from ._util import item
 
 ARXML_NAME = re.compile(r"(?i)\.arxml$")
 MAX_ARXML = 64 << 20
@@ -73,29 +74,27 @@ def detect_arxml(view, facts) -> list[Candidate]:
         if (not n.extracted and not n.meta.get("false_carve")) or n.fmt == "arxml":
             unique.setdefault(n.sha256 or "", []).append(n)
     for sha, nodes in sorted(unique.items()):
-        node = nodes[0]
-        if not any(ARXML_NAME.search(n.path) for n in nodes) or not 0 < (node.size or 0) <= MAX_ARXML:
-            continue
-        try:
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if not any(ARXML_NAME.search(n.path) for n in nodes) or not 0 < (node.size or 0) <= MAX_ARXML:
+                continue
             text = view.read(node, MAX_ARXML).decode("utf-8", "replace")
-        except OSError:
-            continue
-        if "-IMPLEMENTATION" not in text:
-            continue
-        for rec in implementations(text):
-            name = rec["short-name"]
-            props = {"firmbom:autosar_implementation": rec["kind"].upper()}
-            for k in ("ar-release-version", "vendor-id", "vendor-api-infix", "programming-language", "behavior"):
-                if rec.get(k):
-                    props[f"firmbom:autosar_{k.replace('-', '_')}"] = rec[k]
-            out.append(Candidate(
-                name=name, version=rec.get("sw-version") or None, type="library" if rec["kind"] == "bsw"
-                else "application", origin=ORIGIN_PROPRIETARY, purl_type="generic", files=[], owns_files=False,
-                group_key=f"arxml:{rec['kind']}:{name}", properties=props,
-                evidence=[Evidence("arxml:implementation", f"AUTOSAR {rec['kind'].upper()} implementation description",
-                                   node.path, "; ".join(f"{k}={rec[k]}" for k in ("short-name", "sw-version",
-                                                                                   "ar-release-version", "vendor-id")
-                                                         if rec.get(k))[:200], 0.8)]))
+            if "-IMPLEMENTATION" not in text:
+                continue
+            for rec in implementations(text):
+                name = rec["short-name"]
+                props = {"firmbom:autosar_implementation": rec["kind"].upper()}
+                for k in ("ar-release-version", "vendor-id", "vendor-api-infix", "programming-language", "behavior"):
+                    if rec.get(k):
+                        props[f"firmbom:autosar_{k.replace('-', '_')}"] = rec[k]
+                out.append(Candidate(
+                    name=name, version=rec.get("sw-version") or None, type="library" if rec["kind"] == "bsw"
+                    else "application", origin=ORIGIN_PROPRIETARY, purl_type="generic", files=[], owns_files=False,
+                    group_key=f"arxml:{rec['kind']}:{name}", properties=props,
+                    evidence=[Evidence("arxml:implementation", f"AUTOSAR {rec['kind'].upper()} implementation description",
+                                       node.path, "; ".join(f"{k}={rec[k]}" for k in ("short-name", "sw-version",
+                                                                                       "ar-release-version", "vendor-id")
+                                                             if rec.get(k))[:200], 0.8)]))
     return out
 
 

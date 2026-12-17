@@ -13,6 +13,7 @@ import re
 import sys
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 _PYZ_MEMBER = re.compile(r"^(?P<app>.*?)/[^/]*\.pyz_extracted/(?P<mod>.+)\.pyc$")
 _VERSION_MODULES = ("__version__", "version", "_version", "__about__", "__init__")
@@ -66,30 +67,29 @@ def module_version(code: bytes) -> str | None:
 def detect_frozen_python(view, facts) -> list[Candidate]:
     groups: dict[tuple[str, str], dict[str, object]] = {}
     for n in view.leaf_files():
-        m = _PYZ_MEMBER.match(n.path)
-        if not m:
-            continue
-        parts = m.group("mod").split("/")
-        top = parts[0]
-        if top in STDLIB or PYINSTALLER_INTERNAL.match(top):
-            continue
-        key = ".".join(parts[:2]) if f"{top}.{parts[1] if len(parts) > 1 else ''}" in DIST_NAMES else top
-        g = groups.setdefault((m.group("app"), key), {"files": [], "version": {}})
-        g["files"].append(n.path)  # type: ignore[union-attr]
-        if len(parts) == 2 and parts[1] in _VERSION_MODULES:
-            g["version"][parts[1]] = n  # type: ignore[index]
-        elif len(parts) == 1:  # a single-file module: its own constants
-            g["version"]["__init__"] = n  # type: ignore[index]
+        with item(facts, n.path):
+            m = _PYZ_MEMBER.match(n.path) if n.path.endswith(".pyc") else None  # (cheap test first)
+            if not m:
+                continue
+            parts = m.group("mod").split("/")
+            top = parts[0]
+            if top in STDLIB or PYINSTALLER_INTERNAL.match(top):
+                continue
+            key = ".".join(parts[:2]) if f"{top}.{parts[1] if len(parts) > 1 else ''}" in DIST_NAMES else top
+            g = groups.setdefault((m.group("app"), key), {"files": [], "version": {}})
+            g["files"].append(n.path)  # type: ignore[union-attr]
+            if len(parts) == 2 and parts[1] in _VERSION_MODULES:
+                g["version"][parts[1]] = n  # type: ignore[index]
+            elif len(parts) == 1:  # a single-file module: its own constants
+                g["version"]["__init__"] = n  # type: ignore[index]
     out: list[Candidate] = []
     for (app, key), g in sorted(groups.items()):
         version = None
         for vm in _VERSION_MODULES:
             node = g["version"].get(vm)  # type: ignore[union-attr]
             if node is not None:
-                try:
+                with item(facts, node.path):
                     version = module_version(view.read(node, 1 << 20))
-                except OSError:
-                    version = None
                 if version:
                     break
         name = DIST_NAMES.get(key, key)

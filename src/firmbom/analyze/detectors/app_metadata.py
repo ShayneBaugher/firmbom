@@ -15,16 +15,13 @@
 
 from __future__ import annotations
 
-import logging
 import posixpath
 import re
 import time
 import xml.etree.ElementTree as ET
 
 from ...model import Candidate, Evidence
-from ._util import SMALL_LIMIT, classify_origin, detection_roots, is_file, location, owned_paths, read_text
-
-log = logging.getLogger("firmbom.detect.appmeta")
+from ._util import SMALL_LIMIT, classify_origin, detection_roots, is_file, location, owned_paths, read_text, item
 
 MAX_ENTRIES = 5000
 FLATPAK_APPS = "/var/lib/flatpak/app"
@@ -126,11 +123,11 @@ def parse_metainfo(text: str) -> dict | None:
     }
 
 
-def _read_metainfo(root, path: str) -> dict | None:
+def _read_metainfo(root, path: str, facts) -> dict | None:
     text = read_text(root, path, SMALL_LIMIT)
     if not text:
         return None
-    try:
+    with item(facts, location(root, path)):
         info = parse_metainfo(text)
         if info is not None and info["external"] and info["version"] is None:
             # <releases type="external"/>: the list lives in releases/<id>.releases.xml beside the metainfo
@@ -138,9 +135,7 @@ def _read_metainfo(root, path: str) -> dict | None:
             el = xml_root(rel) if rel else None
             info["version"] = newest_release(el) if el is not None else None
         return info
-    except (ET.ParseError, ValueError):
-        log.debug("malformed metainfo %s", path)
-        return None
+    return None
 
 
 def _component(*, name: str, version: str | None, ctype: str, method: str, where: str, quote: str,
@@ -157,7 +152,7 @@ def _component(*, name: str, version: str | None, ctype: str, method: str, where
         description=(info or {}).get("summary") or None)
 
 
-def _flatpak_install(root, kind: str, d: str, ident: str, arch: str, branch: str) -> Candidate | None:
+def _flatpak_install(root, facts, kind: str, d: str, ident: str, arch: str, branch: str) -> Candidate | None:
     path = f"{d}/metadata"
     text = read_text(root, path, SMALL_LIMIT)
     section = "Application" if kind == "app" else "Runtime"
@@ -169,7 +164,7 @@ def _flatpak_install(root, kind: str, d: str, ident: str, arch: str, branch: str
     info, files = None, [path]
     if kind == "app":
         meta = f"{d}/files/share/metainfo/{name}.metainfo.xml"
-        info = _read_metainfo(root, meta)
+        info = _read_metainfo(root, meta, facts)
         if info is not None:
             version = info["version"]
             files.append(meta)
@@ -183,32 +178,29 @@ def _flatpak_install(root, kind: str, d: str, ident: str, arch: str, branch: str
         info=info, ref_detail=branch)
 
 
-def _flatpak(root) -> list[Candidate]:
+def _flatpak(root, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for kind, base in (("app", FLATPAK_APPS), ("runtime", FLATPAK_RUNTIMES)):
         for ident in _names(root, base):
             for arch in _names(root, f"{base}/{ident}"):
                 for branch in _names(root, f"{base}/{ident}/{arch}"):
-                    try:
-                        c = _flatpak_install(root, kind, f"{base}/{ident}/{arch}/{branch}/active",
-                                             ident, arch, branch)
-                    except Exception:  # noqa: BLE001
-                        log.debug("skipping flatpak install %s", ident, exc_info=True)
-                    else:
+                    d = f"{base}/{ident}/{arch}/{branch}/active"
+                    with item(facts, location(root, d)):
+                        c = _flatpak_install(root, facts, kind, d, ident, arch, branch)
                         if c is not None:
                             out.append(c)
     return out
 
 
-def _appstream(root) -> list[Candidate]:
+def _appstream(root, facts) -> list[Candidate]:
     out: list[Candidate] = []
     found = [(base, f"{base}/{f}") for base in METAINFO_DIRS for f in _names(root, base)
              if f.endswith((".metainfo.xml", ".appdata.xml"))][:MAX_ENTRIES]
     if not found:
         return out
     for base, path in found:
-        try:
-            info = _read_metainfo(root, path) if is_file(root, path) else None
+        with item(facts, location(root, path)):
+            info = _read_metainfo(root, path, facts) if is_file(root, path) else None
             if info is None:
                 continue
             props = {k: v for k, v in (("firmbom:appstream_type", info["type"]),
@@ -221,8 +213,6 @@ def _appstream(root) -> list[Candidate]:
                 where=location(root, path), quote=f"<id>{info['id']}</id>",
                 files=owned_paths(root, [path]), props=props, group=f"appmeta:appstream:{info['id']}",
                 info=info))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping metainfo %s", path, exc_info=True)
     return out
 
 
@@ -247,19 +237,16 @@ def _ostree_deployment(root, osname: str, m: re.Match, path: str) -> Candidate |
         props=props, group=f"appmeta:ostree:{osname}/{checksum}.{serial}")
 
 
-def _ostree(root) -> list[Candidate]:
+def _ostree(root, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for osname in _names(root, OSTREE_DEPLOY):
         d = f"{OSTREE_DEPLOY}/{osname}/deploy"
         for fname in _names(root, d) if _IDENT.match(osname) else []:
             m = _ORIGIN.match(fname)
-            try:
+            with item(facts, location(root, f"{d}/{fname}")):
                 c = _ostree_deployment(root, osname, m, f"{d}/{fname}") if m else None
-            except Exception:  # noqa: BLE001
-                log.debug("skipping ostree origin %s", fname, exc_info=True)
-                continue
-            if c is not None:
-                out.append(c)
+                if c is not None:
+                    out.append(c)
     return out
 
 
@@ -267,10 +254,8 @@ def detect_app_metadata(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
         for stage in (_flatpak, _ostree, _appstream):
-            try:
-                out.extend(stage(root))
-            except Exception:  # noqa: BLE001
-                log.exception("application metadata scan of %s failed", root.label)
+            with item(facts, f"application metadata of {root.label}"):
+                out.extend(stage(root, facts))
     return out
 
 

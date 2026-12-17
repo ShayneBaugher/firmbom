@@ -18,6 +18,7 @@ import re
 from pathlib import PurePosixPath
 
 from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, Candidate, Evidence
+from ._util import item
 
 MAX_MAP = 64 << 20
 HEAD = 256 << 10
@@ -25,9 +26,11 @@ MAP_NAME = re.compile(r"(?i)\.(?:map|mapfile)$")
 LINKERS = [
     (re.compile(r"IAR ELF Linker V(?P<v>\d+\.\d+(?:\.\d+)*)"), "IAR ILINK"),
     (re.compile(r"Component: (?P<c>[^\n]{1,120}?) Tool: armlink"), "armlink"),
-    (re.compile(r"TI (?:ARM|ARM Clang|C2000|MSP430|C6000|PRU)(?: Clang)? Linker[^\n]*? v(?P<v>\d+\.\d+\.\d+(?:\.\w+)?)"),
-     "TI linker"),
-    (re.compile(r"Green Hills Software[^\n]*?Linker|\bELXR\b|Load Map\b[^\n]*\n[^\n]*Image Summary"), "Green Hills linker"),
+    # (the look-aheads end a match attempt where the next one starts: a line repeating the words stays linear)
+    (re.compile(r"TI (?:ARM|ARM Clang|C2000|MSP430|C6000|PRU)(?: Clang)? Linker(?:(?!TI )[^\n])*? "
+                r"v(?P<v>\d+\.\d+\.\d+(?:\.\w+)?)"), "TI linker"),
+    (re.compile(r"Green Hills Software(?:(?!Green Hills)[^\n])*?Linker|\bELXR\b|"
+                r"Load Map\b(?:(?!Load Map)[^\n])*\n[^\n]*Image Summary"), "Green Hills linker"),
     (re.compile(r"Linker script and memory map|Archive member included to satisfy reference by file"), "GNU ld"),
 ]
 # anchored on the archive extension (the token before it is found by walking back), so that a hostile file of
@@ -129,36 +132,40 @@ def detect_linker_maps(view, facts) -> list[Candidate]:
         node = nodes[0]
         if not any(MAP_NAME.search(n.path) for n in nodes) or not 0 < (node.size or 0) <= MAX_MAP:
             continue
-        try:
+        with item(facts, node.path):
             raw = view.read(node, MAX_MAP)
-        except OSError:
-            continue
-        if b"\x00" in raw[:4096]:
-            continue
-        text = raw.decode("utf-8", "replace")
-        if not _looks_like_map(text[:HEAD]):
-            continue
-        linker = map_linker(text)
-        libs = map_libraries(text, linker)
-        merged: dict[str, dict] = {}
-        for lib in sorted(libs):
-            ident = classify(lib, linker)
-            key = (ident["name"], ident.get("version"))
-            e = merged.setdefault(key, {"ident": ident, "archives": set(), "objs": set()})
-            e["archives"].add(_base(lib))
-            e["objs"] |= {f"{_base(lib)}({o})" for o in libs[lib]}
-        for (name, version), e in sorted(merged.items(), key=lambda kv: (kv[0][0], kv[0][1] or "")):
-            ident = e["ident"]
-            props = {"firmbom:linked_archives": ", ".join(sorted(e["archives"])),
-                     "firmbom:linked_objects": str(len(e["objs"])), "firmbom:linker_map": node.path}
-            if linker:
-                props["firmbom:linker"] = linker
-            out.append(Candidate(
-                name=name, version=version, type="library", supplier=ident.get("supplier"),
-                origin=ident.get("origin", "unknown"), licenses=list(ident.get("licenses") or ()),
-                purl_type="generic", cpe=ident.get("cpe"), files=[], owns_files=False, properties=props,
-                evidence=[Evidence("linker-map", f"static library linked into the image ({linker or 'linker map'})",
-                                   node.path, ", ".join(sorted(e["objs"]))[:200], 0.75)]))
+            if b"\x00" in raw[:4096]:
+                continue
+            text = raw.decode("utf-8", "replace")
+            if _looks_like_map(text[:HEAD]):
+                out.extend(_from_map(node, text))
+    return out
+
+
+def _from_map(node, text: str) -> list[Candidate]:
+    """The libraries one linker map names."""
+    out: list[Candidate] = []
+    linker = map_linker(text)
+    libs = map_libraries(text, linker)
+    merged: dict[str, dict] = {}
+    for lib in sorted(libs):
+        ident = classify(lib, linker)
+        key = (ident["name"], ident.get("version"))
+        e = merged.setdefault(key, {"ident": ident, "archives": set(), "objs": set()})
+        e["archives"].add(_base(lib))
+        e["objs"] |= {f"{_base(lib)}({o})" for o in libs[lib]}
+    for (name, version), e in sorted(merged.items(), key=lambda kv: (kv[0][0], kv[0][1] or "")):
+        ident = e["ident"]
+        props = {"firmbom:linked_archives": ", ".join(sorted(e["archives"])),
+                 "firmbom:linked_objects": str(len(e["objs"])), "firmbom:linker_map": node.path}
+        if linker:
+            props["firmbom:linker"] = linker
+        out.append(Candidate(
+            name=name, version=version, type="library", supplier=ident.get("supplier"),
+            origin=ident.get("origin", "unknown"), licenses=list(ident.get("licenses") or ()),
+            purl_type="generic", cpe=ident.get("cpe"), files=[], owns_files=False, properties=props,
+            evidence=[Evidence("linker-map", f"static library linked into the image ({linker or 'linker map'})",
+                               node.path, ", ".join(sorted(e["objs"]))[:200], 0.75)]))
     return out
 
 

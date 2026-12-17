@@ -15,6 +15,7 @@ import re
 from ...core.textscan import blocks
 from ...core.textscan import strip_c_comments as strip_comments
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
+from ._util import item
 
 A2L_NAME = re.compile(r"(?i)\.a2l$")
 HEAD = 8 << 20
@@ -52,7 +53,7 @@ def parse_a2l(text: str) -> dict[str, str] | None:
 MAX_IMAGE = 64 << 20
 
 
-def _images_with_epk(view, a2l_path: str, epk: str) -> list[str]:
+def _images_with_epk(view, facts, a2l_path: str, epk: str) -> list[str]:
     """Files delivered beside the A2L (same directory, or unpacked from a file there: hex segments) whose bytes
     hold the EPK: the ECU software build the description belongs to."""
     if len(epk.strip()) < 6:
@@ -63,12 +64,10 @@ def _images_with_epk(view, a2l_path: str, epk: str) -> list[str]:
     for n in view.leaf_files():
         if not n.path.startswith(d) or n.path == a2l_path or A2L_NAME.search(n.path) or not 0 < (n.size or 0) <= MAX_IMAGE:
             continue
-        try:
+        with item(facts, n.path):
             with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
                 if mm.find(needle) >= 0:
                     out.append(n.path)
-        except (OSError, ValueError):
-            continue
     return sorted(out)
 
 
@@ -79,31 +78,29 @@ def detect_a2l(view, facts) -> list[Candidate]:
         if (not n.extracted and not n.meta.get("false_carve")) or n.fmt == "a2l":
             unique.setdefault(n.sha256 or "", []).append(n)
     for sha, nodes in sorted(unique.items()):
-        node = nodes[0]
-        if not any(A2L_NAME.search(n.path) for n in nodes) or not node.size:
-            continue
-        try:
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if not any(A2L_NAME.search(n.path) for n in nodes) or not node.size:
+                continue
             info = parse_a2l(view.read(node, HEAD).decode("latin-1"))
-        except OSError:
-            continue
-        if not info:
-            continue
-        name = info.get("module") or info.get("project")
-        if name in (None, "", "NONE"):
-            continue
-        props = {f"firmbom:a2l_{k}": v for k, v in sorted(info.items()) if v and k not in ("module",)}
-        images = _images_with_epk(view, node.path, info.get("epk") or "")
-        if images:
-            props["firmbom:a2l_epk_found_in"] = ", ".join(images[:5])
-        version = info.get("version") or info.get("epk") or None
-        out.append(Candidate(
-            name=name, version=version, type="firmware", supplier=info.get("supplier") or None,
-            origin=ORIGIN_PROPRIETARY, purl_type="generic", files=[n.path for n in nodes] + images, owns_files=True,
-            group_key=f"a2l:{name}:{version or ''}", properties=props,
-            description=info.get("module_long") or info.get("project_long") or None,
-            evidence=[Evidence("a2l:mod-par", "ECU software identification in an ASAM A2L description", node.path,
-                               "; ".join(f"{k}={info[k]}" for k in ("module", "version", "epk", "supplier", "ecu")
-                                         if info.get(k))[:200], 0.85)]))
+            if not info:
+                continue
+            name = info.get("module") or info.get("project")
+            if name in (None, "", "NONE"):
+                continue
+            props = {f"firmbom:a2l_{k}": v for k, v in sorted(info.items()) if v and k not in ("module",)}
+            images = _images_with_epk(view, facts, node.path, info.get("epk") or "")
+            if images:
+                props["firmbom:a2l_epk_found_in"] = ", ".join(images[:5])
+            version = info.get("version") or info.get("epk") or None
+            out.append(Candidate(
+                name=name, version=version, type="firmware", supplier=info.get("supplier") or None,
+                origin=ORIGIN_PROPRIETARY, purl_type="generic", files=[n.path for n in nodes] + images, owns_files=True,
+                group_key=f"a2l:{name}:{version or ''}", properties=props,
+                description=info.get("module_long") or info.get("project_long") or None,
+                evidence=[Evidence("a2l:mod-par", "ECU software identification in an ASAM A2L description", node.path,
+                                   "; ".join(f"{k}={info[k]}" for k in ("module", "version", "epk", "supplier", "ecu")
+                                             if info.get(k))[:200], 0.85)]))
     return out
 
 

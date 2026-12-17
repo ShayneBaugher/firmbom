@@ -52,12 +52,17 @@ class MergePasses:
         named: dict[str, list[_Comp]] = {}
         for c in self.comps.values():
             named.setdefault(_norm(c.name), []).append(c)
+        by_id: dict[str, list] = {}
+        by_name: dict[str, list] = {}  # (indexed once: normalising every signature's name per component is quadratic)
+        for s in db.signatures.values():
+            by_id.setdefault(s.id, []).append(s)
+            by_name.setdefault(_norm(s.name), []).append(s)
         for comp in list(self.comps.values()):
             if comp.version or comp.type == "cryptographic-asset" or not comp.files or \
                     any(o.version for o in named.get(_norm(comp.name), ()) if o is not comp):
                 continue
             sid = comp.properties.get("firmbom:signature")
-            sigs = [s for s in db.signatures.values() if s.id == sid or _norm(s.name) == _norm(comp.name)]
+            sigs = list({s.id: s for s in by_id.get(sid, []) + by_name.get(_norm(comp.name), [])}.values())
             if not sigs:
                 continue
             releases: dict[str, str] = {}

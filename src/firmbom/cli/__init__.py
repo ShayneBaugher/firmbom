@@ -417,6 +417,9 @@ def main(argv: list[str] | None = None) -> int:
     _add_formats(sub)
     _add_dev(sub)
     a = p.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # a name from an image that the console cannot spell ends no run
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     logging.basicConfig(level=logging.INFO if getattr(a, "verbose", False) else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")
     return a.fn(a)

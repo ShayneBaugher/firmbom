@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ..audit.compliance import license_compliance
+from ..core.clean import json_text, no_surrogates
 from .serialize import SUMMARY_LIST, component_dict as _comp_dict
 
 
@@ -65,6 +66,12 @@ def completeness(res: Any) -> list[str]:
     return out
 
 
+def _json(doc: Any, **kw: Any) -> str:
+    """``json.dumps`` for a document that leaves firmbom: a file name that is not UTF-8 reaches it as a lone
+    surrogate, which strict JSON readers refuse."""
+    return json_text(json.dumps(doc, **kw))
+
+
 def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = False,
                   cdx_version: str = "1.6") -> dict[str, Path]:
     from .cyclonedx import to_cyclonedx
@@ -87,24 +94,24 @@ def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = Fa
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
         not_assessed = {r["component"]: r["reason"] for r in (res.vulnerabilities or {}).get("not_assessed", [])}
-        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
+        p.write_text(_json(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
                                              spec_version=cdx_version, exposure=exposure,
                                              not_assessed=not_assessed or None, packs=res.info.get("packs")),
                                    indent=1), encoding="utf-8", newline="\n")  # LF on every platform
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
-        p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
+        p.write_text(_json(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
                      encoding="utf-8", newline="\n")
         written["spdx"] = p
     if "spdx3" in formats:
         p = outdir / "sbom.spdx3.json"
-        p.write_text(json.dumps(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
+        p.write_text(_json(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
                                 indent=1), encoding="utf-8", newline="\n")
         written["spdx3"] = p
     if "json" in formats:
         p = outdir / "scan.json"
-        p.write_text(json.dumps({
+        p.write_text(_json({
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             # the summary ("unidentified" is the count), and the first SUMMARY_LIST unidentified executables
@@ -139,7 +146,7 @@ def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = Fa
     if res.vulnerabilities:
         from .vulns import findings_csv
         p = outdir / "vulnerabilities.csv"
-        p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
+        p.write_text(no_surrogates(findings_csv(res.vulnerabilities["findings"])), encoding="utf-8", newline="")
         written["csv"] = p
     if res.vulnerabilities and ("openvex" in formats or "csaf" in formats):
         from .docid import document_time, input_key
@@ -151,7 +158,7 @@ def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = Fa
         for fmt, name in (("openvex", "vex.openvex.json"), ("csaf", "vex.csaf.json")):
             if fmt in formats:
                 p = outdir / name
-                p.write_text(write_document(fmt, entries, vmeta), encoding="utf-8", newline="\n")
+                p.write_text(json_text(write_document(fmt, entries, vmeta)), encoding="utf-8", newline="\n")
                 written[fmt] = p
     if "tree" in formats:
         p = outdir / "tree.jsonl"
@@ -162,6 +169,6 @@ def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = Fa
         written["tree"] = p
     if "html" in formats:
         p = outdir / "report.html"
-        p.write_text(to_html(res), encoding="utf-8", newline="\n")
+        p.write_text(no_surrogates(to_html(res)), encoding="utf-8", newline="\n")
         written["html"] = p
     return written

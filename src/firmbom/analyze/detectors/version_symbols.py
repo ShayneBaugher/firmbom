@@ -11,6 +11,7 @@ import struct
 
 from ...model import Candidate, Evidence
 from ..rules.index import get_database
+from ._util import item
 
 MAX_FILE = 64 << 20
 SHT_DYNSYM = 11
@@ -221,54 +222,55 @@ def detect_version_symbols(view, facts) -> list[Candidate]:
     names = set(SYMBOLS)
     vendor_syms = {sym for _t, sym, _r in VENDOR_VERSIONS.values()}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        n = nodes[0]
-        if n.fmt != "elf" or not 64 <= (n.size or 0) <= MAX_FILE:
-            continue
-        ef = facts.elf(n) or {}
-        syms = set(ef.get("exported_sample") or []) | set(ef.get("defined_symbols") or [])
-        if not syms & (names | vendor_syms):
-            continue
-        try:
-            with open(view.blob_path(n), "rb") as f:
-                buf = f.read()
-        except OSError:
-            continue
-        e = "<" if buf[5:6] == b"\x01" else ">"
-        paths = sorted({x.path for x in nodes})
-        for project, (text, sym, read) in sorted(VENDOR_VERSIONS.items()):
-            if sym not in syms or text not in buf:
+        with item(facts, nodes[0].path):
+            n = nodes[0]
+            if n.fmt != "elf" or not 64 <= (n.size or 0) <= MAX_FILE:
                 continue
-            version = vendor_version(buf, text, read)
-            if not version:
+            ef = facts.elf(n) or {}
+            syms = set(ef.get("exported_sample") or []) | set(ef.get("defined_symbols") or [])
+            if not syms & (names | vendor_syms):
                 continue
-            sig = db.signatures.get(project)
-            out.append(Candidate(
-                name=sig.name if sig else project, version=version, type="library",
-                supplier=sig.supplier if sig else None, origin="open-source",
-                licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
-                cpe=sig.cpe if sig else None, files=paths,
-                evidence=[Evidence(method=f"binary:vendor-version:{project}",
-                                   detail="the release the code stores beside the vendor name it reports",
-                                   location=paths[0], quote=f"{text.rstrip(bytes(1)).decode()} {version}",
-                                   confidence=0.8)],
-                properties={"firmbom:version_basis": "vendor version immediate"},
-                group_key=f"sig:{project}" if sig else f"name:{project}", description=None))
-        for sym, raw in sorted(exported_objects(buf, names).items()):
-            project, read = SYMBOLS[sym]
-            version = read(raw, e)
-            if not version:
+            try:
+                with open(view.blob_path(n), "rb") as f:
+                    buf = f.read()
+            except OSError:
                 continue
-            sig = db.signatures.get(project)
-            out.append(Candidate(
-                name=sig.name if sig else project, version=version, type="library",
-                supplier=sig.supplier if sig else None, origin="open-source",
-                licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
-                cpe=sig.cpe if sig else None, files=paths,
-                evidence=[Evidence(method=f"binary:version-symbol:{project}",
-                                   detail=f"the release the library exports as {sym}", location=paths[0],
-                                   quote=f"{sym} = {raw[:4].hex()}", confidence=0.8)],
-                properties={"firmbom:version_basis": "exported version symbol"},
-                group_key=f"sig:{project}" if sig else f"name:{project}", description=None))
+            e = "<" if buf[5:6] == b"\x01" else ">"
+            paths = sorted({x.path for x in nodes})
+            for project, (text, sym, read) in sorted(VENDOR_VERSIONS.items()):
+                if sym not in syms or text not in buf:
+                    continue
+                version = vendor_version(buf, text, read)
+                if not version:
+                    continue
+                sig = db.signatures.get(project)
+                out.append(Candidate(
+                    name=sig.name if sig else project, version=version, type="library",
+                    supplier=sig.supplier if sig else None, origin="open-source",
+                    licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
+                    cpe=sig.cpe if sig else None, files=paths,
+                    evidence=[Evidence(method=f"binary:vendor-version:{project}",
+                                       detail="the release the code stores beside the vendor name it reports",
+                                       location=paths[0], quote=f"{text.rstrip(bytes(1)).decode()} {version}",
+                                       confidence=0.8)],
+                    properties={"firmbom:version_basis": "vendor version immediate"},
+                    group_key=f"sig:{project}" if sig else f"name:{project}", description=None))
+            for sym, raw in sorted(exported_objects(buf, names).items()):
+                project, read = SYMBOLS[sym]
+                version = read(raw, e)
+                if not version:
+                    continue
+                sig = db.signatures.get(project)
+                out.append(Candidate(
+                    name=sig.name if sig else project, version=version, type="library",
+                    supplier=sig.supplier if sig else None, origin="open-source",
+                    licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
+                    cpe=sig.cpe if sig else None, files=paths,
+                    evidence=[Evidence(method=f"binary:version-symbol:{project}",
+                                       detail=f"the release the library exports as {sym}", location=paths[0],
+                                       quote=f"{sym} = {raw[:4].hex()}", confidence=0.8)],
+                    properties={"firmbom:version_basis": "exported version symbol"},
+                    group_key=f"sig:{project}" if sig else f"name:{project}", description=None))
     return out
 
 

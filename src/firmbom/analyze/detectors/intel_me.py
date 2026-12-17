@@ -20,6 +20,7 @@ import struct
 from collections import Counter
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 TAG_MN2 = b"$MN2"
 TAG_CPD = b"$CPD"
@@ -106,36 +107,37 @@ def detect_intel_me(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[str] = set()
     for n in view.files():
-        size = n.size or 0
-        if n.root is not None or n.sha256 in seen or not MIN_IMAGE <= size <= MAX_IMAGE or n.fmt == "elf":
-            continue
-        seen.add(n.sha256)
-        try:
-            with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                if mm.find(TAG_MN2) < 0:
-                    continue
-                info = scan_me(mm)
-        except (OSError, ValueError, struct.error):
-            continue
-        if not info:
-            continue
-        name, desc = _family(info)
-        props = {"firmbom:intel_me_manifests": str(info["manifests"])}
-        if info["date"]:
-            props["firmbom:intel_me_build_date"] = info["date"]
-        if len(info["versions"]) > 1:
-            props["firmbom:intel_me_versions"] = ", ".join(info["versions"])
-        parts = info["fpt_partitions"] or info["cpd_partitions"]
-        if parts:
-            props["firmbom:intel_me_partitions"] = " ".join(parts)
-        out.append(Candidate(
-            name=name, version=info["version"], type="firmware", supplier="Intel Corporation",
-            origin="proprietary", licenses=["LicenseRef-proprietary"], purl_type="generic", files=[n.path],
-            group_key=f"intel-me:{info['version']}", owns_files=False, properties=props, description=desc,
-            evidence=[Evidence("intel-me:manifest", f"$MN2 manifest version {info['version']}",
-                               f"{n.path}#0x{info['offset']:x}",
-                               f"$MN2 {info['version']}, {info['manifests']} manifests"
-                               + (f", partitions {' '.join(parts)}" if parts else ""), 0.95)]))
+        with item(facts, n.path):
+            size = n.size or 0
+            if n.root is not None or n.sha256 in seen or not MIN_IMAGE <= size <= MAX_IMAGE or n.fmt == "elf":
+                continue
+            seen.add(n.sha256)
+            try:
+                with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    if mm.find(TAG_MN2) < 0:
+                        continue
+                    info = scan_me(mm)
+            except (OSError, ValueError, struct.error):
+                continue
+            if not info:
+                continue
+            name, desc = _family(info)
+            props = {"firmbom:intel_me_manifests": str(info["manifests"])}
+            if info["date"]:
+                props["firmbom:intel_me_build_date"] = info["date"]
+            if len(info["versions"]) > 1:
+                props["firmbom:intel_me_versions"] = ", ".join(info["versions"])
+            parts = info["fpt_partitions"] or info["cpd_partitions"]
+            if parts:
+                props["firmbom:intel_me_partitions"] = " ".join(parts)
+            out.append(Candidate(
+                name=name, version=info["version"], type="firmware", supplier="Intel Corporation",
+                origin="proprietary", licenses=["LicenseRef-proprietary"], purl_type="generic", files=[n.path],
+                group_key=f"intel-me:{info['version']}", owns_files=False, properties=props, description=desc,
+                evidence=[Evidence("intel-me:manifest", f"$MN2 manifest version {info['version']}",
+                                   f"{n.path}#0x{info['offset']:x}",
+                                   f"$MN2 {info['version']}, {info['manifests']} manifests"
+                                   + (f", partitions {' '.join(parts)}" if parts else ""), 0.95)]))
     return out
 
 

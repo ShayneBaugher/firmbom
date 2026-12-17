@@ -9,12 +9,9 @@ from __future__ import annotations
 
 import base64
 import binascii
-import logging
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, read_text, token_relations, verify_digests
-
-log = logging.getLogger("firmbom.detect.apk")
+from ._util import build_package, detection_roots, item, node_at, read_text, token_relations, verify_digests
 
 DB = "/lib/apk/db/installed"
 DBS = (DB, "/usr/lib/apk/db/installed")  # the second only counts when /lib does not link to /usr/lib
@@ -24,7 +21,7 @@ NAMESPACE = "alpine"
 def detect_apk(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
-        try:
+        with item(facts, f"{root.label}: apk database"):
             seen: set[int] = set()
             for db in DBS:
                 node = node_at(root, db)
@@ -35,12 +32,8 @@ def detect_apk(view, facts) -> list[Candidate]:
                 if not text:
                     continue
                 for rec, files in parse_installed(text):
-                    try:
+                    with item(facts, f"{root.label}{db} ({rec.get('P')})"):
                         out.append(_package(root, rec, files, db))
-                    except Exception:  # noqa: BLE001
-                        log.debug("skipping malformed apk record %r", rec.get("P"), exc_info=True)
-        except Exception:  # noqa: BLE001
-            log.exception("apk scan of %s failed", root.label)
     return out
 
 

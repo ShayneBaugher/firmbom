@@ -18,6 +18,7 @@ import struct
 
 from ...model import Candidate, Evidence
 from ..rules.index import get_database
+from ._util import item
 
 MAX_FILE = 64 << 20
 MIN_FILE = 2048
@@ -70,43 +71,44 @@ def detect_code_tables(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     by_key: dict[tuple[str, str | None], Candidate] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        n = nodes[0]
-        size = n.size or 0
-        if n.fmt not in SCAN_FORMATS or not MIN_FILE <= size <= MAX_FILE:
-            continue
-        try:
-            with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                if n.fmt is None and b"\0" not in mm[:4096]:
-                    continue  # a text file is no program
-                found = find_tables(mm)
-        except (OSError, ValueError):
-            continue
-        if not found:
-            continue
-        paths = sorted({x.path for x in nodes})
-        for name, off in sorted(found.items()):
-            _tables, rx, what = TABLES[name]
-            version, lit = release_literal(facts.strings(n), rx)
-            ev = [Evidence(method=f"binary:code-tables:{name}", detail=what, location=f"{paths[0]}#0x{off:x}",
-                           confidence=0.75)]
-            if version:
-                ev.append(Evidence(method=f"binary:code-tables:{name}",
-                                   detail=f"the one release literal on {name}'s release lines in the file",
-                                   location=paths[0], quote=lit[:200], confidence=0.75))
-            key = (name, version)
-            if key in by_key:
-                by_key[key].files = sorted(set(by_key[key].files) | set(paths))
-                by_key[key].evidence.extend(ev[:1])
+        with item(facts, nodes[0].path):
+            n = nodes[0]
+            size = n.size or 0
+            if n.fmt not in SCAN_FORMATS or not MIN_FILE <= size <= MAX_FILE:
                 continue
-            sig = db.signatures.get(name)
-            props = {"firmbom:version_basis": "code-tables-and-version-string" if version else "code-tables"}
-            cand = Candidate(name=sig.name if sig else name, version=version, type="library",
-                             supplier=sig.supplier if sig else None, origin="open-source",
-                             licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
-                             cpe=sig.cpe if sig else None, files=paths, evidence=ev, properties=props,
-                             group_key=f"sig:{name}" if sig else f"code:{name}", description=None)
-            by_key[key] = cand
-            out.append(cand)
+            try:
+                with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    if n.fmt is None and b"\0" not in mm[:4096]:
+                        continue  # a text file is no program
+                    found = find_tables(mm)
+            except (OSError, ValueError):
+                continue
+            if not found:
+                continue
+            paths = sorted({x.path for x in nodes})
+            for name, off in sorted(found.items()):
+                _tables, rx, what = TABLES[name]
+                version, lit = release_literal(facts.strings(n), rx)
+                ev = [Evidence(method=f"binary:code-tables:{name}", detail=what, location=f"{paths[0]}#0x{off:x}",
+                               confidence=0.75)]
+                if version:
+                    ev.append(Evidence(method=f"binary:code-tables:{name}",
+                                       detail=f"the one release literal on {name}'s release lines in the file",
+                                       location=paths[0], quote=lit[:200], confidence=0.75))
+                key = (name, version)
+                if key in by_key:
+                    by_key[key].files = sorted(set(by_key[key].files) | set(paths))
+                    by_key[key].evidence.extend(ev[:1])
+                    continue
+                sig = db.signatures.get(name)
+                props = {"firmbom:version_basis": "code-tables-and-version-string" if version else "code-tables"}
+                cand = Candidate(name=sig.name if sig else name, version=version, type="library",
+                                 supplier=sig.supplier if sig else None, origin="open-source",
+                                 licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
+                                 cpe=sig.cpe if sig else None, files=paths, evidence=ev, properties=props,
+                                 group_key=f"sig:{name}" if sig else f"code:{name}", description=None)
+                by_key[key] = cand
+                out.append(cand)
     return out
 
 

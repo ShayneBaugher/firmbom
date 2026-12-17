@@ -40,6 +40,7 @@ import zlib
 from collections import Counter
 from typing import Any, Iterable
 
+from ..core.clean import utf8
 from ..model import Evidence
 
 log = logging.getLogger("firmbom.distro_versions")
@@ -530,7 +531,7 @@ _PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
 
 
 def _pq(s: str) -> str:
-    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in m.group(0).encode()), s)
+    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in utf8(m.group(0))), s)
 
 
 def apply(composer: Any, comps: Iterable[Any]) -> dict[str, int]:

@@ -8,16 +8,16 @@ installed files (``obj <path> <md5> <mtime>``, ``sym <path> -> <target> <mtime>`
 
 from __future__ import annotations
 
-import logging
 import re
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, read_text
-
-log = logging.getLogger("firmbom.detect.portage")
+from ._util import build_package, detection_roots, item, node_at, read_text
 
 DB = "/var/db/pkg"
 MAX_PACKAGES = 20000
+MAX_PF = 255  # PF is a directory name
+MAX_LICENSE_TEXT = 64 << 10
+MAX_GROUP_DEPTH = 32
 _PF = re.compile(r"^(?P<name>.+?)-(?P<ver>\d+(?:\.\d+)*[a-z]?(?:_(?:alpha|beta|pre|rc|p)\d*)*(?:-r\d+)?)$")
 
 
@@ -31,9 +31,11 @@ def gentoo_license(text: str) -> str:
     toks = text.replace("(", " ( ").replace(")", " ) ").split()
     pos = 0
 
-    def group(op: str) -> str:
+    def group(op: str, depth: int) -> str:
         nonlocal pos
         parts: list[str] = []
+        if depth > MAX_GROUP_DEPTH:
+            raise ValueError("LICENSE groups nested too deeply")
         while pos < len(toks):
             t = toks[pos]
             pos += 1
@@ -42,20 +44,20 @@ def gentoo_license(text: str) -> str:
             if t == "||":
                 if pos < len(toks) and toks[pos] == "(":
                     pos += 1
-                    sub = group("OR")
+                    sub = group("OR", depth + 1)
                     if sub:
                         parts.append(f"({sub})" if " " in sub else sub)
             elif t == "(" or t.endswith("?"):
                 if t.endswith("?") and pos < len(toks) and toks[pos] == "(":
                     pos += 1
-                sub = group("AND")
+                sub = group("AND", depth + 1)
                 if sub:
                     parts.append(f"({sub})" if " " in sub else sub)
             else:
                 parts.append(t)
         return f" {op} ".join(parts)
 
-    return group("AND")
+    return group("AND", 0)
 
 
 def parse_contents(text: str) -> list[str]:
@@ -77,7 +79,7 @@ def parse_contents(text: str) -> list[str]:
 def detect_portage(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
-        try:
+        with item(facts, f"{root.label}: portage database"):
             if node_at(root, DB) is None:
                 continue
             count = 0
@@ -89,19 +91,17 @@ def detect_portage(view, facts) -> list[Candidate]:
                     if node_at(root, f"{d}/CONTENTS") is None and node_at(root, f"{d}/PF") is None:
                         continue
                     count += 1
-                    try:
-                        out.append(_package(root, d, cat, pf))
-                    except Exception:  # noqa: BLE001
-                        log.debug("skipping portage record %s", d, exc_info=True)
-        except Exception:  # noqa: BLE001
-            log.exception("portage scan of %s failed", root.label)
+                    with item(facts, f"{root.label}{d}: portage record"):
+                        out.append(_package(root, facts, d, cat, pf))
     return out
 
 
-def _package(root, d: str, cat: str, pf: str) -> Candidate:
-    pf = (read_text(root, f"{d}/PF") or pf).strip() or pf
-    name, version = split_pf(pf)
-    lic = gentoo_license(read_text(root, f"{d}/LICENSE") or "")
+def _package(root, facts, d: str, cat: str, pf: str) -> Candidate:
+    pf = (read_text(root, f"{d}/PF", MAX_PF) or pf).strip() or pf
+    name, version = split_pf(pf[:MAX_PF])
+    lic = ""
+    with item(facts, f"{root.label}{d}/LICENSE"):  # the package stays without it
+        lic = gentoo_license(read_text(root, f"{d}/LICENSE", MAX_LICENSE_TEXT) or "")
     c = build_package(root, f"{d}/CONTENTS", name=name, version=version, purl_type="ebuild", namespace=cat,
                       method="package-db:portage", rel_paths=parse_contents(read_text(root, f"{d}/CONTENTS") or ""),
                       licenses=[lic] if lic else [])

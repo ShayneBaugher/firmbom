@@ -12,15 +12,13 @@ from __future__ import annotations
 import csv
 import io
 import json
-import logging
 import posixpath
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, classify_origin, declared_relations, dep_name, parse_kv, parse_paragraphs
+from ._util import SMALL_LIMIT, classify_origin, declared_relations, dep_name, item, parse_kv, parse_paragraphs
 
-log = logging.getLogger("firmbom.detect.lang")
 
 MAX_RECORD_ROWS = 100_000
 _PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
@@ -81,11 +79,12 @@ def detect_lang(view, facts) -> list[Candidate]:
         if pkg_dirs is None:
             pkg_dirs = {}
             for n in view.leaf_files():
-                m = _NPM_PKG_DIR.match(n.path)
-                if m:
-                    t = _NPM_TARBALL_DIR.search(n.path, m.end("dir"))
-                    # a shipped `npm pack` tarball is a package of its own: its files are not the outer one's
-                    pkg_dirs.setdefault(n.path[:t.end()] if t else m.group("dir"), []).append(n.path)
+                with item(facts, n.path):
+                    m = _NPM_PKG_DIR.match(n.path)
+                    if m:
+                        t = _NPM_TARBALL_DIR.search(n.path, m.end("dir"))
+                        # a shipped `npm pack` tarball is a package of its own: its files are not the outer one's
+                        pkg_dirs.setdefault(n.path[:t.end()] if t else m.group("dir"), []).append(n.path)
             for v in pkg_dirs.values():
                 v.sort()
         return pkg_dirs
@@ -99,23 +98,24 @@ def detect_lang(view, facts) -> list[Candidate]:
         if py_mods is None:
             py_mods = {}
             for n in view.leaf_files():
-                m = _PY_TOP.match(n.path)
-                if m:
-                    top = m.group("top") or m.group("mod")
-                    py_mods.setdefault((m.group("base"), top.lower()), []).append(n.path)
+                with item(facts, n.path):
+                    m = _PY_TOP.match(n.path)
+                    if m:
+                        top = m.group("top") or m.group("mod")
+                        py_mods.setdefault((m.group("base"), top.lower()), []).append(n.path)
             for v in py_mods.values():
                 v.sort()
         return py_mods
 
     for node in view.leaf_files():
         path = node.path
-        try:
+        with item(facts, path):  # one bad file must not stop the others
             if path.endswith("/METADATA") and ".dist-info/" in path:
-                c = _python(view, node, paths(), dist_info=True)
+                c = _python(view, facts, node, paths(), dist_info=True)
             elif path.endswith("/PKG-INFO") and (".egg-info/" in path or path.endswith(".egg/EGG-INFO/PKG-INFO")):
-                c = _python(view, node, paths(), dist_info=False)
+                c = _python(view, facts, node, paths(), dist_info=False)
             elif path.endswith(".egg-info") and _PY_LIB_DIR.search(path):
-                c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
+                c = _python(view, facts, node, paths(), dist_info=False)  # setuptools/distutils: a single file
             else:
                 c = False
             if c is not False:
@@ -167,22 +167,17 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _gms_properties(view, node)
             else:
                 continue
-        except Exception:  # noqa: BLE001 - one bad file must not stop the others
-            log.debug("skipping %s", path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
 
     for node in manifests:
-        try:
+        with item(facts, node.path):
             jar = _jar_of(node.path)
             if jar in pom_jars:  # the pom.properties of the same jar already gave a better identity
                 continue
             c = _manifest(view, node, jar, paths())
             if c is not None:
                 out.append(c)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping manifest %s", node.path, exc_info=True)
     return out
 
 
@@ -287,7 +282,7 @@ def _candidate(*, name: str, version: str | None, purl_type: str, namespace: str
 
 # --- Python ----------------------------------------------------------------------------
 
-def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candidate | None:
+def _python(view, facts, node: Node, index: dict[str, Node], dist_info: bool) -> Candidate | None:
     paras = parse_paragraphs(_text(view, node))
     if not paras:
         return None
@@ -305,7 +300,8 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
     if not lic:
         lic = _classifier_license(raw) or ""
     if not lic:
-        lic = _license_files(view, node, index, raw)
+        with item(facts, node.path):  # an unreadable licence file: the package stays, without it
+            lic = _license_files(view, node, index, raw)
     supplier = (head.get("Author", "") or _email_names(head.get("Author-email", "")) or head.get("Maintainer", "")
                 or _email_names(head.get("Maintainer-email", "")) or None)
     if supplier and supplier.strip().upper() in ("UNKNOWN", "NONE"):
@@ -317,20 +313,24 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
         base = posixpath.dirname(dist_dir)  # site-packages
         rec = index.get(dist_dir + "/RECORD")
         if rec is not None:
-            owns = True
-            files = _record_files(view, rec, base, index)
-            if node.path not in files:
-                files.insert(0, node.path)
+            with item(facts, rec.path):  # an unreadable file list: the package stays, owning nothing
+                owns = True
+                files = _record_files(view, rec, base, index)
+                if node.path not in files:
+                    files.insert(0, node.path)
     elif node.path.endswith("/PKG-INFO"):
         # pip-installed egg-info directory: installed-files.txt lists the files relative to it
         egg_dir = posixpath.dirname(node.path)
         lst = index.get(egg_dir + "/installed-files.txt")
         if lst is not None:
-            for line in _text(view, lst).splitlines()[:MAX_RECORD_ROWS]:
-                p = posixpath.normpath(posixpath.join(egg_dir, line.strip())) if line.strip() else ""
-                n = index.get(p) if p else None
-                if n is not None and n.kind == "file" and n.path not in files:
-                    files.append(n.path)
+            listed: dict[str, None] = {}
+            with item(facts, lst.path):
+                for line in _text(view, lst).splitlines()[:MAX_RECORD_ROWS]:
+                    p = posixpath.normpath(posixpath.join(egg_dir, line.strip())) if line.strip() else ""
+                    n = index.get(p) if p else None
+                    if n is not None and n.kind == "file":
+                        listed[n.path] = None
+            files = list(listed)
             owns = bool(files)
             if owns and node.path not in files:
                 files.insert(0, node.path)
@@ -351,7 +351,8 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
     return c
 
 
-_REQUIRES_DIST = re.compile(r"(?m)^Requires-Dist:\s*(.+?)\s*$")
+# (a value is matched greedily from its first character and stripped: "(.+?)\s*$" is quadratic on long blanks)
+_REQUIRES_DIST = re.compile(r"(?m)^Requires-Dist:[ \t]*(\S.*)")
 
 
 def pep503(name: str) -> str:
@@ -359,7 +360,7 @@ def pep503(name: str) -> str:
 
 
 _OSI_CLASSIFIER = re.compile(r"(?m)^Classifier:\s*License :: OSI Approved\b")
-_LICENSE_FILE = re.compile(r"(?m)^License-File:\s*(\S.*?)\s*$")
+_LICENSE_FILE = re.compile(r"(?m)^License-File:[ \t]*(\S.*)")
 
 
 def _license_files(view, node: Node, index: dict[str, Node], raw: str) -> str:
@@ -368,7 +369,7 @@ def _license_files(view, node: Node, index: dict[str, Node], raw: str) -> str:
     d = posixpath.dirname(node.path)
     found: list[str] = []
     for rel in _LICENSE_FILE.findall(raw)[:8]:
-        for p in (f"{d}/licenses/{rel}", f"{d}/{rel}"):
+        for p in (f"{d}/licenses/{rel.rstrip()}", f"{d}/{rel.rstrip()}"):
             n = index.get(posixpath.normpath(p))
             if n is not None and n.kind == "file":
                 for x in detect_licenses(_text(view, n, 65536)):
@@ -380,7 +381,7 @@ def _license_files(view, node: Node, index: dict[str, Node], raw: str) -> str:
 
 def _email_names(text: str) -> str:
     """'Ann Lee <ann@x.org>, Bo <bo@y.org>' -> 'Ann Lee, Bo' (addresses are not supplier names)."""
-    names = [re.sub(r"\s*<[^>]*>", "", p).strip().strip('"') for p in text.split(",")]
+    names = [re.sub(r"<[^<>]*>", "", p).strip().strip('"') for p in text.split(",")]
     return ", ".join(n for n in names if n and "@" not in n)
 
 
@@ -405,31 +406,33 @@ _TROVE_LICENSE = {
     "Boost Software License 1.0 (BSL-1.0)": "BSL-1.0", "zlib/libpng License": "Zlib",
     "Universal Permissive License (UPL)": "UPL-1.0", "European Union Public Licence 1.2 (EUPL 1.2)": "EUPL-1.2",
 }
-_CLASSIFIER = re.compile(r"^Classifier:\s*License\s*::\s*(?:OSI Approved\s*::\s*)?(?P<lic>[^\r\n]+?)\s*$", re.M)
+_CLASSIFIER = re.compile(r"^Classifier:\s*License\s*::\s*(?:OSI Approved\s*::\s*)?(?P<lic>[^\s][^\r\n]*)", re.M)
 
 
 def _classifier_license(text: str) -> str | None:
     found = []
     for m in _CLASSIFIER.finditer(text):
-        lic = _TROVE_LICENSE.get(m.group("lic"))
+        lic = _TROVE_LICENSE.get(m.group("lic").rstrip())
         if lic and lic not in found:
             found.append(lic)
     return " OR ".join(found) if found else None  # several licence classifiers: the package offers each
 
 
 def _record_files(view, rec: Node, base: str, index: dict[str, Node]) -> list[str]:
-    out: list[str] = []
+    out: dict[str, None] = {}
     text = _text(view, rec, 64 << 20)
-    for i, row in enumerate(csv.reader(io.StringIO(text))):
-        if i >= MAX_RECORD_ROWS:
-            break
+    for line in text.splitlines()[:MAX_RECORD_ROWS]:
+        try:
+            row = next(csv.reader([line]), None)
+        except csv.Error:  # one unreadable row (a field over csv's size limit) costs that file only
+            continue
         if not row or not row[0].strip():
             continue
         p = posixpath.normpath(posixpath.join(base, row[0].strip()))
         n = index.get(p)
-        if n is not None and n.kind == "file" and p not in out:
-            out.append(n.path)
-    return out
+        if n is not None and n.kind == "file":
+            out[n.path] = None
+    return list(out)
 
 
 # --- npm -------------------------------------------------------------------------------
@@ -514,9 +517,10 @@ def _npm_license(data: dict) -> list[str]:
     if isinstance(lic, str):
         return [lic]
     out = []
-    for item in data.get("licenses") or []:
-        if isinstance(item, dict) and isinstance(item.get("type"), str):
-            out.append(item["type"])
+    many = data.get("licenses")
+    for entry in many if isinstance(many, list) else []:
+        if isinstance(entry, dict) and isinstance(entry.get("type"), str):
+            out.append(entry["type"])
     return out
 
 
@@ -525,7 +529,7 @@ def _npm_license(data: dict) -> list[str]:
 def _json_doc(view, node: Node, limit: int = 8 << 20):
     try:
         return json.loads(_text(view, node, limit))
-    except (ValueError, RecursionError):
+    except ValueError:  # not JSON; nesting too deep for the parser is left to the caller's record
         return None
 
 
@@ -541,11 +545,14 @@ def _str_list(value) -> list[str]:
 # <prefix>/conda-meta/<name>-<version>-<build>.json: name, version, build, channel, license, files (relative to
 # the environment prefix). The package owns its files.
 
-_CONDA_META = re.compile(r"^(?P<prefix>.*)/conda-meta/[^/]+-[^/]+-[^/]+\.json$")
+_CONDA_META = re.compile(r"^(?P<prefix>.*)/conda-meta/(?P<file>[^/]+)\.json$")
 
 
 def _conda(view, node: Node, index: dict[str, Node]) -> Candidate | None:
     m = _CONDA_META.match(node.path)
+    # <name>-<version>-<build>.json (one regex for the three parts is cubic in a name of many dashes)
+    if m and not all(parts := m.group("file").rsplit("-", 2)) or m and len(parts) != 3:
+        m = None
     data = _json_doc(view, node) if m else None
     if not isinstance(data, dict) or not isinstance(data.get("name"), str) or not isinstance(data.get("version"), str):
         return None
@@ -568,9 +575,10 @@ def _conda(view, node: Node, index: dict[str, Node]) -> Candidate | None:
 # ..."/>. Linux distributions install them under /usr/lib/swidtag/<regid>/, Windows under ProgramData/regid.*.
 # Corpus tags describe installers and supplemental tags extend another tag: neither is an installed product.
 
-_SWID_ROOT = re.compile(r"<(?:\w+:)?SoftwareIdentity\b(?P<attrs>[^>]*)>", re.S)
-_SWID_ENTITY = re.compile(r"<(?:\w+:)?Entity\b(?P<attrs>[^>]*?)/?>", re.S)
-_XML_ATTR = re.compile(r"""([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+# ([^<>], not [^>]: a run of unclosed tags must not be scanned to the end once per tag)
+_SWID_ROOT = re.compile(r"<(?:\w+:)?SoftwareIdentity\b(?P<attrs>[^<>]*)>", re.S)
+_SWID_ENTITY = re.compile(r"<(?:\w+:)?Entity\b(?P<attrs>[^<>]*?)/?>", re.S)
+_XML_ATTR = re.compile(r"""(?<![\w:.-])([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 
 
 def _xml_attrs(s: str) -> dict[str, str]:
@@ -607,10 +615,11 @@ def _swidtag(view, node: Node) -> Candidate | None:
 
 # --- Ruby gems -------------------------------------------------------------------------
 
-_GEM_NAME = re.compile(r"""^\s*\w+\.name\s*=\s*["']([^"']+)["']""", re.M)
-_GEM_VERSION = re.compile(r"""^\s*\w+\.version\s*=\s*["']([^"']+)["']""", re.M)
-_GEM_LICENSES = re.compile(r"""^\s*\w+\.licenses\s*=\s*\[([^\]]*)\]""", re.M)
-_GEM_LICENSE = re.compile(r"""^\s*\w+\.license\s*=\s*["']([^"']+)["']""", re.M)
+# (indentation is [^\S\n]*, not \s*: from every line of a run of blank lines \s* reaches its end again)
+_GEM_NAME = re.compile(r"""^[^\S\n]*\w+\.name\s*=\s*["']([^"']+)["']""", re.M)
+_GEM_VERSION = re.compile(r"""^[^\S\n]*\w+\.version\s*=\s*["']([^"']+)["']""", re.M)
+_GEM_LICENSES = re.compile(r"""^[^\S\n]*\w+\.licenses\s*=\s*\[([^\]\[]*)\]""", re.M)
+_GEM_LICENSE = re.compile(r"""^[^\S\n]*\w+\.license\s*=\s*["']([^"']+)["']""", re.M)
 
 
 def _stem_name_version(stem: str) -> tuple[str, str | None]:
@@ -778,15 +787,20 @@ def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
 
 # --- pkg-config ------------------------------------------------------------------------
 
-_PC_FIELD = re.compile(r"^(Name|Version|Libs)\s*:\s*(.*?)\s*$", re.M)
-_PC_VAR = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(.*?)\s*$", re.M)
+_PC_FIELD = re.compile(r"^(Name|Version|Libs)[ \t]*:(.*)", re.M)  # values are stripped by the reader
+_PC_VAR = re.compile(r"^([A-Za-z_][\w.]*)[ \t]*=(.*)", re.M)
 _PC_REF = re.compile(r"\$\{([A-Za-z_][\w.]*)\}")
 # the licence header of a module file stating the project it belongs to (systemd's .pc files)
 _PC_PART_OF = re.compile(r"^#\s*This file is part of ([A-Za-z][\w.+-]{1,40}?)\.?\s*$", re.M)
 
 
+MAX_PC_VALUE = 4096  # variables that repeat each other would otherwise grow without bound
+
+
 def _pc_expand(value: str, variables: dict[str, str]) -> str:
     for _ in range(6):  # Version: ${version} with version=1.2 defined above; libdir=${exec_prefix}/lib
+        if len(value) > MAX_PC_VALUE:
+            return ""
         if "${" not in value:
             break
         value = _PC_REF.sub(lambda m: variables.get(m.group(1), m.group(0)), value)
@@ -819,7 +833,7 @@ def _pc_libraries(module: str, title: str, libs: str, libdir: str, node: Node,
     prefix = node.path[: len(node.path) - len(node.rel)]
     names = {re.sub(r"[^a-z0-9]", "", x.lower()) for x in (module, title) if x}
     out: list[str] = []
-    for lib in dict.fromkeys(_PC_LIB.findall(libs)):
+    for lib in list(dict.fromkeys(_PC_LIB.findall(libs)))[:64]:
         n = re.sub(r"[^a-z0-9]", "", lib.lower())
         if lib in _PC_SYSTEM_LIBS or len(n) < 3 or not any(n in x for x in names):
             continue
@@ -835,10 +849,10 @@ def _pkgconfig(view, node: Node, lib_dirs: dict[str, list[str]] | None = None) -
     package database the .pc files are build metadata of packages already listed. Its own libraries (Libs)
     are its files too."""
     text = _text(view, node)
-    variables = {m.group(1): m.group(2) for m in _PC_VAR.finditer(text)}
+    variables = {m.group(1): m.group(2).strip() for m in _PC_VAR.finditer(text)}
     vals: dict[str, str] = {}
     for m in _PC_FIELD.finditer(text):
-        vals.setdefault(m.group(1), m.group(2))
+        vals.setdefault(m.group(1), m.group(2).strip())
     module = posixpath.basename(node.path)[: -len(".pc")]
     if not module or "Name" not in vals:
         return None

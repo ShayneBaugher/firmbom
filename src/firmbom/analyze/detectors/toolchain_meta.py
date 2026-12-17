@@ -21,7 +21,7 @@ from collections import Counter
 from typing import Any
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
-from ._util import detection_roots, location, read_text
+from ._util import detection_roots, item, location, read_text
 
 # (name, release pattern, supplier, licence, CPE) of the compilers whose release .comment states
 COMPILERS = (
@@ -39,22 +39,23 @@ def detect_comment_compilers(view, facts) -> list[Candidate]:
     files: dict[tuple[str, str], list[str]] = {}
     evidence: dict[tuple[str, str], list[Evidence]] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        comments = (facts.elf(node) or {}).get("comment") or []
-        for name, rx, _supplier, _lic, _cpe in COMPILERS:
-            for text in comments:
-                m = rx.search(text)
-                if not m:
-                    continue
-                key = (name, m.group(1))
-                files.setdefault(key, []).extend(n.path for n in nodes)
-                if len(evidence.setdefault(key, [])) < 10:
-                    evidence[key].append(Evidence(method="elf:comment",
-                                                  detail=f"{name} release in .comment", location=node.path,
-                                                  quote=text.strip()[:200], confidence=0.9))
-                break
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            comments = (facts.elf(node) or {}).get("comment") or []
+            for name, rx, _supplier, _lic, _cpe in COMPILERS:
+                for text in comments:
+                    m = rx.search(text)
+                    if not m:
+                        continue
+                    key = (name, m.group(1))
+                    files.setdefault(key, []).extend(n.path for n in nodes)
+                    if len(evidence.setdefault(key, [])) < 10:
+                        evidence[key].append(Evidence(method="elf:comment",
+                                                      detail=f"{name} release in .comment", location=node.path,
+                                                      quote=text.strip()[:200], confidence=0.9))
+                    break
     out: list[Candidate] = []
     for (name, ver), paths in sorted(files.items()):
         _n, _rx, supplier, lic, cpe = next(c for c in COMPILERS if c[0] == name)
@@ -92,23 +93,24 @@ def toolchain_overview(view, facts) -> dict[str, Any]:
     arm: dict[str, Counter] = {}
     commits: set[str] = set()
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node) or {}
-        comments = ef.get("comment") or []
-        for text in comments:
-            if COMPILER_TEXT.search(text):
-                labels[text.strip()[:160]] += 1
-        attrs = ef.get("arm_attributes")
-        if isinstance(attrs, dict):
-            for key in ("cpu_arch", "cpu_name", "cpu_arch_profile", "abi_vfp_args", "compatibility"):
-                if attrs.get(key):
-                    arm.setdefault(key, Counter())[str(attrs[key])] += 1
-        if ef.get("rust_deps") or any("rustc" in c.lower() for c in comments):
-            for _off, s in facts.strings(node):
-                if "/rustc/" in s:
-                    commits.update(m.group(1) for m in RUSTC_SOURCE.finditer(s))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ef = facts.elf(node) or {}
+            comments = ef.get("comment") or []
+            for text in comments:
+                if COMPILER_TEXT.search(text):
+                    labels[text.strip()[:160]] += 1
+            attrs = ef.get("arm_attributes")
+            if isinstance(attrs, dict):
+                for key in ("cpu_arch", "cpu_name", "cpu_arch_profile", "abi_vfp_args", "compatibility"):
+                    if attrs.get(key):
+                        arm.setdefault(key, Counter())[str(attrs[key])] += 1
+            if ef.get("rust_deps") or any("rustc" in c.lower() for c in comments):
+                for _off, s in facts.strings(node):
+                    if "/rustc/" in s:
+                        commits.update(m.group(1) for m in RUSTC_SOURCE.finditer(s))
     out: dict[str, Any] = {}
     if labels:
         out["compiler_comments"] = {k: v for k, v in sorted(labels.items())}
