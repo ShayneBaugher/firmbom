@@ -824,14 +824,15 @@ def _sweep_text(elf: Elf, text: list, cs: Cs, arch: Arch, thumb: bool, plt_range
             if budget[0] < 0:
                 raise _Budget()
             delay = 8 if arch.kind == "mips" else ins.size
-            if ins.group(CS_GRP_CALL):
+            groups = ins.groups  # (``ins.group(g)`` is ``g in ins.groups``, which builds the list on every call)
+            if CS_GRP_CALL in groups:
                 tgt = _direct(ins, arch)
                 calls.append((ins.address, tgt))
                 if tgt is not None:
                     pred_count[tgt] = pred_count.get(tgt, 0) + 1
-            elif ins.group(CS_GRP_JUMP) or ins.group(CS_GRP_RET):
+            elif CS_GRP_JUMP in groups or CS_GRP_RET in groups:
                 tgt = _direct(ins, arch)
-                uncond = ins.group(CS_GRP_RET) or _unconditional(ins)
+                uncond = CS_GRP_RET in groups or _unconditional(ins)
                 if tgt is not None:
                     starts.add(tgt)
                     pred_count[tgt] = pred_count.get(tgt, 0) + 1
