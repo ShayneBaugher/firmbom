@@ -279,10 +279,33 @@ class BlobStore:
         dst = self.path(sha)
         if sha in self._verified and dst.exists():
             return sha, len(data)
-        fd, name = tempfile.mkstemp(dir=self.tmp)
+        # A new blob is created under its own name in one step (no temporary file and rename: on a scanned disk each
+        # costs milliseconds). A partial file left by a crash is harmless: a blob found on disk is hashed before it
+        # stands in for new content (``_blob_ok``), and it is then replaced.
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+        try:
+            try:
+                fd = os.open(dst, flags)
+            except FileNotFoundError:
+                dst.parent.mkdir(exist_ok=True)
+                fd = os.open(dst, flags)
+        except FileExistsError:
+            if self._blob_ok(dst, sha, len(data)):
+                return sha, len(data)
+            fd = -1
+        if fd >= 0:
+            try:
+                with os.fdopen(fd, "wb") as out:
+                    out.write(data)
+            except BaseException:
+                dst.unlink(missing_ok=True)
+                raise
+            self._verified.add(sha)
+            return sha, len(data)
+        tmp_fd, name = tempfile.mkstemp(dir=self.tmp)  # a damaged or foreign blob under this name: replace it
         tmp = Path(name)
         try:
-            with os.fdopen(fd, "wb") as out:
+            with os.fdopen(tmp_fd, "wb") as out:
                 out.write(data)
             self._commit(tmp, sha)
             return sha, len(data)
