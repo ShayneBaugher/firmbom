@@ -19,3 +19,6 @@ Fixtures of the harden lane.
 - `found/elfzip-cut-header.bin`, `found/elfzip-short-phentsize.bin`: ELF headers that crashed the elf-appended-zip probe (bench.fuzzall round 4, seed 1); kept as found.
 - `found/wince-huge-image-claim.bin`: 16 KB B000FF file whose header claims a 1 GiB image (bench.fuzzall round 4, seed 1); kept as found.
 - `zlqs_lzma_dict.bin`: 200-byte squashfs 2.0 `zlqs` image that made the legacy reader allocate over 1 GiB (bench.fuzzall round 6, seed 1): every block tried an LZMA decoder with a 64 MiB dictionary and the kept exception tracebacks held them all. Kept as found.
+
+- `zpaq_bomb_400m.zpaq` (1,138 bytes): 400,000,000 zero bytes archived with `zpaq` 7.15 (Debian package, WSL): `head -c 400000000 /dev/zero > z.bin; zpaq a b.zpaq z.bin -m1` (round 7 harden lane). A decompression bomb for the ZPAQ reader.
+- `seeds/zfs`, `seeds/lvm2-vg-set`, `seeds/zpaq`, `seeds/uefi-te` (round 7): copies of `fs6/zfs_label.bin`, `fs6/lvmset_head.bin` (both gzip -9, mtime 0), `cod6/zpaq/s_pcomp.zpaq` and `z_m1.zpaq`, `real4/pei-small.te`. `png-in-blob` and `jpeg-in-blob` have no seed: they never match at offset 0 and the fuzzer feeds the handler only offset 0 (they are covered by in-process mutation in `tests/test_hard_round7.py`).
