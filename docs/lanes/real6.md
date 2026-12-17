@@ -13,7 +13,7 @@ No image is committed; the one fixture is a cbfstool-built ROM (`tests/fixtures/
 | webOS OSE 2.28.0 raspberrypi4-64 `.wic` | github.com/webosose/build-webos (round 5's download) | 3.9 GB | extraction only, 6,056 s on the loaded machine: 283,242 nodes (253,164 files, 25,806 symlinks, 4,272 dirs), 0 limits, 0 errors, 0 warnings, 0 containers not extracted. MBR, FAT boot partition (kernel `Image` as PE, dtbs, `start*.elf` pieces), ext4 root; 2,316 ELF, 1,537 gzip (all opened), 156 xz, 77 Chromium paks (opened by the round-5 reader), 241,708 text. 4,122 `data` leaves and 224 untyped files classified below. With the default 1,800 s container timeout the ext4 is cut off (round 5's "stopped without a result" was this): 14,996 nodes and one `container extraction timed out` limit |
 | AGL IVI demo (Qt) raspberrypi4-64 `.wic.zst`, release `walleye` 22.91.0 | download.automotivelinux.org/AGL/release/walleye/22.91.0 | 1.2 GB (zst), 7.5 GB image | NOT finished. The wic decodes (zstd) to a 7.5 GB image, the ext4 root (92,749 inodes in use) was being extracted: 82,889 files in the blob store after 7 h 20 min with the disk saturated by other sessions; I stopped it. No classification. Partition layout and the zstd stage worked (the 136 MB FAT boot partition and the ext4 were identified) |
 | Intel IFWI/CSME in fwupd capsules: Framework Laptop 12 (13th gen) CSME ACD, same machine's system firmware, StarBook MkVI (coreboot), Dell Latitude 5350 | fwupd.org (LVFS) | 5.7, 36, 34, 30 MB | extraction only, 35-40 s each, no limits and no errors. See "Intel firmware" below |
-| BeagleBone/BeaglePlay Debian 11.6 minimal arm64 `.img.xz` | rcn-ee.com/rootfs/bb.org/testing/2023-04-06 | 545 MB (xz) | see the bottom of this file (started last; result only if it finished) |
+| BeaglePlay Debian 11.6 minimal arm64 `.img.xz` | rcn-ee.com/rootfs/bb.org/testing/2023-04-06 | 545 MB (xz) | extraction only, 1,278 s: 55,142 nodes, 0 limits, 0 errors, 0 containers not extracted. xz image, MBR, FAT boot partition and ext4 root; 12,240 ELF, 4,293 gzip and 3,050 xz members opened, 307 dtbs, 11 FIT images, 5 TI K3 boot images, Realtek firmware containers. 4,312 `data` leaves, all closed by design: TZif (1,164), `.pyc` (1,152), Linux console fonts (~450), linux-firmware blobs (`.bin/.fw/.ucode/.dfu/.sfi/.ddc`, ~1,200: vendor firmware without public layout), vim spell/keymap files, GPG keyrings, DER test vectors, a git pack (`.pack`, `.idx`) of a source checkout under `/opt/source` (only its zlib objects are carved; a git pack reader would be a small missing format, left) |
 
 Looked for and not scanned: NXP and TI SDK images need a login (the TI link returns a login page); NuttX / RT-Thread /
 FreeRTOS publish no prebuilt public images (same as round 5); AGL `h3ulcb`/`raspberrypi5` and the other AGL boards are
@@ -83,7 +83,7 @@ default settings when the disk is shared.
 
 - AGL IVI image (above): the extraction takes more than 7 h on this machine, I stopped it.
 - Dell capsule (finding 2).
-- BeagleBone, TI, NXP SDK images beyond the one Debian BeaglePlay image (see below); no NuttX/RT-Thread/FreeRTOS images exist as public prebuilts.
+- BeagleBone/TI/NXP SDK images beyond the one Debian BeaglePlay image; no NuttX/RT-Thread/FreeRTOS images exist as public prebuilts.
 - The `container_timeout_s` default is wall-clock, so a slow shared disk causes a "limit" on large images. A
   coordinator decision: either document the setting for big images or make the limit count CPU time of the worker
   (outside this lane: `extract/base.py`).
