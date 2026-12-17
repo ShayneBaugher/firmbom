@@ -39,6 +39,8 @@ def _add_scan(sub: Any) -> None:
     s.add_argument("--deep-extract", action="store_true", help="try optional unblob and Binwalk v3 on unresolved firmware")
     s.add_argument("--max-bytes", type=float, help="maximum total extracted size in GiB (default 64)")
     s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
+    s.add_argument("--oci-merged-view", action="store_true",
+                   help="docker/OCI image archives: also list the merged root file system under merged/<n>/ (layers stay)")
     s.add_argument("--timings", action="store_true",
                    help="include wall-clock durations in scan.json (outputs are otherwise byte-reproducible; "
                         "the document timestamp is SOURCE_DATE_EPOCH or the input's modification time)")

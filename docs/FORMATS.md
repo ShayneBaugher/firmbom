@@ -192,3 +192,12 @@ Details per lane are in `docs/lanes/{engine8,speed8,real8,fs8,harden8}.md`.
 - **Speed:** Capstone sweeps read the decoder's result array (-37% CPU on a RouterOS scan, byte-identical output).
 - **Hardening:** the fuzz seed index is one read pass per image, saved as it goes, and shared across runs (the round-7 fuzz runs never finished because of it); LZMA-alone dictionaries in coreboot payloads and CBFS files are sized to the output (a 4 GiB dictionary claim raised MemoryError).
 - **Open:** a "named leaf" annotation for raw images that must stay visible to detectors (raw Cortex-M `.bin`), `weakness/absint.py` still decodes with the slow path, AGL images still need hours on a slow disk.
+## Added in the ninth unpack round of 2026-12-17
+
+Details per lane are in `docs/lanes/{engine9,speed9,real9,codec9,harden9}.md`.
+
+- **Engine:** a named-leaf annotation (`Handler.named_leaf`) names a raw image without marking it extracted, so detectors still scan it; first user is `cortexm-image` (raw Cortex-M `.bin` by its vector table, checked on real STM32 images and arm-none-eabi-gcc output). `--oci-merged-view` on `firmbom scan`. Salvage speculative decodes count CPU and I/O work, not time waiting on the disk.
+- **Formats:** Linux swap areas (opened empty), ARM zImage (gzip/xz payload decoded), hybrid ISO images (open as their ISO tree), imgdiff IMGDIFF2 patches rebuilt from an old image (checked against AOSP imgdiff), Android COW v2/v3 replace and zero operations into a sparse image (checked against AOSP's CowReader), bcachefs journal replay.
+- **Speed:** the weakness sweep decodes through the Capstone view decoder (about -30% CPU on a RouterOS scan, byte-identical output).
+- **Hardening:** git-pack delta resolution no longer quadratic for base-last chains; the known-stream zstd walk reads a window (a million-block frame: 66 s to 3 s); fuzz seeds for git-pack, git-pack-index, oci-image.
+- **Open:** LZX delta/PA30, LZS and Courgette have no independent producer; the engine should let a whole-file ISO beat the partition table (then `real9r_isohybrid.py` can go); the MAM probe accepts windows in Raspberry Pi `start*.elf` (validate the Huffman table first); about 70 ms of engine cost per tiny extracted file (`salvage/steps.py::hits`, `unmask.xor_candidates`); AGL images still need a fast disk.
