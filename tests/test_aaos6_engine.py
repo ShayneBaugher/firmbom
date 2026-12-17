@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import struct
+import zlib
 from pathlib import Path
 
 from firmbom.scan import scan
@@ -68,3 +69,70 @@ def test_vbmeta_without_a_key_is_opened_empty_not_reported_as_yielding_nothing(t
     assert root.meta["format_info"]["opened_empty"] is True
     assert not root.meta.get("warnings")
     assert not r.tree.stats.unextracted_containers
+
+
+# ---- carve: a handler's header test keeps zero-filled data from spending the probe budget -------------------------------
+
+import lzma  # noqa: E402
+
+
+def test_zero_heavy_data_does_not_exhaust_the_probe_budget_and_a_real_lzma_stream_is_still_found(tmp_path: Path):
+    # a model file: tens of thousands of "6d 00 00" (LZMA properties and the low bytes of a dictionary size) in zeros
+    noise = (b"\x6d\x00\x00" + bytes(13)) * 60000  # 960,000 bytes, 60,000 hits of one 3-byte magic
+    text = b"".join(b"line %d of the model\n" % i for i in range(3000))
+    stream = lzma.compress(text, format=lzma.FORMAT_ALONE, filters=[{"id": lzma.FILTER_LZMA1, "dict_size": 1 << 20}])
+    data = noise + stream + b"\xa5" * 3000
+    r, nodes = _nodes(tmp_path, data, "model.bin")
+    assert not r.tree.stats.limits_hit, r.tree.stats.limits_hit
+    found = [n for n in nodes.values() if n.fmt == "lzma"]
+    assert len(found) == 1 and found[0].meta["offset"] == len(noise)
+    assert any(n.sha256 == hashlib.sha256(text).hexdigest() for n in r.tree.nodes)
+
+
+# ---- leaf formats that state their own size -----------------------------------------------------------------------
+
+from firmbom.extract.identify import leaf_format  # noqa: E402
+
+
+def _chunked(head: bytes, size: int, pool_at: int) -> bytes:
+    body = bytearray(size)
+    body[:len(head)] = head
+    struct.pack_into("<I", body, 4, size)
+    body[pool_at:pool_at + 4] = b"\x01\x00\x1c\x00"
+    return bytes(body)
+
+
+def test_android_binary_xml_and_resource_table_are_named_by_their_own_size():
+    axml = _chunked(b"\x03\x00\x08\x00", 464, 8)
+    arsc = _chunked(b"\x02\x00\x0c\x00", 2048, 12)
+    assert leaf_format(axml[:4096], len(axml)) == "android-axml"
+    assert leaf_format(arsc[:4096], len(arsc)) == "android-arsc"
+    # the length field must be the file's length, and a string pool must follow the header
+    assert leaf_format(axml, len(axml) + 1) is None
+    assert leaf_format(arsc, len(arsc) - 4) is None
+    assert leaf_format(bytes(axml[:8]) + bytes(100), len(axml)) is None
+    assert leaf_format(axml[:4096]) != "android-axml"  # no size, no claim
+
+
+def test_der_whole_file_and_java_serialization_and_ttc():
+    inner = b"\x30\x82\x01\x00" + bytes(256)
+    cert = b"\x30\x82" + struct.pack(">H", len(inner)) + inner
+    assert leaf_format(cert, len(cert)) == "asn1-der"
+    assert leaf_format(cert + b"\0", len(cert) + 1) is None  # trailing bytes: not the whole file
+    assert leaf_format(b"\x30\x82" + struct.pack(">H", 300) + bytes(300), 304) is None  # first element is no DER tag
+    assert leaf_format(b"\xac\xed\x00\x05\x7a" + bytes(40), 45) == "java-serialized"
+    assert leaf_format(b"\xac\xed\x00\x05\x01" + bytes(40), 45) is None
+    assert leaf_format(b"ttcf\x00\x02\x00\x00\x00\x00\x00\x03" + bytes(40), 52) == "font"
+    assert leaf_format(b"ttcf\x00\x09\x00\x00\x00\x00\x00\x03" + bytes(40), 52) is None
+    assert leaf_format(b"ttcf\x00\x01\x00\x00\x00\x00\x00\x00" + bytes(40), 52) is None
+
+
+def test_a_named_leaf_is_not_carved_and_keeps_its_name(tmp_path: Path):
+    axml = _chunked(b"\x03\x00\x08\x00", 5000, 8)
+    # a whole zlib stream inside the file: a leaf of an unknown format is carved for it, a named one is not
+    z = zlib.compress(b"inside" * 400)
+    body = bytearray(axml)
+    body[300:300 + len(z)] = z
+    r, nodes = _nodes(tmp_path, bytes(body), "AndroidManifest.xml")
+    assert r.tree.nodes[0].fmt == "android-axml"
+    assert not nodes and not r.tree.stats.limits_hit

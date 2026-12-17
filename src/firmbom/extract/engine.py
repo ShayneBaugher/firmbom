@@ -230,10 +230,15 @@ class Extractor:
                     break
                 for magic, moff, h in carvable:
                     i = buf.find(magic)
+                    pre = getattr(h, "carve_prefilter", None)
                     while i != -1:
                         if i < window or pos + window >= scan_len:
                             start = pos + i - moff
-                            if first <= start < size:
+                            # a handler's own cheap header test, applied where the whole header is in the window: a hit
+                            # that cannot pass it would be a probe (and a probe budget unit) spent for nothing
+                            rejected = (pre is not None and i - moff >= 0 and i - moff + 64 <= len(buf)
+                                        and not pre(buf[i - moff:i - moff + 64]))
+                            if first <= start < size and not rejected:
                                 cands.setdefault(start, [])
                                 if h not in cands[start]:
                                     cands[start].append(h)
@@ -482,7 +487,7 @@ class Extractor:
                 if self._extract_into(node, m0, path, depth, queue):
                     self._deep_extract(node, path, depth, queue)
             return
-        lf = leaf_format(head)
+        lf = leaf_format(head, node.size)
         if m0 is not None:
             node.fmt = m0.fmt
         elif lf:
@@ -1107,7 +1112,7 @@ class Extractor:
                     # container found at offset 0 that fails is still reported as an error below.)
                     # A magic found by carving that turned out not to be the format: plain data.
                     # Fold it back: the bytes become an unexplained region of the parent again.
-                    node.fmt = leaf_format(self._head(path)) or "data"
+                    node.fmt = leaf_format(self._head(path), node.size) or "data"
                     node.meta["false_carve"] = msg[:200]
                     self.tree.stats.carve_rejects += 1
                     if not e.weak and node.size >= 4096 and len(self.tree.stats.carve_failures) < 500:
