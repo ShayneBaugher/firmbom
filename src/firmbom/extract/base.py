@@ -210,13 +210,18 @@ class Entry:
     meta: dict[str, Any] = field(default_factory=dict)
 
 
+_VERIFIED: dict[str, set[str]] = {}
+
+
 class BlobStore:
     def __init__(self, root: Path):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.tmp = self.root / "_tmp"
         self.tmp.mkdir(exist_ok=True)
-        self._verified: set[str] = set()  # blobs whose bytes this store wrote or checked
+        # blobs whose bytes this process wrote or checked in this directory (shared by every store object on the
+        # same root: an isolated worker opens one per job, and its duplicates need not be read back again)
+        self._verified: set[str] = _VERIFIED.setdefault(str(self.root.resolve()), set())
 
     def path(self, sha: str) -> Path:
         return self.root / sha[:2] / sha
@@ -268,8 +273,39 @@ class BlobStore:
             else:
                 raise
 
+    def _put_small(self, data: bytes) -> tuple[str, int]:
+        """A payload that fit in one chunk: hashed in memory; a blob this store already holds is not written again."""
+        sha = hashlib.sha256(data).hexdigest()
+        dst = self.path(sha)
+        if sha in self._verified and dst.exists():
+            return sha, len(data)
+        fd, name = tempfile.mkstemp(dir=self.tmp)
+        tmp = Path(name)
+        try:
+            with os.fdopen(fd, "wb") as out:
+                out.write(data)
+            self._commit(tmp, sha)
+            return sha, len(data)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+
     def put_stream(self, src: BinaryIO, limit: int | None = None, length: int | None = None) -> tuple[str, int]:
         """Copy ``src`` (up to ``length`` bytes) into the store; raise LimitExceeded past ``limit``."""
+        want = CHUNK if length is None else min(CHUNK, length)
+        first = src.read(want) if want > 0 else b""
+        if len(first) < CHUNK:
+            if length is not None and len(first) >= length:
+                second = b""
+            else:
+                second = src.read(CHUNK if length is None else min(CHUNK, length - len(first)))
+            if not second:
+                if limit is not None and len(first) > limit:
+                    raise LimitExceeded(f"file larger than {limit} bytes")
+                return self._put_small(first)
+            pending = [first, second]
+        else:
+            pending = [first] if first else []
         h = hashlib.sha256()
         n = 0
         fd, name = tempfile.mkstemp(dir=self.tmp)
@@ -277,10 +313,13 @@ class BlobStore:
         try:
             with os.fdopen(fd, "wb") as out:
                 while True:
-                    want = CHUNK if length is None else min(CHUNK, length - n)
-                    if want <= 0:
-                        break
-                    buf = src.read(want)
+                    if pending:
+                        buf = pending.pop(0)
+                    else:
+                        want = CHUNK if length is None else min(CHUNK, length - n)
+                        if want <= 0:
+                            break
+                        buf = src.read(want)
                     if not buf:
                         break
                     n += len(buf)
