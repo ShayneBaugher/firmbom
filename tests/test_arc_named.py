@@ -1,4 +1,4 @@
-"""Archives named but not opened: ACE, StuffIt, ALZ, EGG, ZPAQ."""
+"""Archives named but not opened: ACE, StuffIt, ALZ, EGG (ZPAQ opens since round 6)."""
 
 from __future__ import annotations
 
@@ -28,8 +28,10 @@ def ace_header(flags=0x9000, ver_extract=20, bad_crc=False) -> bytes:
 def test_zpaq_real_sample(tmp_path):
     tree = scan(tmp_path, (FIX / "acme.zpaq").read_bytes())
     root = tree.nodes[0]
+    # opened since round 6 (codecs/zpaq.py, handlers/cod6_zpaq.py); test_cod6_zpaq.py holds the reference comparisons
     assert root.fmt == "zpaq" and root.meta["format_info"]["zpaq_level"] == 2
-    assert any("ZPAQ level 2" in w for w in root.meta["warnings"])
+    got = {n.path.split("/", 1)[1]: n.size for n in tree.nodes if n.kind == "file" and "/" in n.path}
+    assert got == {"tree/hello.txt": 12, "tree/sub/blob.bin": 7680}
 
 
 def test_ace_header_crc_and_flags(tmp_path):

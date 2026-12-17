@@ -126,6 +126,12 @@ def _lzma_alone_decode(payload: bytes, max_out: int, expected: int | None) -> by
 _RAW_FILTERS = [{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size": 8 << 20}]
 
 
+def _dict(dict_size: int, max_out: int) -> int:
+    """The LZMA dictionary to allocate: the declared size, but never more than a block of output can use (the decoder
+    reserves the whole dictionary up front, and a hostile header may claim 64 MiB for every block)."""
+    return min(max(dict_size, 4096), max(4096, -(-max_out // 4096) * 4096), 64 << 20)
+
+
 def _lzma_v4_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
     """SquashFS 4.0 compression id 2 ("lzma"). Two block layouts are seen on OpenWrt-era images:
     the 13-byte header of the LZMA-alone format (properties byte, 32-bit dictionary size, 64-bit uncompressed size)
@@ -152,7 +158,7 @@ def _lzma_v4_13(payload: bytes, max_out: int, expected: int | None) -> bytes:
     (dict_size,) = struct.unpack_from("<I", payload, 1)
     (usize,) = struct.unpack_from("<Q", payload, 5)
     filters = [{"id": lzma.FILTER_LZMA1, "lc": lc, "lp": lp, "pb": pb,
-                "dict_size": min(max(dict_size, 4096), 64 << 20)}]
+                "dict_size": _dict(dict_size, max_out)}]
     d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filters)
     out = d.decompress(payload[13:], max_out + 1)
     if len(out) > max_out or (usize != 0xFFFFFFFFFFFFFFFF and len(out) > usize):
@@ -163,7 +169,7 @@ def _lzma_v4_13(payload: bytes, max_out: int, expected: int | None) -> bytes:
 
 
 def _lzma_raw_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
-    d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=_RAW_FILTERS)
+    d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[{**_RAW_FILTERS[0], "dict_size": _dict(8 << 20, max_out)}])
     if expected is not None:
         # a raw LZMA1 stream may carry no end marker, so the output length is the only bound: stop at it
         out = d.decompress(payload, expected)
@@ -190,7 +196,7 @@ def _lzma_hdr5_decode(payload: bytes, max_out: int, expected: int | None) -> byt
     lp, pb = rest % 5, rest // 5
     (dict_size,) = struct.unpack_from("<I", payload, 1)
     filters = [{"id": lzma.FILTER_LZMA1, "lc": lc, "lp": lp, "pb": pb,
-                "dict_size": min(max(dict_size, 4096), 64 << 20)}]
+                "dict_size": _dict(dict_size, max_out)}]
     d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filters)
     if expected is not None:
         out = d.decompress(payload[5:], expected)
@@ -493,7 +499,7 @@ class _Reader:
             try:
                 out = _LEGACY_CODECS[name](payload, max_out, expected)
             except (_Bad, lzma.LZMAError, zlib.error) as ex:
-                last = ex
+                last = ex.with_traceback(None)  # a kept traceback would keep each failed decoder's dictionary alive
                 continue
             if self.order[0] != name:  # sticky: the codec that worked is tried first for the next block
                 self.order.remove(name)
@@ -607,7 +613,7 @@ class _Reader:
                 payload = self._read(pos + hdr, size)
                 data = self._decode(payload, MAX_META, None) if compressed else payload
             except (_Bad, lzma.LZMAError, zlib.error) as ex:
-                last = ex
+                last = ex.with_traceback(None)  # a kept traceback would keep each failed decoder's dictionary alive
                 continue
             found.append((e, compressed, data, size))
             if meta_e or compressed:

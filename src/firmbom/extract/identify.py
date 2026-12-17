@@ -5,7 +5,44 @@ from __future__ import annotations
 HEAD = 4096
 
 
-def leaf_format(head: bytes) -> str | None:
+_DER_INNER_TAGS = frozenset({0x02, 0x06, 0x30, 0x31, 0xA0})  # INTEGER, OID, SEQUENCE, SET, [0]: first element of a certificate, PKCS#7, key
+
+
+def _android_binary_xml(head: bytes, size: int) -> str | None:
+    """Android binary XML (``RES_XML_TYPE`` 0x0003, header 8 bytes) and compiled resource tables (``RES_TABLE_TYPE``
+    0x0002, header 12 bytes), as AOSP ``frameworks/base/include/androidfw/ResourceTypes.h`` lays them out: the chunk
+    size field is the file size, and a string pool chunk (type 1) follows the header."""
+    if len(head) < 16 or int.from_bytes(head[4:8], "little") != size:
+        return None
+    if head[:4] == b"\x03\x00\x08\x00" and head[8:10] == b"\x01\x00":
+        return "android-axml"
+    if head[:4] == b"\x02\x00\x0c\x00" and head[12:14] == b"\x01\x00":
+        return "android-arsc"
+    return None
+
+
+def _der_whole_file(head: bytes, size: int) -> bool:
+    """A DER SEQUENCE whose definite length is the file (certificate, PKCS#7 signature, key): length and first tag agree."""
+    if size < 16 or len(head) < 8 or head[0] != 0x30:
+        return False
+    b = head[1]
+    if b < 0x80:
+        return False  # a short form is under 128 bytes: too small to tell from noise
+    n = b & 0x7F
+    if not 1 <= n <= 4 or 2 + n + int.from_bytes(head[2:2 + n], "big") != size:
+        return False
+    return head[2 + n] in _DER_INNER_TAGS
+
+
+def leaf_format(head: bytes, size: int | None = None) -> str | None:
+    """Format of a leaf file from its first bytes. ``size`` (the file's length) lets the formats that state their own
+    length name themselves; without it only the formats a head identifies by itself are named."""
+    if size is not None:
+        kind = _android_binary_xml(head, size)
+        if kind:
+            return kind
+        if _der_whole_file(head, size):
+            return "asn1-der"
     if head.startswith(b"\x7fELF"):
         return "elf"
     if head.startswith(b"MZ"):
@@ -47,6 +84,11 @@ def leaf_format(head: bytes) -> str | None:
         return "media"
     if head[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"wOFF", b"wOF2"):
         return "font"
+    if (head[:4] == b"ttcf" and len(head) >= 12 and head[4:6] in (b"\x00\x01", b"\x00\x02") and head[6:8] == b"\0\0"
+            and 0 < int.from_bytes(head[8:12], "big") <= 256):
+        return "font"  # TrueType Collection (OpenType spec, "ttcf" header: version 1.0 or 2.0, number of fonts)
+    if head[:4] == b"\xac\xed\x00\x05" and 0x70 <= (head[4] if len(head) > 4 else 0) <= 0x7E:
+        return "java-serialized"  # Java Object Serialization Stream (STREAM_MAGIC, version 5, first TC_ code)
     if (head[:4] == b"\xde\x12\x04\x95" and head[4:8] in (b"\0\0\0\0", b"\0\0\1\0", b"\1\0\0\0")
             or head[:4] == b"\x95\x04\x12\xde" and head[4:8] in (b"\0\0\0\0", b"\0\1\0\0", b"\0\0\0\1")):
         return "gettext"  # message catalog (.mo): translations; its "Project-Id-Version" is the catalog's

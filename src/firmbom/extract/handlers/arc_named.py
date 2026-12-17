@@ -1,4 +1,4 @@
-"""Archive formats recognised and named but not opened: ACE, StuffIt, ALZ, EGG, ZPAQ.
+"""Archive formats recognised and named but not opened: ACE, StuffIt, ALZ, EGG (ZPAQ moved to ``cod6_zpaq.py``, which opens it).
 
 Each reports its identity and the reason it stays closed; nothing is decoded and no content is added (one ``other``
 entry names the container and a warning says why, the ``unread_fs.py`` pattern).
@@ -11,8 +11,6 @@ entry names the container and a warning says why, the ``unread_fs.py`` pattern).
   and the encryption are proprietary-documented only; named.
 * **ALZ** (ALZip, ``ALZ\\x01`` then ``BLZ\\x01`` file headers) and **EGG** (ESTsoft, ``EGGA`` + version): Korean archive
   formats; named with their version. Not verified on a real sample (none could be built or found).
-* **ZPAQ** (journaling archive, Mahoney's ZPAQ spec level 1/2: the 13-byte block locator tag, then ``zPQ``): named with the
-  level; the context-mixing model is a bytecode (ZPAQL) program in each block, not decoded here.
 """
 
 from __future__ import annotations
@@ -129,29 +127,4 @@ class Egg(Handler):
                 "on a real sample)")
 
 
-ZPAQ_TAG = bytes.fromhex("376b5374a03183d38cb228b0d3")
-
-
-class Zpaq(Handler):
-    name = "zpaq_named"
-    fmt = "zpaq"
-    magics = [(0, ZPAQ_TAG + b"zPQ"), (0, b"zPQ\x01"), (0, b"zPQ\x02")]
-    carvable = False
-    priority = 50
-
-    def probe(self, f, offset, size):
-        h = read_at(f, offset, 24)
-        at = 13 if h.startswith(ZPAQ_TAG) else 0
-        if h[at:at + 3] != b"zPQ" or h[at + 3] not in (1, 2):
-            return None
-        data = read_at(f, offset, min(size - offset, 1 << 20))
-        return self.match(offset, None, level=h[at + 3], blocks=data.count(ZPAQ_TAG + b"zPQ") or 1,
-                          journaling=at == 13)
-
-    def extract(self, src, offset, length, ctx, m):
-        i = m.info
-        _closed(ctx, "zpaq-archive", "zpaq", f"ZPAQ level {i['level']} archive ({i['blocks']}+ block(s)): the compression "
-                "model is a ZPAQL program per block, not decoded here; named", level=i["level"])
-
-
-HANDLERS = [Ace, StuffIt, Alz, Egg, Zpaq]
+HANDLERS = [Ace, StuffIt, Alz, Egg]

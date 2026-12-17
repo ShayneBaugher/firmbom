@@ -26,6 +26,7 @@ from ..base import ExtractContext, Handler, NotThisFormat, Window, read_at
 CERT_GUID = bytes.fromhex("9dd2af4adf68ee498aa9347d375665a7")  # 4AAFD29D-68DF-49EE-8AA9-347D375665A7 as stored
 HEADER = 8 + 24  # the count, then WIN_CERTIFICATE_UEFI_GUID up to its CertData
 MAX_CERT = 1 << 20
+SIGNED_DATA_OID = bytes.fromhex("06092a864886f70d010702")  # 1.2.840.113549.1.7.2
 
 
 def _der_length(buf: bytes) -> int | None:
@@ -55,6 +56,9 @@ def _parse(f, offset: int, end: int):
     der = _der_length(head[HEADER:HEADER + 8])
     if der is None or der > cert_len or cert_len - der > 8:
         return None
+    hl = 2 if head[HEADER + 1] < 0x80 else 2 + (head[HEADER + 1] & 0x7F)
+    if read_at(f, offset + HEADER + hl, len(SIGNED_DATA_OID)) != SIGNED_DATA_OID:
+        return None  # PKCS#7 ContentInfo: the sequence starts with the signedData object identifier
     return dw_length, cert_len, der
 
 

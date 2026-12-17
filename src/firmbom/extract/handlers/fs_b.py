@@ -649,7 +649,22 @@ class Ubifs(Handler):
     isolate = True
     priority = 60
 
+    @staticmethod
+    def _node_plausible(hdr: bytes, whole: bytes) -> bool:
+        """The common header of a superblock node (magic, node type 6, its length, the CRC over it), tested before
+        ubi_reader is imported: that import pulls in the cryptography package, which takes seconds to load, and a
+        file that merely starts with the four magic bytes must not cost that."""
+        if len(hdr) < 24 or hdr[:4] != UBIFS_MAGIC or hdr[20] != 6:
+            return False
+        ln = struct.unpack_from("<I", hdr, 16)[0]
+        if not 24 <= ln <= 8192 or len(whole) < ln:
+            return False
+        return (~zlib.crc32(whole[8:ln])) & 0xFFFFFFFF == struct.unpack_from("<I", hdr, 4)[0]
+
     def probe(self, f, offset, size):
+        head = read_at(f, offset, 8192)
+        if not self._node_plausible(head[:24], head):
+            return None
         from ubireader.ubifs.defines import UBIFS_COMMON_HDR_SZ, UBIFS_SB_NODE_SZ
 
         buf = read_at(f, offset, UBIFS_COMMON_HDR_SZ + UBIFS_SB_NODE_SZ)
