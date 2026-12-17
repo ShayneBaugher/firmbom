@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import fnmatch
 import posixpath
+import threading
 from functools import cached_property
 from pathlib import Path
 from typing import BinaryIO, Iterable, Iterator
@@ -23,6 +24,54 @@ SYSTEM_METADATA = (
 )
 ROOT_MARKERS = {"etc", "bin", "sbin", "usr", "lib", "lib64", "var", "system", "vendor", "proc", "dev", "sys",
                 "app", "framework", "priv-app", "boot", "opt", "mnt", "tmp", "root", "home", "data"}
+
+
+SMALL_FILE = 256 << 10  # files up to this size are read once and served from memory
+SMALL_CACHE_BYTES = 96 << 20
+
+
+class _SmallCache:
+    """Whole contents of small blobs by SHA-256, bounded (oldest dropped first). Every detector, the overviews and
+    the audit read the same few hundred thousand small files; a fresh open of each costs milliseconds on a
+    scanned disk. Contents are identified by their hash, so what is returned never depends on cache state."""
+
+    def __init__(self) -> None:
+        self._data: dict[str, bytes] = {}
+        self._bytes = 0
+        self._lock = threading.Lock()
+
+    def get(self, tree, node: Node) -> bytes | None:
+        sha = node.sha256
+        with self._lock:
+            data = self._data.get(sha)
+        if data is not None:
+            return data
+        try:
+            with open(tree.blob_path(node), "rb") as f:
+                data = f.read(SMALL_FILE + 1)
+        except OSError:
+            return None
+        if len(data) > SMALL_FILE:
+            return None
+        with self._lock:
+            if sha not in self._data:
+                self._data[sha] = data
+                self._bytes += len(data)
+                while self._bytes > SMALL_CACHE_BYTES and self._data:
+                    old = next(iter(self._data))
+                    self._bytes -= len(self._data.pop(old))
+        return data
+
+
+def _small_cache(tree) -> _SmallCache:
+    cache = getattr(tree, "_small_read_cache", None)
+    if cache is None:
+        cache = _SmallCache()
+        try:
+            tree._small_read_cache = cache
+        except AttributeError:
+            pass
+    return cache
 
 
 class FsRoot:
@@ -103,6 +152,10 @@ class FsRoot:
         n = self.get(path)
         if n is None or n.kind != "file" or not n.sha256:
             return None
+        if 0 < (n.size or 0) <= SMALL_FILE:
+            data = _small_cache(self.tree).get(self.tree, n)
+            if data is not None:
+                return data[:limit] if limit else data
         with open(self.tree.blob_path(n), "rb") as f:
             return f.read(limit) if limit else f.read()
 
@@ -159,6 +212,12 @@ class ScanView:
         return open(self.tree.blob_path(node), "rb")
 
     def read(self, node: Node, n: int | None = None, offset: int = 0) -> bytes:
+        sha = node.sha256
+        size = node.size or 0
+        if sha and 0 < size <= SMALL_FILE:
+            data = _small_cache(self.tree).get(self.tree, node)
+            if data is not None:
+                return data[offset:] if n is None else data[offset:offset + n]
         with self.open(node) as f:
             f.seek(offset)
             return f.read(n) if n is not None else f.read()
