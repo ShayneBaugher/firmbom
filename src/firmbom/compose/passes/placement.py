@@ -704,6 +704,8 @@ class PlacementPasses:
                 continue
             if c.version and comp.version and not versions_agree(comp.version, c.version):
                 continue
+            if comp.stated_apart_from(c.version, [e.method for e in c.evidence]):
+                continue  # a pre-release and its final release, each stated by its own file's banner
             # exact name or exact alias only (prefix aliases like kmod-* would pick a module package);
             # a package's own name beats its source-package name (kmod-* all come from source "linux")
             want = {_base(c.name)} | ALIASES.get(c.name, set())

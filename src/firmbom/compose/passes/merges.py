@@ -896,7 +896,8 @@ class MergePasses:
             clusters: list[list[_Comp]] = []
             for c in sorted((c for c in comps if c.version), key=lambda c: (-len(c.files), str(c.key))):
                 for cl in clusters:
-                    if versions_agree(upstream_version(cl[0].version), upstream_version(c.version)):
+                    if versions_agree(upstream_version(cl[0].version), upstream_version(c.version)) and \
+                            not cl[0].stated_apart_from(c.version, c.support.get(c.version, {})):
                         cl.append(c)
                         break
                 else:

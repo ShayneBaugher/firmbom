@@ -70,6 +70,19 @@ def versions_agree(a: str, b: str) -> bool:
     return long_.startswith(short) and (len(long_) == len(short) or not long_[len(short)].isdigit())
 
 
+# What follows a release when the longer string is that release's own pre-release: "1.0.1" + "-beta.4", "1.5" + "rc1"
+_PRE_RELEASE_TAIL = re.compile(r"[-._~+]?(?:alpha|beta|rc|pre|dev)(?![a-z])")
+
+
+def pre_release_apart(a: str, b: str) -> bool:
+    """One string is the other plus a pre-release tag ("1.0.1" and "1.0.1-beta.4"): `versions_agree` takes them
+    for one release (a package's "2.1.5-1" for upstream's "2.1.5-beta", a build directory's "net-snmp-5.9.4" for
+    the banner's "5.9.4.pre2"), but where each is a file's own statement of itself they are two releases."""
+    a, b = strip_epoch_rev(a).lower().lstrip("v"), strip_epoch_rev(b).lower().lstrip("v")
+    short, long_ = sorted((a, b), key=len)
+    return len(short) < len(long_) and long_.startswith(short) and bool(_PRE_RELEASE_TAIL.match(long_, len(short)))
+
+
 @lru_cache(maxsize=1)
 def so_release_stems() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])

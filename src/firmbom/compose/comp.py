@@ -5,10 +5,24 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..core.names import ALIASES, base_name as _base
-from ..core.versions import versions_agree
+from ..core.versions import pre_release_apart, versions_agree
 from ..model import ORIGIN_UNKNOWN, Candidate, Evidence
 
 VERSION_CONF_MARGIN = 0.25  # how much stronger a release's pooled evidence must be to replace a version already held
+
+# Evidence that is a file's own statement of its release: a licence banner or version constant of a web asset, a
+# version string a signature reads. A release a directory name, a file name, a build path or a package database
+# only echoes is not (it may drop the "beta" the file itself spells).
+_OWN_STATEMENT = ("web-asset:banner", "web-asset:version-constant", "signature:")
+
+
+def separate_releases(a_version: str | None, a_methods, b_version: str | None, b_methods) -> bool:
+    """Whether two sightings state two releases that `versions_agree` would fold: a pre-release and its final
+    release ("1.0.1-beta.4", "1.0.1"), each stated by a file's own banner. Where either release is only echoed
+    by a name, the pre-release's spelling is the same single copy's and they fold."""
+    return bool(a_version and b_version and pre_release_apart(a_version, b_version)
+                and any(str(m).startswith(_OWN_STATEMENT) for m in a_methods)
+                and any(str(m).startswith(_OWN_STATEMENT) for m in b_methods))
 
 
 def _pooled(methods: dict[str, float]) -> float:
@@ -53,6 +67,11 @@ class _Comp:
         methods = self.support.setdefault(version, {})
         for e in evidence:
             methods[e.method] = max(e.confidence, methods.get(e.method, 0.0))
+
+    def stated_apart_from(self, version: str | None, methods) -> bool:
+        """Whether this component's release and another sighting's are a pre-release and its final release, each
+        stated by a file's own banner."""
+        return separate_releases(self.version, self.support.get(self.version or "", {}), version, methods)
 
     def _support(self, version: str) -> float:
         """Pooled support of ``version``, counting the sightings of releases that agree with it."""
