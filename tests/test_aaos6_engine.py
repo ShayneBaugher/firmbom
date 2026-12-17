@@ -127,6 +127,25 @@ def test_der_whole_file_and_java_serialization_and_ttc():
     assert leaf_format(b"ttcf\x00\x01\x00\x00\x00\x00\x00\x00" + bytes(40), 52) is None
 
 
+def test_ubifs_magic_without_a_valid_superblock_is_rejected_before_ubi_reader_is_imported():
+    # a file that starts with the four UBIFS magic bytes must not cost the import of ubi_reader (and with it the
+    # cryptography package: seconds under a virus scanner); run in a fresh interpreter to see what gets imported
+    import subprocess
+    import sys
+
+    code = (
+        "import io, sys\n"
+        "from firmbom.extract.handlers.fs_b import Ubifs, UBIFS_MAGIC\n"
+        "bad_type = UBIFS_MAGIC + bytes(4) + bytes(8) + bytes(4) + bytes([0, 0, 0, 0]) + bytes(8192)\n"
+        "assert Ubifs().probe(io.BytesIO(UBIFS_MAGIC + bytes(9000)), 0, 9000) is None\n"
+        "assert Ubifs().probe(io.BytesIO(bad_type), 0, len(bad_type)) is None\n"
+        "print('ubireader' in sys.modules)\n")
+    src = str(Path(__file__).resolve().parents[1] / "src")
+    out = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r)\n%s" % (src, code)],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "False"
+
+
 def test_a_named_leaf_is_not_carved_and_keeps_its_name(tmp_path: Path):
     axml = _chunked(b"\x03\x00\x08\x00", 5000, 8)
     # a whole zlib stream inside the file: a leaf of an unknown format is carved for it, a named one is not
