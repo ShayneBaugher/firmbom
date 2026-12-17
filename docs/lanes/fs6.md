@@ -60,3 +60,20 @@ data set: every data set's entries equal the source tree entry for entry (SHA-25
 verified: RAID-Z / mirror pools (a mirror's file should open; not tried), pools written on big-endian hosts, ashift 9,
 `copies>1`, deduplicated pools, pools with a separate log or special vdev, old pool versions (znode bonus buffers are
 implemented from the headers and never exercised), zstd above the default level.
+
+## Not done in this pass
+
+* **bcachefs**: the VM's 6.8 kernel does ship `bcachefs.ko`, so a reference image is now possible, but no reader was written (format still moving, large: superblock, journal, btrees for extents, inodes, dirents, xattrs). Stays named-closed (`unread_fs.py`).
+* **APFS snapshots**: `apfs.py` unchanged; no tool in the lane environment writes APFS volumes with snapshots.
+* **ext4 fscrypt names**: unchanged (ciphertext without the master key).
+* HFS+ fork-type attributes and resource-fork bytes on a macOS-written volume (see above); ZFS RAID-Z, multi-vdev pools, encryption.
+* The engine hook for `fs6_lvmset.join_entries` (one line in `engine.py`, see above).
+
+## Fuzz
+
+| handler | how | executions | findings |
+|---|---|---|---|
+| `lvm2-vg-set` | `python -m bench fuzz lvm2-vg-set --seconds 120 --seed 1` (seed `fixtures/fs6/lvmset_head.bin`) | 25 608 | 0 |
+| `zfs` | `python -m bench fuzz zfs --seconds 120 --seed 1` (seed `fixtures/fs6/zfs_label.bin`: label only; the pool's data lies past the tool's 2 MiB seed limit) | 21 858 | 0 |
+| `zfs` | own in-process mutation of the full pool images (random byte, 8-byte and 4-byte overwrites on non-empty 4 KiB pages; probe + extract, 20 s hang limit) pools a and b | 81 + 38 | 0 exceptions, 0 slow |
+| `hfsplus` | `bench fuzz hfsplus` has no raw seed (the HFS+ fixtures are gzipped: 0 seeds, 317 908 executions on nothing); own in-process mutation of the code-built volume of `test_fs6_hfsplus.py` (header, catalog and attribute pages) | 2 173 | 0 exceptions, 0 slow |

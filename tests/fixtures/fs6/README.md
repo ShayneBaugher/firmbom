@@ -15,3 +15,5 @@ volumes built in code (`tests/test_fs6_hfsplus.py`) and, for resource forks, on 
 | `zfs_pool_a.img.xz`, `zfs_pool_b.img.xz`, `zfs_pool_c.img.xz` | `mkzfs.sh` (zfsutils-linux 2.2.2 from Ubuntu noble for the tools; the Ubuntu 6.8.0-155 kernel's `zfs.ko` in QEMU/TCG for the writes): `zpool create -o ashift=12 -O compression=lz4` on a 64 MiB file, data sets `tank/off` (compression=off) and `tank/gz` (gzip-9) in pool a; `tank/lzjb`, `tank/zle`, `tank/zstd` in pool b; `tank/sha` (checksum=sha256) and `tank/nested/inner` in pool c, each populated with the same source tree by `tar` through the ZPL, then `zpool export`. |
 | `zfs_tree.json` | The source tree (kind and SHA-256 / link target per path), written from the tree itself by the build. |
 | `zfs_rnd_head.hex` | First 64 bytes of the source tree's `rnd.bin` (incompressible, stored raw), to find a stored copy in the image. |
+
+| `zfs_label.bin` | The first 256 KiB (label 0) of `zfs_pool_a`: fuzz seed for the label and uberblock path (the pool's data lies past 4 MiB, beyond the fuzz tool's seed size). |
