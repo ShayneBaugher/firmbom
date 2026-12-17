@@ -55,6 +55,15 @@ def _is_group(c: _Comp) -> bool:
     return bool(c.properties.get("firmbom:origin_basis"))
 
 
+def _same_kind(twin: _Comp, comp: _Comp) -> bool:
+    """``twin`` can be another listing of ``comp``: not across the application/library split (an ESP-IDF
+    descriptor's application and an IDF component of its name are two things), and never a statement the firmware
+    makes about its own application (``firmware:`` evidence). A package record may list either kind."""
+    if any(e.method.startswith("firmware:") for e in (*comp.evidence, *twin.evidence)):
+        return False
+    return twin.type == comp.type or _is_package(comp)
+
+
 def _source(c: _Comp) -> str:
     return c.properties.get("firmbom:source_path") or c.properties.get("firmbom:source_package") or ""
 
@@ -221,17 +230,17 @@ class TwinPasses:
     def _fold_statements(self) -> None:
         """An entry with no files of its own that only restates one found in the files (an installer's metadata
         naming the program its own executable's version block names) is that entry."""
-        found: dict[tuple[str, str, str], list[_Comp]] = {}
+        found: dict[tuple[str, str, str, str], list[_Comp]] = {}
         for c in self.comps.values():
             if c.files and not _is_package(c):
-                found.setdefault((_norm(c.name), c.version or "", c.purl_type or "generic"), []).append(c)
+                found.setdefault((_norm(c.name), c.version or "", c.purl_type or "generic", c.type), []).append(c)
         moved: dict = {}
         for c in sorted(self.comps.values(), key=lambda c: str(c.key)):
             if c.files or _is_package(c) or c.type in ("cryptographic-asset", "operating-system") or not c.evidence:
                 continue
             where = {(e.location or "").rsplit("#", 1)[0] for e in c.evidence}
-            hits = [h for h in found.get((_norm(c.name), c.version or "", c.purl_type or "generic"), ())
-                    if h is not c and h.key in self.comps and h.key not in moved
+            hits = [h for h in found.get((_norm(c.name), c.version or "", c.purl_type or "generic", c.type), ())
+                    if h is not c and h.key in self.comps and h.key not in moved and _same_kind(c, h)
                     and where <= h.files | {(e.location or "").rsplit("#", 1)[0] for e in h.evidence}]
             if len(hits) == 1:
                 self._fold(hits[0], c)
@@ -252,7 +261,8 @@ class TwinPasses:
                     or twin.properties.get("firmbom:declared_only") or twin.group_key.startswith("kmod:"):
                 continue
             found = {c.key: c for k in _keys(twin) for c in versioned.get(k, ())
-                     if c.key in self.comps and c.key != twin.key and self._twin_of(twin, c)}
+                     if c.key in self.comps and c.key != twin.key and _same_kind(twin, c)
+                     and self._twin_of(twin, c)}
             if not found:
                 continue
             first = next(iter(found.values()))
