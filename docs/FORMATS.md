@@ -183,3 +183,12 @@ Details per lane are in `docs/lanes/{speed7,auto7,codec7,fs7,harden7}.md`.
 - **Limits:** `max_file_bytes` defaults to 16 GiB (was 8 GiB) so a decompressed automotive `.wic` is no longer refused.
 - **Speed:** small blobs are hashed in memory and created in one open; ScanView caches small leaf reads. Output is byte-identical.
 - **Hardening:** seeds and hostile tests for round 5-6 readers; ZPAQ bomb fixture.
+## Added in the eighth unpack round of 2026-12-17
+
+Details per lane are in `docs/lanes/{engine8,speed8,real8,fs8,harden8}.md`.
+
+- **Engine:** the container time allowance is work-based (CPU plus I/O the scan itself used, not time waiting on other programs), grows with source size (1 s per MiB, ceiling 6 h) and the warning names the limit that stopped it; a whole xz/zstd stream stopped by a size limit is no longer carved (its index states the stream); small stored files are identified from memory; docker/OCI archives list an optional merged layer view with whiteouts (`Limits.oci_merged_view`, off by default).
+- **Formats:** git packs and pack indexes (`git-pack`, `git-pack-index`): newest commit's tree as `worktree/`, history under `history/`; ZFS RAID-Z2/3 rebuild from P, Q and R parity; LVM2 thin pools spread over several PV files.
+- **Speed:** Capstone sweeps read the decoder's result array (-37% CPU on a RouterOS scan, byte-identical output).
+- **Hardening:** the fuzz seed index is one read pass per image, saved as it goes, and shared across runs (the round-7 fuzz runs never finished because of it); LZMA-alone dictionaries in coreboot payloads and CBFS files are sized to the output (a 4 GiB dictionary claim raised MemoryError).
+- **Open:** a "named leaf" annotation for raw images that must stay visible to detectors (raw Cortex-M `.bin`), `weakness/absint.py` still decodes with the slow path, AGL images still need hours on a slow disk.
