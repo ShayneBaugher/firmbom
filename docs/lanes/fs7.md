@@ -38,7 +38,17 @@ metadata checksum. Format version 1.4 only. **Not verified**: format versions be
 `inode_v2` records of old images, volumes larger than a few hundred MB (checksumming is pure Python: crc32c about
 10 MB/s).
 
-## Not done
+## Fuzz
 
-APFS snapshots, ZFS RAID-Z/mirror/gang blocks, LVM2 thin/snapshot (see below if updated); ext4 fscrypt names stay closed
-(ciphertext without the key).
+`bench fuzz bcachefs` was not run: the 128 MiB images exceed the tool's 2 MiB seed limit and the first 2 MiB hold no
+B-tree node. Own in-process mutation instead (1-6 random bit/byte/8-byte overwrites on non-empty 4 KiB pages of image
+a; superblock, tree load, every file read, inode/dirent/xattr lookups, 20 s hang limit): 332 runs in 200 s, 0
+unexpected exceptions, 0 slow. Most mutations are stopped by the checksums, as intended.
+
+## Not done (out of time in this pass)
+
+* APFS snapshots (no tool here writes them), ZFS RAID-Z / mirror / gang blocks, LVM2 thin and snapshot volumes: not
+  started. ext4 fscrypt names stay closed (ciphertext without the key).
+* bcachefs: journal replay (unclean volumes), several devices, encryption, format versions other than 1.4 checked.
+* Speed: crc32c/crc64/xxhash are pure Python; each fixture scan takes 25-35 s on the loaded machine (128 MiB image
+  mostly carved by other handlers and the isolated subprocess). Smaller fixture images would shorten the tests.
