@@ -281,6 +281,10 @@ class Tree:
         self.node_bytes = sb["node_sectors"] * 512
         self.block_bytes = sb["block_sectors"] * 512
         self.seq = 0
+        self.max_jseq: int | None = None  # set by journal replay: newest journal sequence that reached the disk
+        self.torn = 0                      # bsets ignored because the journal does not have their updates
+        self.jint: dict[tuple[int, int], list[Key]] = {}  # (btree id, level > 0) -> journal keys of interior nodes
+        self.last_range = ((0, 0, 0), (0, 0, 0))          # (min, max) position of the node parsed last
 
     def read(self, sector: int, nbytes: int) -> bytes:
         pos = sector * 512
@@ -315,6 +319,11 @@ class Tree:
         nid = (flags & 0xF) | (((flags >> 9) & 0xFFFF) << 4)
         if nid != btree_id or ((flags >> 4) & 0xF) != level:
             raise Bad("node is of another btree or level")
+        # min_key and max_key are struct bpos (snapshot u32, offset u64, inode u64) at 32 and 52; ordered (inode, offset, snap)
+        self.last_range = ((struct.unpack_from("<Q", d, 44)[0], struct.unpack_from("<Q", d, 36)[0],
+                            struct.unpack_from("<I", d, 32)[0]),
+                           (struct.unpack_from("<Q", d, 64)[0], struct.unpack_from("<Q", d, 56)[0],
+                            struct.unpack_from("<I", d, 52)[0]))
         fmt = d[80:136]
         key_u64s, nr_fields = fmt[0], fmt[1]
         if nr_fields != 6 or not 1 <= key_u64s <= 40:
@@ -325,15 +334,24 @@ class Tree:
         seq0 = struct.unpack_from("<Q", d, BTREE_NODE_HDR)[0]
         if want_seq is not None and seq0 != want_seq:
             raise Bad("node sequence does not match its pointer")
+        lenient = self.max_jseq is not None  # a volume that was not shut down: the bsets past the last good one are torn
+        if lenient:
+            written = 0
         while pos + 40 <= len(d) and (not written or pos < written):
             h = BTREE_NODE_HDR if first else pos + 16
-            seq, _jseq, bflags, ver, u64s = struct.unpack_from("<QQIHH", d, h)
+            seq, jseq, bflags, ver, u64s = struct.unpack_from("<QQIHH", d, h)
             if not first and seq != seq0:
+                break
+            if lenient and not first and jseq > self.max_jseq:
+                self.torn += 1  # updates the journal does not have
                 break
             ctype = bflags & 0xF
             kstart = h + 24
             end = kstart + u64s * 8
             if end > len(d):
+                if lenient and not first:
+                    self.torn += 1
+                    break
                 raise Bad("bset past the end of its node")
             if ctype in (CSUM_CHACHA80, CSUM_CHACHA128):
                 raise Closed("encrypted B-tree node")
@@ -341,6 +359,9 @@ class Tree:
                 raise Bad("unknown bset checksum type")
             stored = struct.unpack_from("<Q", d, pos)[0]
             if ctype != CSUM_NONE and stored != checksum(ctype, d[pos + 16:end]):
+                if lenient and not first:
+                    self.torn += 1
+                    break
                 raise Bad("bset checksum mismatch")
             self._bset_keys(d, kstart, end, fmt_t, out)
             ordinal += 1
@@ -394,5 +415,19 @@ class Tree:
             if lvl == 0:
                 yield from keys
                 continue
-            children = [k for k in keys if k.type in (5, KT_BTREE_PTR_V2)]
+            children = self._children(keys, btree_id, lvl)
             stack.extend((k, lvl - 1, depth + 1) for k in reversed(children))
+
+    def _children(self, keys: list[Key], btree_id: int, level: int) -> list[Key]:
+        """The pointers of the interior node parsed last, in position order: a later key at a position replaces an
+        earlier one, a deletion removes it; journal keys for this level that lie in the node's range come last."""
+        lo, hi = self.last_range
+        merged: dict[tuple[int, int, int], Key] = {}
+        extra = [k for k in self.jint.get((btree_id, level), ()) if lo <= (k.inode, k.offset, k.snapshot) <= hi]
+        for k in (*keys, *extra):
+            pos = (k.inode, k.offset, k.snapshot)
+            if k.type in (KT_DELETED, KT_WHITEOUT, KT_HASH_WHITEOUT):
+                merged.pop(pos, None)
+            elif k.type in (KT_BTREE_PTR, KT_BTREE_PTR_V2):
+                merged[pos] = k
+        return [merged[p] for p in sorted(merged)]
