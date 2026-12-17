@@ -42,8 +42,9 @@ def fold_nested_images(components: list[Component], extra: dict[str, Any],
     kept: dict[tuple, Component] = {}
     hashes: dict[str, set[str | None]] = {}
     for c in mine:
-        base = (family[c.properties["firmbom:image"]], c.name, c.version, c.purl, c.type,
-                "firmbom:part_of" in c.properties)
+        # a part and a whole component stay apart, except a package's record: it is one package in both images
+        part = "firmbom:part_of" in c.properties and not any(e.method.startswith("package-db") for e in c.evidence)
+        base = (family[c.properties["firmbom:image"]], c.name, c.version, c.purl, c.type, part)
         first = kept.get(base)
         if first is None or first.properties["firmbom:image"] == c.properties["firmbom:image"] \
                 or not (c.version or _same_bytes(c, first, sha256_of)):

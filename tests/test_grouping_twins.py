@@ -284,6 +284,16 @@ def test_nested_images_list_one_package_once_and_sibling_images_keep_theirs():
     assert extra["dependencies"] == {"a": ["c"], "d": ["a"]}
 
 
+def test_a_package_that_is_a_part_in_one_image_only_is_still_one_package():
+    comps = [_placed("a", "libgcc", "4.9-1", "fw.out", "f/fw.out/lib/libgcc_s.so.1"),
+             _placed("b", "libgcc", "4.9-1", "fw.out/initramfs", "f/fw.out/initramfs/lib/libgcc_s.so.1")]
+    for c in comps:
+        c.evidence = [Evidence("package-db:opkg", "status", c.files[0], "", 0.9)]
+    comps[0].properties["firmbom:part_of"] = "gcc"
+    out = fold_nested_images(comps, {"file_owner": {}, "dependencies": {}}, lambda p: "same")
+    assert [c.bom_ref for c in out] == ["a"] and out[0].properties["firmbom:part_of"] == "gcc"
+
+
 def test_unrelated_images_are_not_folded():
     comps = [_placed("a", "agent", "2.4", "x/main.img", "p/x/main.img/a"),
              _placed("b", "agent", "2.4", "x/copy.img", "p/x/copy.img/a")]
