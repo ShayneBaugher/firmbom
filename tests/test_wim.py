@@ -201,9 +201,10 @@ def test_xpress_multi_chunk(tmp_path):
     assert tree.blob_path(nodes["big.dat"]).read_bytes() == big
 
 
-def test_lzms_is_reported(tmp_path):
+def test_lzms_flagged_wim_with_stored_resources_is_read(tmp_path):
+    """LZMS images are decoded now (tests/test_fs4_wim_lzms.py); chunks stored raw inside an LZMS-flagged WIM stay readable."""
     tree, nodes = _scan(tmp_path, build_wim(FILES, lzms=True))
-    assert nodes["wim-lzms"].kind == "other"
+    assert tree.blob_path(nodes["top.bin"]).read_bytes() == FILES["top.bin"]
 
 
 def test_wim_damage_never_raises(tmp_path):

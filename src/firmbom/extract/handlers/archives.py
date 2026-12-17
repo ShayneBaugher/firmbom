@@ -60,6 +60,42 @@ def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
     raise NotThisFormat(str(last) if last else "not a zip")
 
 
+def _zip64_consistent(f, at: int, start: int) -> bool:
+    """Whether the end record at ``at`` closes the zip64 archive that begins at ``start``: its locator (20 bytes before) names a
+    zip64 end record, which names a central directory that ends where that record begins, and whose first entry's local header
+    is at the archive start. Offsets are counted from the archive start (concatenation) or from the start of the file
+    (Info-ZIP ``zip -A``), as in the 32-bit case."""
+    if at < start + 20 + 56:
+        return False
+    loc = read_at(f, at - 20, 20)
+    if len(loc) != 20 or loc[:4] != b"PK\x06\x07":
+        return False
+    disk, z64off, ndisks = struct.unpack_from("<IQI", loc, 4)
+    if disk != 0 or ndisks > 1:
+        return False
+    for base in dict.fromkeys((start, 0)):
+        zpos = base + z64off
+        if not start <= zpos <= at - 20 - 56:
+            continue
+        rec = read_at(f, zpos, 56)
+        if len(rec) != 56 or rec[:4] != b"PK\x06\x06":
+            continue
+        rec_size, = struct.unpack_from("<Q", rec, 4)
+        _ver, _need, d0, d1, n_here, n_total, cd_size, cd_off = struct.unpack_from("<HHIIQQQQ", rec, 12)
+        if d0 != 0 or d1 != 0 or n_here != n_total or n_total == 0 or rec_size < 44 or zpos + 12 + rec_size != at - 20:
+            continue
+        if base + cd_off + cd_size != zpos:
+            continue
+        first = read_at(f, base + cd_off, 46)
+        if len(first) != 46 or first[:4] != b"PK\x01\x02":
+            continue
+        if base == start:
+            return True  # offsets counted from the archive start: the directory sitting where its end record says is the proof
+        if base + struct.unpack_from("<I", first, 42)[0] == start:  # counted from the file start: the first entry names this start
+            return True
+    return False
+
+
 class Zip(Handler):
     name = "zip"
     magics = [(0, b"PK\x03\x04")]
@@ -72,7 +108,7 @@ class Zip(Handler):
             return None
         ver, flags, method = struct.unpack_from("<HHH", hdr, 4)
         nlen, xlen = struct.unpack_from("<HH", hdr, 26)
-        if ver & 0xFF > 100 or method not in (0, 1, 2, 3, 4, 5, 6, 8, 9, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
+        if ver & 0xFF > 100 or method not in (0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 93, 95, 98, 99) or nlen == 0 or nlen > 4096:
             return None
         return self.match(offset, None)
 
@@ -98,6 +134,9 @@ class Zip(Handler):
                     first = read_at(f, cd_off, 46)
                     if len(first) == 46 and first[:4] == b"PK\x01\x02" and struct.unpack_from("<I", first, 42)[0] == offset:
                         return at + 22 + clen - offset
+                if (cd_off == 0xFFFFFFFF or cd_size == 0xFFFFFFFF or struct.unpack_from("<H", buf, i + 10)[0] == 0xFFFF) \
+                        and at + 22 + clen <= size and _zip64_consistent(f, at, offset):
+                    return at + 22 + clen - offset
                 i = buf.find(b"PK\x05\x06", i + 1)
             pos += chunk
         return None
@@ -550,12 +589,16 @@ class Ar(Handler):
     name = "ar"
     magics = [(0, b"!<arch>\n")]
     is_filesystem = False
-    carvable = False
     priority = 50
 
     def probe(self, f, offset, size):
         hdr = read_at(f, offset, 68)
         if len(hdr) < 68 or hdr[66:68] != b"`\n":
+            return None
+        # the first member header (16 name, 12 date, 6 uid, 6 gid, 8 mode, 10 size): the numeric fields are decimal
+        # (or octal for the mode), blank-padded; this keeps a carve from taking any "!<arch>" string inside data
+        if not all(hdr[a:b].strip().isdigit() or not hdr[a:b].strip() for a, b in ((24, 36), (36, 42), (42, 48),
+                                                                                    (48, 56), (56, 66))):
             return None
         return self.match(offset, None)
 

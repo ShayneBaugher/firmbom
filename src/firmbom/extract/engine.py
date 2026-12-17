@@ -40,6 +40,8 @@ MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
 SALVAGE_MIN = 64  # smallest firmware-level blob the salvage steps look at (each step has its own floor)
 SALVAGE_ELF_LIMIT = 1024  # ELF programs carved from one file system decoded from a damaged stream
+MAX_SIBLING_DIR = 200_000  # directory entries looked at when a handler asks for the files beside the input
+MAX_SIBLINGS = 4096  # names offered
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
 CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
@@ -1071,6 +1073,8 @@ class Extractor:
             if m.length is None and "region_len" not in m.info:
                 m.info["region_len"] = node.size - m.offset
             m.info.setdefault("src_name", src_name)
+            if node.parent is None and getattr(h, "sibling_pattern", None) is not None:
+                m.info["siblings"] = self._siblings(path, src_name, h.sibling_pattern)
             try:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
             except ExtractionFailed as e:
@@ -1126,6 +1130,39 @@ class Extractor:
         self._attach(node, entries, h.is_filesystem or bool(meta.get("is_filesystem")), queue, depth)
         return True
 
+    @staticmethod
+    def _siblings(path: Path, name: str, pattern_of: Any) -> list[str]:
+        """Names of the files beside the scanned input that belong to its set, as the handler's ``sibling_pattern``
+        describes them. Only the input's own directory is listed (that directory is the scan root: nothing above or
+        below it), only plain files (a link or reparse point could lead out of it), at most MAX_SIBLINGS names, sorted.
+        The names, not paths, go to the handler; it joins them to the input's directory itself."""
+        try:
+            pattern = pattern_of(name)
+            rx = re.compile(pattern, re.I) if pattern else None
+        except re.error:
+            rx = None
+        if rx is None:
+            return []
+        found: list[str] = []
+        try:
+            with os.scandir(path.parent) as it:
+                for i, e in enumerate(it):
+                    if i >= MAX_SIBLING_DIR:
+                        break
+                    if e.name == name or not rx.fullmatch(e.name):
+                        continue
+                    try:
+                        if e.is_symlink() or not e.is_file(follow_symlinks=False):
+                            continue
+                        if getattr(e.stat(follow_symlinks=False), "st_file_attributes", 0) & 0x400:
+                            continue
+                    except OSError:
+                        continue
+                    found.append(e.name)
+        except OSError:
+            return []
+        return sorted(found)[:MAX_SIBLINGS]
+
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
         entries = entries + self._sibling_entries(node, entries)
         if is_fs:
@@ -1165,9 +1202,10 @@ class Extractor:
         """Members only the set of a container's members explains: numbered parts of a split archive joined into
         one (arc_split), an OSTree repository's commits checked out (arc_ostree). A failure leaves the members as
         they are and is recorded on the node."""
-        from .handlers import arc_ostree, arc_split
+        from .handlers import arc_ostree, arc_split, eng4_sparseset, fs3_ewf_set
         extra: list[Entry] = []
-        for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries)):
+        for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries),
+                         ("ewf set", fs3_ewf_set.join_entries), ("sparse set", eng4_sparseset.join_entries)):
             try:
                 new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
             except LimitExceeded:

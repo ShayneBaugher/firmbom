@@ -506,6 +506,7 @@ def _squashfs_external(src: Path, offset: int, length: int | None, ctx: ExtractC
 EXT_COMPAT_HAS_JOURNAL = 0x0004
 EXT_INCOMPAT_64BIT = 0x0080
 EXT_INCOMPAT_EXTENTS_OR_FLEX = 0x0040 | 0x0200
+EXT4_ENCRYPT_FL = 0x00000800
 EXT4_EXTENTS_FL = 0x00080000
 EXT4_INLINE_DATA_FL = 0x10000000
 
@@ -766,6 +767,21 @@ class _ExtWalker:
         lib = self.library_inode(raw)
         t = self._u32(raw, 16) if len(raw) >= 20 else 0  # i_mtime: the build stamp, release evidence
         mt = {"mtime": t} if t > 0 else {}
+        if self._u32(raw, 32) & EXT4_ENCRYPT_FL:
+            # fscrypt: file names, file contents and symlink targets are ciphertext without the master key. Named, not
+            # read (reading them would yield binary names and noise that looks like data)
+            if stat.S_ISDIR(mode):
+                ctx.add_dir(rel, mode=mode)
+                n = sum(1 for nm, _c in self.dir_entries(ino) if nm not in (b".", b".."))
+                ctx.add_other(f"{rel}/encrypted-directory-contents", "encrypted")
+                ctx.warn(f"{rel}: fscrypt-encrypted directory ({n} entries); names and contents need the key, "
+                         "not read")
+                seen.add(ino)
+            else:
+                ctx.add_other(rel, "encrypted", mode=mode)
+                ctx.warn(f"{rel}: fscrypt-encrypted; not read")
+            ctx.meta.setdefault("ext", {})["encrypted_entries"] = ctx.meta.get("ext", {}).get("encrypted_entries", 0) + 1
+            return
         if stat.S_ISDIR(mode):
             if ino in seen:
                 ctx.warn(f"ext directory loop at {rel}")
@@ -780,7 +796,9 @@ class _ExtWalker:
             size = self._size(raw)
             if lib:
                 target = self.vol.inodes[ino].readlink()
-            elif self._u32(raw, 28) == 0 and size <= 60:  # fast symlink: target stored in i_block
+            elif size <= 60 and self._u32(raw, 28) == (self.bs // 512 if self._u32(raw, 104) else 0):
+                # fast symlink: target stored in i_block. i_blocks is 0, or one block when an extended-attribute block
+                # (i_file_acl) is attached: the kernel's ext4_inode_is_fast_symlink subtracts it
                 target = raw[40: 40 + size]
             else:
                 if size > PATH_MAX:

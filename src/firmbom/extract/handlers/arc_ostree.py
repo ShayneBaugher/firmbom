@@ -16,13 +16,24 @@ GLib's ``gvariant-serialisation``; the file-object checksum rule was fixed by ex
 * ``.file`` (bare repositories): the content only, with owner and mode kept on the host file system, which blobs do not keep.
 
 Every archive-mode object is accepted only when its SHA-256 equals its name (commits, trees and metadata: SHA-256 of the file).
-Bare-repository files are emitted without that check and said so (their metadata is lost); static deltas and the summary
-file are not read.
+Bare-repository files are emitted without that check and said so (their metadata is lost); the summary file is not read.
+
+Static deltas (``deltas/<from[:2]>/<from[2:]>-<to>/superblock`` and the numbered part files, names in OSTree's "modified
+base64" of the 32-byte checksums; a delta from nothing is ``deltas/<to[:2]>/<to[2:]>/``) are **named, not applied**: the part
+payload is a bytecode of the libostree implementation (its own documentation calls the format an implementation detail), and
+applying it needs the base commit's objects. What is read is the superblock, a GVariant
+``(a{sv} t ay ay commit ay a(uayttay) a(yaytt))`` (``ostree-repo-static-delta-private.h``: metadata, timestamp, from, to, the new
+commit, recursion, per-part entries, fallback objects). Checked: the directory name equals the superblock's from and to
+checksums, the commit object's SHA-256 equals ``to``, every part file exists with the size and SHA-256 its entry states.
+The result is a warning per delta (which commit it needs, whether that commit is in the repository, whether its parts are all
+there) and one member ``<repo>-static-deltas.json``.
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import json
 import re
 import stat
 import struct
@@ -174,9 +185,184 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+DELTA = re.compile(r"^(?P<root>.*?)/?deltas/(?P<a>[^/]{2})/(?P<rest>[^/]+)/(?P<what>superblock|[0-9]{1,6})$")
+MAX_DELTAS = 256
+MAX_SUPERBLOCK = 8 << 20
+MAX_PART_HASH = 256 << 20
+_B64 = re.compile(r"^[A-Za-z0-9+_]{43}$")
+
+
+def mbase64_to_hex(s: str) -> str | None:
+    """A delta directory's checksum (OSTree's modified base64: ``/`` is ``_``, no padding) as hex."""
+    if not _B64.match(s):
+        return None
+    try:
+        raw = base64.b64decode(s.replace("_", "/") + "=", validate=True)
+    except ValueError:
+        return None
+    return raw.hex() if len(raw) == 32 else None
+
+
+def delta_names(a: str, rest: str) -> tuple[str, str] | None:
+    """(from, to) hex of a delta directory ``deltas/<a>/<rest>``; from is "" for a delta from nothing."""
+    full = a + rest
+    if "-" in full:
+        left, _, right = full.partition("-")
+        f, t = mbase64_to_hex(left), mbase64_to_hex(right)
+        return (f, t) if f and t else None
+    t = mbase64_to_hex(full)
+    return ("", t) if t else None
+
+
+def _align8(x: int) -> int:
+    return (x + 7) & ~7
+
+
+def parse_superblock(raw: bytes) -> dict:
+    """The delta superblock (see the module docstring): from, to, timestamp, the new commit, the part entries."""
+    n = len(raw)
+    if n < 64 or n > MAX_SUPERBLOCK:
+        raise OstreeError("superblock size")
+    if raw[:8] in (b"OSTSGNDT", b"TDNGSTSO"):
+        raise OstreeError("signed superblock (signatures are not read)")
+    w = _ow(n)
+    e = [_off(raw, n, i, w) for i in range(6)]
+    end = n - 6 * w
+    ts = _align8(e[0])
+    if any(b < a for a, b in zip(e, e[1:])) or e[5] > end or ts + 8 > e[1] or e[0] > e[1]:
+        raise OstreeError("bad superblock framing")
+    frm, to = raw[ts + 8:e[1]], raw[e[1]:e[2]]
+    if len(frm) not in (0, 32) or len(to) != 32:
+        raise OstreeError("bad checksum length in the superblock")
+    commit = raw[_align8(e[2]):e[3]]
+    little = not raw[:e[0]].split(b"ostree.endianness\x00", 1)[-1].lstrip(b"\x00").startswith(b"B")
+    order = "little" if little else "big"
+    ent = raw[_align8(e[4]):e[5]]
+    parts: list[dict] = []
+    if ent:
+        m = len(ent)
+        ew = _ow(m)
+        last = int.from_bytes(ent[m - ew:], "little")
+        if last > m - ew or (m - last) % ew or (m - last) // ew > MAX_DELTAS * 64:
+            raise OstreeError("bad part-entry framing")
+        start = 0
+        for i in range((m - last) // ew):
+            stop = int.from_bytes(ent[last + i * ew:last + (i + 1) * ew], "little")
+            if stop < start or stop > last:
+                raise OstreeError("bad part-entry offset")
+            el = ent[start:stop]
+            start = _align8(stop)
+            xw = _ow(len(el))
+            ay_end = int.from_bytes(el[-xw:], "little")
+            a = _align8(ay_end)
+            if len(el) < 4 + xw or ay_end < 4 or a + 16 > len(el) - xw:
+                raise OstreeError("bad part entry")
+            objs = el[a + 16:len(el) - xw]
+            parts.append({"checksum": el[4:ay_end].hex(), "size": int.from_bytes(el[a:a + 8], order),
+                          "usize": int.from_bytes(el[a + 8:a + 16], order), "objects": len(objs) // 33})
+    fb = raw[_align8(e[5]):end]
+    fallback = 0
+    if fb:
+        fw = _ow(len(fb))
+        last = int.from_bytes(fb[-fw:], "little")
+        fallback = (len(fb) - last) // fw if 0 < last <= len(fb) - fw else 0
+    return {"from": frm.hex(), "to": to.hex(), "timestamp": struct.unpack(">Q", raw[ts:ts + 8])[0],
+            "commit": commit, "parts": parts, "fallback_objects": fallback, "recursion_bytes": e[4] - e[3]}
+
+
+def static_deltas(entries: list[Entry], blob_path: Callable[[str], object],
+                  commits_of: Callable[[str], set[str]]) -> tuple[list[tuple[str, dict]], list[str]]:
+    """The static deltas among ``entries``: (repository root, record) each (see the module docstring) and the warnings
+    naming them."""
+    found: dict[tuple[str, str, str], dict[str, Entry]] = {}
+    for e in entries:
+        if e.kind != "file" or not e.sha256 or "deltas/" not in e.rel:
+            continue
+        m = DELTA.match(e.rel)
+        if m:
+            found.setdefault((m["root"], m["a"], m["rest"]), {})[m["what"]] = e
+    records: list[tuple[str, dict]] = []
+    warns: list[str] = []
+    for (root, a, rest), files in sorted(found.items()):
+        if len(records) >= MAX_DELTAS:
+            warns.append(f"more than {MAX_DELTAS} static deltas; the rest are not listed")
+            break
+        where = f"{root + '/' if root else ''}deltas/{a}/{rest}"
+        names = delta_names(a, rest)
+        sb = files.get("superblock")
+        if names is None or sb is None:
+            warns.append(f"static delta {where}: "
+                         + ("name is not a pair of checksums" if names is None else "no superblock file"))
+            continue
+        rec: dict = {"path": where, "from": names[0], "to": names[1], "from_scratch": not names[0]}
+        try:
+            with open(blob_path(sb.sha256), "rb") as f:
+                info = parse_superblock(f.read(MAX_SUPERBLOCK + 1))
+        except (OstreeError, OSError, struct.error, ValueError, IndexError) as ex:
+            rec["status"] = f"superblock not read: {ex}"
+            records.append((root, rec))
+            warns.append(f"static delta {where}: named from its directory only, superblock not read: {ex}")
+            continue
+        problems = []
+        if (info["from"], info["to"]) != names:
+            problems.append("directory name and superblock name different commits")
+        if _sha(info["commit"]) != info["to"]:
+            problems.append("the commit in the superblock does not match its checksum")
+        for i, part in enumerate(info["parts"]):
+            pe = files.get(str(i))
+            if pe is None:
+                problems.append(f"part {i} is missing")
+                continue
+            if pe.size != part["size"]:
+                problems.append(f"part {i} has {pe.size} bytes, the superblock says {part['size']}")
+            elif pe.size <= MAX_PART_HASH:
+                with open(blob_path(pe.sha256), "rb") as f:
+                    if hashlib.sha256(f.read()).hexdigest() != part["checksum"]:
+                        problems.append(f"part {i} does not match its checksum")
+        rec.update(timestamp=info["timestamp"], parts=len(info["parts"]), part_bytes=sum(p["size"] for p in info["parts"]),
+                   uncompressed_bytes=sum(p["usize"] for p in info["parts"]), objects=sum(p["objects"] for p in info["parts"]),
+                   fallback_objects=info["fallback_objects"], problems=problems,
+                   base_in_repository=(info["from"] in commits_of(root)) if info["from"] else None)
+        rec["status"] = "named, not applied" if not problems else "named, not applied; inconsistent: " + "; ".join(problems)
+        records.append((root, rec))
+        if info["from"]:
+            need = (f"needs base commit {info['from'][:12]} "
+                    + ("(present in this repository)" if rec["base_in_repository"] else "(not in this repository)"))
+        else:
+            need = "is from nothing (needs no base commit)"
+        warns.append(f"static delta {info['from'][:12] or 'none'} -> {info['to'][:12]} in {where}: {need}; "
+                     f"{len(info['parts'])} part(s), {rec['objects']} object(s); the delta is not applied"
+                     + ("; " + "; ".join(problems) if problems else ""))
+    return records, warns
+
+
 def checkout_entries(entries: list[Entry], blob_path: Callable[[str], object], store, max_bytes: int | None = None,
                      ) -> tuple[list[Entry], list[str]]:
     """New entries for every OSTree commit found in ``entries`` (see the module docstring), and warnings."""
+    new, warns = _checkout(entries, blob_path, store, max_bytes)
+    ids: dict[str, set[str]] = {}
+
+    def commits_of(root: str) -> set[str]:
+        if not ids:
+            for e in entries:
+                m = OBJ.match(e.rel) if e.kind == "file" and e.rel.endswith(".commit") else None
+                if m:
+                    ids.setdefault(m["root"], set()).add(m["a"] + m["b"])
+            ids.setdefault("", set())
+        return ids.get(root, set())
+
+    records, delta_warns = static_deltas(entries, blob_path, commits_of)
+    for root in sorted({r for r, _ in records}):
+        data = json.dumps({"static_deltas": [rec for r, rec in records if r == root]}, indent=1, sort_keys=True).encode()
+        sha, size = store.put_bytes(data)
+        rel = f"{root}-static-deltas.json" if root else "ostree-static-deltas.json"
+        if not any(e.rel == rel for e in entries):
+            new.append(Entry(rel, "file", sha256=sha, size=size))
+    return new, warns + delta_warns
+
+
+def _checkout(entries: list[Entry], blob_path: Callable[[str], object], store, max_bytes: int | None = None,
+              ) -> tuple[list[Entry], list[str]]:
     repos: dict[str, dict[str, tuple[str, Entry]]] = {}
     refs: dict[str, dict[str, Entry]] = {}
     for e in entries:

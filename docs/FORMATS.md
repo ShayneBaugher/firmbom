@@ -146,3 +146,13 @@ Tool failures are reported for the affected image and the scan continues.
 
 `scan.json` and the HTML report show each recovery's image path, tool, and offset within its parent image.
 They also show remaining gaps and unverified Binwalk signatures. Package versions still require component evidence.
+
+## Added in the fourth unpack round of 2026-12-16
+
+Details and open items per lane are in `docs/lanes/{engine4,codec4,fs4,harden4,real4}.md`.
+
+- **Multi-file sets (sibling hook):** Android sparse image sets (`android-sparse-set`), Qualcomm `rawprogram`/`patch` flash sets (`qcom-flash-set`), EWF member sets; zip64 measured after offset 0; Trx handler accepts both CRC conventions; OSTree static deltas named with the base commit they need.
+- **Codecs and deltas:** bsdiff40/BSDIFF43, PKWARE DCL implode (zip method 10), LZNT1 and single-block Xpress-Huffman (codec only). imgdiff and Android COW v1-v3 are named, not applied.
+- **File systems:** NILFS2, JFS, UDF virtual (VAT) partitions, WIM LZMS and solid/ESD resources. ext4 fscrypt directories and ReFS are named. bcachefs and ZFS stay closed.
+- **Real images:** U-Boot script images give the script, UEFI TE images become PE, UEFI NVRAM variable stores list variables and Secure Boot certificates, ext fast symlinks with an xattr block, large first zstd blocks in initramfs.
+- **Hardening:** lzop, ELF-appended zip, WinCE over-allocation, `ar` behind a pad; fuzz fixtures in `tests/fixtures/hard/found/`.

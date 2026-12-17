@@ -2,10 +2,10 @@
 
 Read path (ECMA-167 / OSTA UDF): the anchor volume descriptor pointer at sector 256 gives the volume descriptor
 sequence; its partition descriptors (start block) and logical volume descriptor (block size, partition maps, file
-set location) give the address space. Type-1 maps (including sparable ones, read without remapping) and the UDF
-2.50 metadata partition (a file whose extents hold the metadata) are supported; virtual (VAT) partitions are
-reported. The file set descriptor gives the root directory ICB; File Entries (261) and Extended File Entries (266)
-hold the data as short or long allocation descriptors (with continuation extents) or inline. Directories are
+set location) give the address space. Type-1 maps (including sparable ones, read without remapping), the UDF
+2.50 metadata partition (a file whose extents hold the metadata) and virtual (VAT) partitions (write-once media: the
+table in the last recorded block, 1.50 trailer or 2.00 header form, maps virtual to physical blocks) are supported. The file set descriptor gives the root directory ICB; File Entries (261) and Extended File
+Entries (266) hold the data as short or long allocation descriptors (with continuation extents) or inline. Directories are
 runs of file identifier descriptors; symbolic links are decoded from their path components.
 
 On a bridge disc the UDF tree is used unless the ISO 9660 tree it carries has more entries, in which case the
@@ -116,6 +116,7 @@ class _Udf:
             pos += max(ln, 6)
         if not self.maps:
             raise NotThisFormat("no partition maps")
+        self._vat_cache: tuple[int, ...] | None = None
         self.meta_ext: dict[int, list[tuple[int, int, int]]] = {}
 
     @staticmethod
@@ -131,6 +132,26 @@ class _Udf:
             if m[1] not in self.parts:
                 raise _Bad("partition missing")
             return self.parts[m[1]][0] + lbn
+        if m[0] == "virtual":
+            vat = self._vat()
+            if not 0 <= lbn < len(vat):
+                raise _Bad("block outside the virtual allocation table")
+            if vat[lbn] == 0xFFFFFFFF:
+                raise _Bad("unallocated virtual block")
+            under = next((i for i, x in enumerate(self.maps) if x[0] == "p"), None)
+            if under is None:
+                raise _Bad("virtual partition without a physical partition")
+            return self.abs_block(under, vat[lbn])
+        if m[0] == "virtual":
+            vat = self._vat()
+            if not 0 <= lbn < len(vat):
+                raise _Bad("block outside the virtual allocation table")
+            if vat[lbn] == 0xFFFFFFFF:
+                raise _Bad("unallocated virtual block")
+            under = next((i for i, x in enumerate(self.maps) if x[0] == "p"), None)
+            if under is None:
+                raise _Bad("virtual partition without a physical partition")
+            return self.abs_block(under, vat[lbn])
         if m[0] == "meta":
             ext = self.meta_ext.get(pref)
             if ext is None:
@@ -149,6 +170,64 @@ class _Udf:
                     return ablk + (lbn - start)
             raise _Bad("block outside the metadata partition")
         raise _Bad(f"unsupported partition map {m[0]}")
+
+    def _vat(self) -> tuple[int, ...]:
+        """Virtual allocation table (UDF 1.50 trailer form or the 2.00+ header form) from the last recorded block."""
+        if self._vat_cache is not None:
+            return self._vat_cache
+        under = next((i for i, x in enumerate(self.maps) if x[0] == "p"), None)
+        if under is None:
+            raise _Bad("virtual partition without a physical partition")
+        start = self.parts[self.maps[under][1]][0] if self.maps[under][1] in self.parts else 0
+        last = (self.end - self.base) // self.bs - 1
+        for blk in range(last, max(last - 64, start), -1):
+            b = self.block(blk)
+            if _tag(b) in (261, 266) and len(b) > 40 and b[27] == 248 and struct.unpack_from("<I", b, 12)[0] == blk - start:
+                break
+        else:
+            raise _Bad("virtual allocation table not found")
+        info, _ftype, gen = self.data(b, under)
+        if info > 16 << 20:
+            raise _Bad("virtual allocation table too large")
+        raw = b"".join(gen)
+        if len(raw) >= 36 and raw[-36:-36 + 22] == b"*UDF Virtual Alloc Tbl":
+            body = raw[:-36]
+        else:
+            hdr = struct.unpack_from("<H", raw, 0)[0] if len(raw) >= 2 else 0
+            if hdr < 36 or hdr > len(raw):
+                raise _Bad("bad virtual allocation table header")
+            body = raw[hdr:]
+        self._vat_cache = struct.unpack_from("<%dI" % (len(body) // 4), body)
+        return self._vat_cache
+
+    def _vat(self) -> tuple[int, ...]:
+        """Virtual allocation table (UDF 1.50 trailer form or the 2.00+ header form) from the last recorded block."""
+        if self._vat_cache is not None:
+            return self._vat_cache
+        under = next((i for i, x in enumerate(self.maps) if x[0] == "p"), None)
+        if under is None:
+            raise _Bad("virtual partition without a physical partition")
+        start = self.parts[self.maps[under][1]][0] if self.maps[under][1] in self.parts else 0
+        last = (self.end - self.base) // self.bs - 1
+        for blk in range(last, max(last - 64, start), -1):
+            b = self.block(blk)
+            if _tag(b) in (261, 266) and len(b) > 40 and b[27] == 248 and struct.unpack_from("<I", b, 12)[0] == blk - start:
+                break
+        else:
+            raise _Bad("virtual allocation table not found")
+        info, _ftype, gen = self.data(b, under)
+        if info > 16 << 20:
+            raise _Bad("virtual allocation table too large")
+        raw = b"".join(gen)
+        if len(raw) >= 36 and raw[-36:-36 + 22] == b"*UDF Virtual Alloc Tbl":
+            body = raw[:-36]
+        else:
+            hdr = struct.unpack_from("<H", raw, 0)[0] if len(raw) >= 2 else 0
+            if hdr < 36 or hdr > len(raw):
+                raise _Bad("bad virtual allocation table header")
+            body = raw[hdr:]
+        self._vat_cache = struct.unpack_from("<%dI" % (len(body) // 4), body)
+        return self._vat_cache
 
     def parse_fe(self, b: bytes):
         ident = _tag(b)

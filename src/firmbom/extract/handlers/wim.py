@@ -5,8 +5,11 @@ image count and the resource entries for the offset (lookup) table, the XML data
 A resource entry is (size | flags << 56, offset, original size); a compressed resource is a table of chunk
 offsets followed by independently compressed chunks (a chunk whose stored size equals its size is raw).
 The lookup table maps SHA-1 hashes to resources; each image's metadata resource holds the security block and the
-directory tree (dentries with the hash of the unnamed data stream). XPRESS (Huffman) and LZX are decoded here;
-LZMS-compressed images are reported, not read. Split WIMs (.swm) are read for the parts that are present.
+directory tree (dentries with the hash of the unnamed data stream). XPRESS (Huffman), LZX and LZMS (handlers/fs4_lzms.py) are decoded here, including the solid resources of version 3584
+WIMs and ESD files (one resource holds many streams: its 16-byte header gives the size, compression and chunk size; the
+chunk table lists compressed chunk sizes; the lookup table holds a resource entry flagged 0x10 with the size field
+0x100000000 and, for each stream, an entry whose offset is counted from the start of the run of solid resources).
+Split WIMs (.swm) are read for the parts that are present.
 """
 
 from __future__ import annotations
@@ -15,12 +18,16 @@ import struct
 from typing import Iterator
 
 from ..base import Handler, NotThisFormat, read_at
+from ..lzx import LzxError
 from ._fsio import MAX_DEPTH, add_stream, fit, room
+from .fs4_lzms import LzmsError
 from .partitions import file_end, safe_name
 
 MAGIC = b"MSWIM\0\0\0"
 F_COMPRESSION, F_XPRESS, F_LZX, F_LZMS = 0x2, 0x20000, 0x40000, 0x80000
-R_METADATA, R_COMPRESSED = 0x02, 0x04
+R_METADATA, R_COMPRESSED, R_SOLID = 0x02, 0x04, 0x10
+SOLID_MAGIC = 1 << 32
+MAX_SOLID_CHUNK = 1 << 28
 MAX_META = 512 << 20
 MAX_ENTRIES = 2_000_000
 ZERO_HASH = bytes(20)
@@ -120,6 +127,63 @@ class _Wim:
         self.chunk = struct.unpack_from("<I", h, 20)[0]
         self.nimages = struct.unpack_from("<I", h, 44)[0]
         self.h = h
+        self.solids: list[list] = []  # [offset in file, compressed size, uncompressed size, ctype, chunk, chunk offsets]
+        self._chunk_cache: tuple[int, int, bytes] | None = None
+        self._chunk_failed: dict[tuple[int, int], str] = {}  # a chunk that failed once is not decoded again per stream
+
+    def decomp(self, ctype: int, data: bytes, ulen: int, cs: int) -> bytes:
+        try:
+            if ctype == 1:
+                return xpress_decompress(data, ulen)
+            if ctype == 2:
+                from ..lzx import decompress
+                return decompress(data, max(15, (cs - 1).bit_length()), ulen, wim=True)
+            if ctype == 3:
+                from .fs4_lzms import decompress as lzms
+                return lzms(data, ulen)
+        except (LzxError, LzmsError, IndexError, struct.error, ValueError) as ex:
+            raise _Bad(f"chunk of {len(data)} bytes: {ex}") from ex
+        raise _Bad(f"unsupported compression type {ctype}")
+
+    def solid_chunks(self, idx: int, off: int, n: int) -> Iterator[bytes]:
+        """Bytes [off, off + n) of solid resource ``idx``, decompressing only the chunks they touch."""
+        pos, size, usize, ctype, cs, offs = self.solids[idx]
+        nch = (usize + cs - 1) // cs
+        if offs is None:
+            raw = read_at(self.f, pos + 16, 4 * nch)
+            if len(raw) != 4 * nch:
+                raise _Bad("solid chunk table truncated")
+            sizes = struct.unpack_from("<%dI" % nch, raw)
+            offs = [16 + 4 * nch]
+            for s in sizes:
+                offs.append(offs[-1] + s)
+            if offs[-1] > size:
+                raise _Bad("solid chunks larger than the resource")
+            self.solids[idx][5] = offs
+        while n > 0:
+            ci = off // cs
+            ulen = min(cs, usize - ci * cs)
+            if ci >= nch or ulen <= 0:
+                raise _Bad("solid read past the resource")
+            if (idx, ci) in self._chunk_failed:
+                raise _Bad(self._chunk_failed[(idx, ci)])
+            if self._chunk_cache and self._chunk_cache[:2] == (idx, ci):
+                data = self._chunk_cache[2]
+            else:
+                comp = read_at(self.f, pos + offs[ci], offs[ci + 1] - offs[ci])
+                if len(comp) != offs[ci + 1] - offs[ci]:
+                    raise _Bad("truncated solid chunk")
+                try:
+                    data = comp if len(comp) == ulen else self.decomp(ctype, comp, ulen, cs)
+                except _Bad as ex:
+                    self._chunk_failed[(idx, ci)] = str(ex)
+                    raise
+                self._chunk_cache = (idx, ci, data)
+            a = off - ci * cs
+            take = min(n, ulen - a)
+            yield data[a:a + take]
+            off += take
+            n -= take
 
     @staticmethod
     def entry(b: bytes, o: int) -> tuple[int, int, int, int]:
@@ -128,6 +192,9 @@ class _Wim:
 
     def chunks(self, res: tuple[int, int, int, int]) -> Iterator[bytes]:
         size, flags, off, orig = res
+        if flags & R_SOLID:
+            yield from self.solid_chunks(flags >> 8, off, orig)
+            return
         pos = self.base + off
         if pos + size > self.end:
             raise _Bad("resource lies outside the file")
@@ -162,16 +229,9 @@ class _Wim:
                 raise _Bad("truncated chunk")
             if b - a == ulen:
                 yield data
-            elif self.flags & F_XPRESS:
-                yield xpress_decompress(data, ulen)
-            elif self.flags & F_LZX:
-                from ..lzx import LzxError, decompress
-                try:
-                    yield decompress(data, max(15, (cs - 1).bit_length()), ulen, wim=True)
-                except (LzxError, IndexError, struct.error) as ex:
-                    raise _Bad(f"LZX chunk: {ex}") from ex
             else:
-                raise _Bad("unsupported compression")
+                yield self.decomp(1 if self.flags & F_XPRESS else 2 if self.flags & F_LZX else 3 if self.flags & F_LZMS
+                                  else 0, data, ulen, cs)
 
     def read_all(self, res, limit: int) -> bytes:
         if res[3] > limit:
@@ -200,11 +260,6 @@ class Wim(Handler):
             if len(h) < 208 or h[:8] != MAGIC:
                 raise NotThisFormat("no WIM header")
             w = _Wim(f, offset, end, h)
-            if w.flags & F_LZMS:
-                ctx.add_other("wim-lzms", "wim-lzms")
-                ctx.warn("wim: LZMS-compressed image (ESD / solid WIM) is not read")
-                ctx.meta["wim"] = {"compression": "lzms"}
-                return
             part, parts = struct.unpack_from("<HH", h, 40)
             if parts > 1:
                 ctx.warn(f"wim: part {part} of {parts}; resources held by other parts are missing")
@@ -220,18 +275,11 @@ class Wim(Handler):
         if not lsize or lsize > (256 << 20):
             raise _Bad("no lookup table")
         table = w.read_all((lsize, lflags, loff, lorig), 256 << 20)
-        by_hash: dict[bytes, tuple[int, int, int, int]] = {}
-        metas: list[tuple[int, int, int, int]] = []
-        for i in range(len(table) // 50):
-            e = table[i * 50:(i + 1) * 50]
-            size, flags, off, orig = w.entry(e, 0)
-            hv = e[30:50]
-            if flags & R_METADATA:
-                metas.append((size, flags, off, orig))
-            else:
-                by_hash[hv] = (size, flags, off, orig)
+        by_hash, metas = self._lookup(w, table, ctx)
         info = {"images": w.nimages, "compression": "xpress" if w.flags & F_XPRESS else "lzx" if w.flags & F_LZX
-                else "none", "chunk_size": w.chunk}
+                else "lzms" if w.flags & F_LZMS else "none", "chunk_size": w.chunk}
+        if w.solids:
+            info["solid_resources"] = len(w.solids)
         xsize, xflags, xoff, xorig = w.entry(h, 72)
         names = []
         if xorig and xorig < (64 << 20):
@@ -264,6 +312,77 @@ class Wim(Handler):
                 continue
             self._tree(w, meta, by_hash, label, ctx)
 
+    @staticmethod
+    def _streams(meta: bytes, pos: int, count: int, hv: bytes, ctx) -> tuple[int, bytes]:
+        """Skip ``count`` stream entries (length, reserved, SHA-1, name length, name) from ``pos``; return the new
+        position and the hash of the unnamed stream (or ``hv`` when there is none). Named streams are not extracted."""
+        named = 0
+        for _ in range(count):
+            if pos + 38 > len(meta):
+                raise _Bad("stream entry out of range")
+            ln = struct.unpack_from("<Q", meta, pos)[0]
+            if ln < 38 or pos + ln > len(meta):
+                raise _Bad("stream entry out of range")
+            if struct.unpack_from("<H", meta, pos + 36)[0] == 0:
+                if meta[pos + 16:pos + 36] != ZERO_HASH or hv == ZERO_HASH:
+                    hv = meta[pos + 16:pos + 36]
+            else:
+                named += 1
+            pos += (ln + 7) & ~7
+        if named:
+            ctx.warn(f"wim: {named} named (alternate) data stream(s) not extracted")
+        return pos, hv
+
+    @staticmethod
+    def _lookup(w: _Wim, table: bytes, ctx) -> tuple[dict, list]:
+        """Hash -> resource for every stream, and the metadata resources. A run of entries flagged solid holds resource
+        entries (size field 0x100000000) and stream entries whose offsets run through the run's resources in order."""
+        by_hash: dict[bytes, tuple[int, int, int, int]] = {}
+        metas: list[tuple[int, int, int, int]] = []
+        run_res: list[int] = []
+        run_blobs: list[tuple[bytes, int, int]] = []
+
+        def flush() -> None:
+            for hv, off, size in run_blobs:
+                for k in run_res:
+                    usize = w.solids[k][2]
+                    if off + size <= usize:
+                        by_hash.setdefault(hv, (size, R_SOLID | k << 8, off, size))
+                        break
+                    off -= usize
+                else:
+                    ctx.warn("wim: a stream does not fit the solid resources of its run")
+            run_res.clear()
+            run_blobs.clear()
+
+        for i in range(len(table) // 50):
+            e = table[i * 50:(i + 1) * 50]
+            size, flags, off, orig = w.entry(e, 0)
+            hv = e[30:50]
+            if flags & R_SOLID:
+                if orig == SOLID_MAGIC:
+                    head = read_at(w.f, w.base + off, 16)
+                    if len(head) < 16 or size < 16:
+                        raise _Bad("solid resource header truncated")
+                    usize, cs, ctype = struct.unpack("<QII", head)
+                    if cs < 512 or cs & (cs - 1) or cs > MAX_SOLID_CHUNK or ctype not in (0, 1, 2, 3):
+                        raise _Bad(f"solid resource with chunk size {cs}, compression {ctype}")
+                    if usize > (1 << 40) or off + size > w.end - w.base:
+                        raise _Bad("solid resource lies outside the file")
+                    w.solids.append([w.base + off, size, usize, ctype, cs, None])
+                    run_res.append(len(w.solids) - 1)
+                else:
+                    run_blobs.append((hv, off, size))
+                continue
+            if run_res or run_blobs:
+                flush()
+            if flags & R_METADATA:
+                metas.append((size, flags, off, orig))
+            else:
+                by_hash[hv] = (size, flags, off, orig)
+        flush()
+        return by_hash, metas
+
     def _tree(self, w: _Wim, meta: bytes, by_hash: dict, label: str, ctx) -> None:
         sec = struct.unpack_from("<I", meta, 0)[0]
         root = (sec + 7) & ~7
@@ -295,6 +414,9 @@ class Wim(Handler):
                 name = meta[pos + 102:pos + 102 + nlen].decode("utf-16-le", "replace")
                 here = pos
                 pos += (ln + 7) & ~7
+                nstreams = struct.unpack_from("<H", meta, here + 96)[0]
+                if nstreams:  # stream entries follow the dentry; the unnamed one holds the data hash of such a file
+                    pos, hv = self._streams(meta, pos, nstreams, hv, ctx)
                 if depth == 0 and first and not name:
                     first = False
                     if attrs & 0x10 and sub:

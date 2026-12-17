@@ -135,7 +135,7 @@ def test_noise_never_matches_the_vendor_handlers():
 
     from firmbom.extract.registry import by_name
     rnd = random.Random(11)
-    names = ["trx-crc", "xiaomi-hdr", "hp-bdl", "hp-ipkg", "instar-hd", "qca-lzma"]
+    names = ["trx", "xiaomi-hdr", "hp-bdl", "hp-ipkg", "instar-hd", "qca-lzma"]
     magics = [b"HDR0", b"HDR1", b"HDR2", b"ibdl\x01\x00\x01\x00", b"ipkg\x01\x00\x03\x00", b"PK\x03\x07",
               bytes.fromhex("0300020000100000")]
     for n in range(200):

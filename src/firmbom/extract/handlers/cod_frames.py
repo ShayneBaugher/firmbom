@@ -261,6 +261,11 @@ class _FrameStream(Handler):
             ctx.warn(f"{tail} bytes after the last {self.name} frame are not a frame and were not decoded")
 
 
+# A zstd block is up to 128 KiB (and the stream reader yields nothing before a whole block is in): PROBE_IN (64 KiB)
+# rejected frames whose first block is larger, as in an initramfs compressed at a high level.
+ZSTD_PROBE_IN = (1 << 17) + 128
+
+
 class Zstd(_FrameStream):
     name = "zstd"
     magic = ZSTD_MAGIC
@@ -278,7 +283,7 @@ class Zstd(_FrameStream):
             return False
         try:  # a stream reader yields what is asked for: a bounded probe whatever the frame claims
             out = zstandard.ZstdDecompressor(max_window_size=ZSTD_MAX_WINDOW).stream_reader(
-                io.BytesIO(read_at(f, fr.pos, PROBE_IN))).read(PROBE_OUT)
+                io.BytesIO(read_at(f, fr.pos, ZSTD_PROBE_IN))).read(PROBE_OUT)
         except Exception:  # noqa: BLE001
             return False
         return bool(out)

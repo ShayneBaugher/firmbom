@@ -6,7 +6,7 @@ Handlers:
   intel-hex   Intel HEX text, one file per contiguous segment
   ti-txt      TI-TXT text (MSP430/C2000), one file per contiguous segment
   srec        Motorola S-record text, one file per contiguous segment
-  trx         Broadcom TRX firmware container, partitions by offset table
+  (TRX is read by eng3_vendor.py: it accepts both CRC-32 conventions)
   linux-bzimage  x86 Linux kernel image, the compressed payload
 
 Pure Python (struct, zlib). Every header field is bounds-checked; malformed data raises only
@@ -83,6 +83,7 @@ def _emit_segments(ctx: ExtractContext, records: list[tuple[int, bytes]]) -> Non
 
 UIMAGE_MAGIC = 0x27051956
 UIMAGE_TYPE_MULTI = 4
+UIMAGE_TYPE_SCRIPT = 6
 UIMAGE_COMP_EXT = {0: "bin", 1: "gz", 2: "bz2", 3: "lzma", 4: "lzo", 5: "lz4", 6: "zst"}
 UIMAGE_COMP_NAME = {0: "none", 1: "gzip", 2: "bzip2", 3: "lzma", 4: "lzo", 5: "lz4", 6: "zstd"}
 UIMAGE_OS = {1: "openbsd", 2: "netbsd", 3: "freebsd", 4: "4.4bsd", 5: "linux", 6: "svr4", 7: "esix",
@@ -155,9 +156,25 @@ class UImage(Handler):
                     ctx.warn("uImage data CRC mismatch")
             if hd["type"] == UIMAGE_TYPE_MULTI:
                 self._multi(f, data_off, hd["size"], end, base, ext, ctx)
+            elif hd["type"] == UIMAGE_TYPE_SCRIPT and self._script(f, data_off, hd["size"], end, base, ctx):
+                pass
             else:
                 copy_region(ctx, f, data_off, hd["size"], f"{base}.{ext}", end)
             ctx.consumed = 64 + hd["size"]
+
+    @staticmethod
+    def _script(f, data_off: int, size: int, end: int, base: str, ctx: ExtractContext) -> bool:
+        """A script image (IH_TYPE_SCRIPT) is never compressed whatever its compression byte says: U-Boot's ``source``
+        reads it as a multi-file image (``image_multi_getimg``), a be32 size table ending in 0, then the script. Emits
+        the script as ``<name>.sh``; False (nothing emitted) when the table does not tile the payload exactly."""
+        raw = read_at(f, data_off, 8)
+        if len(raw) < 8 or size < 8:
+            return False
+        n, zero = struct.unpack(">II", raw)
+        if zero != 0 or n == 0 or 8 + n != size:
+            return False
+        copy_region(ctx, f, data_off + 8, n, f"{base}.sh", end)
+        return True
 
     @staticmethod
     def _multi(f, data_off: int, size: int, end: int, base: str, ext: str, ctx: ExtractContext) -> None:
@@ -549,70 +566,6 @@ class TiTxt(Handler):
             ctx.consumed = min(pos, end) - offset
 
 
-# ---------------------------------------------------------------------- TRX
-
-class Trx(Handler):
-    name = "trx"
-    magics = [(0, b"HDR0")]
-    priority = 50
-
-    @staticmethod
-    def _header(f, offset: int, end: int) -> dict[str, Any] | None:
-        h = read_at(f, offset, 32)
-        if len(h) < 16 or h[:4] != b"HDR0":
-            return None
-        ln, crc = struct.unpack_from("<II", h, 4)
-        flags, version = struct.unpack_from("<HH", h, 12)
-        if version not in (1, 2):
-            return None
-        nofs = 4 if version == 2 else 3
-        hsize = 16 + 4 * nofs
-        if len(h) < hsize or ln < hsize or offset + ln > end:
-            return None
-        offs = list(struct.unpack_from(f"<{nofs}I", h, 16))
-        nonzero = [o for o in offs if o]
-        if any(o < hsize or o >= ln for o in nonzero) or nonzero != sorted(nonzero):
-            return None
-        return {"length": ln, "crc": crc, "flags": flags, "version": version, "offsets": offs, "hsize": hsize}
-
-    def probe(self, f, offset, size):
-        end = file_end(f, offset, None)
-        hd = self._header(f, offset, end)
-        if hd is None:
-            return None
-        # a probe stays cheap: the CRC is checked here only for small images (a file of crafted "HDR0" headers
-        # each claiming 64 MiB cost 144 ms per probe); larger ones are judged on the header, which must be
-        # consistent, and extraction checks the CRC and says when it does not match
-        if hd["length"] <= PROBE_CRC_BYTES:
-            c = 0
-            for piece in region_pieces(f, offset + 12, hd["length"] - 12):
-                c = zlib.crc32(piece, c)
-            if c != hd["crc"]:
-                return None
-        return self.match(offset, hd["length"])
-
-    def extract(self, src, offset, length, ctx, m):
-        with open(src, "rb") as f:
-            end = file_end(f, offset, length)
-            hd = self._header(f, offset, end)
-            if hd is None:
-                raise NotThisFormat("bad TRX header")
-            if hd["length"] <= MAX_CRC_BYTES:
-                c = 0
-                for piece in region_pieces(f, offset + 12, hd["length"] - 12):
-                    c = zlib.crc32(piece, c)
-                if c != hd["crc"]:
-                    ctx.warn("TRX CRC32 mismatch")
-            ln = hd["length"]
-            starts = [(i, o) for i, o in enumerate(hd["offsets"]) if o]
-            for n, (i, start) in enumerate(starts):
-                nxt = starts[n + 1][1] if n + 1 < len(starts) else ln
-                copy_region(ctx, f, offset + start, nxt - start, f"part{i}.bin", end)
-            ctx.meta["trx"] = {"version": hd["version"], "flags": hd["flags"], "length": ln,
-                               "offsets": hd["offsets"]}
-            ctx.consumed = ln
-
-
 # ---------------------------------------------------------- Linux x86 bzImage
 
 class BzImage(Handler):
@@ -657,4 +610,4 @@ class BzImage(Handler):
             ctx.consumed = lay["end"]
 
 
-HANDLERS = [UImage, FdtFit, IntelHex, SRecord, TiTxt, Trx, BzImage]
+HANDLERS = [UImage, FdtFit, IntelHex, SRecord, TiTxt, BzImage]
