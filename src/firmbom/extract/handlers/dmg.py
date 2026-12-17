@@ -227,13 +227,27 @@ class Dmg(Handler):
 
 
 class DmgEncrypted(Handler):
-    """An encrypted UDIF image: recognised and reported, not decrypted."""
+    """An encrypted UDIF image: recognised and reported, not decrypted.
+
+    Version 2 (FileVault, hdiutil -encryption) starts with a big-endian header (vfdecrypt's cencrypted_v2_header):
+    "encrcdsa", version (2), IV size, five words, a 16-byte UUID, block size, data size (64-bit), data offset (64-bit).
+    The magic alone is not enough: the salvage step solves XOR keys that turn a file's first bytes into a known magic,
+    so a header whose fields are not plausible (a Zephyr image's vector table decoded with such a key) is not one.
+    Version 1 keeps its "cdsaencr" signature in a trailer at the end of the file, never at its start."""
     name = "dmg-encrypted"
-    magics = [(0, b"encrcdsa"), (0, b"cdsaencr")]
+    magics = [(0, b"encrcdsa")]
     carvable = False
     priority = 50
 
     def probe(self, f, offset, size):
+        head = read_at(f, offset, 72)
+        if len(head) < 72 or head[:8] != b"encrcdsa":
+            return None
+        version, iv_size = struct.unpack_from(">II", head, 8)
+        block, data_size, data_off = struct.unpack_from(">IQQ", head, 52)
+        if (version != 2 or iv_size not in (8, 16, 32) or block < 512 or block > (1 << 20) or block & (block - 1)
+                or not 72 <= data_off <= size - offset or data_size > size - offset):
+            return None
         return self.match(offset, None)
 
     def extract(self, src, offset, length, ctx, m):
