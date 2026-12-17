@@ -21,13 +21,21 @@ import fnmatch
 import posixpath
 import re
 
+from ._util import item
+
 MAX_CONFIG = 512 << 10
 MAX_FILES = 300
 MAX_KEYS = 5000
+MAX_INCLUDES = 200
+MAX_PATTERNS = 16  # file patterns of one Include line
+MAX_PATTERN = 1024
 
 
-def parse_sshd(text: str, include=None, depth: int = 0) -> tuple[dict[str, list[str]], list[str], bool]:
-    """(values, conditional keywords, open): open when an Include could not be read."""
+def parse_sshd(text: str, include=None, depth: int = 0, budget: list[int] | None = None,
+               ) -> tuple[dict[str, list[str]], list[str], bool]:
+    """(values, conditional keywords, open): open when an Include could not be read. ``budget``: the Include lines
+    and included files still followed (files that include each other would otherwise be read exponentially often)."""
+    budget = [MAX_INCLUDES] if budget is None else budget
     values: dict[str, list[str]] = {}
     cond: list[str] = []
     opened = False
@@ -44,12 +52,17 @@ def parse_sshd(text: str, include=None, depth: int = 0) -> tuple[dict[str, list[
             in_match = val.lower() != "all"
             continue
         if key == "include":
-            got = include(val) if include and depth < 4 else None
+            got = include(val) if include and depth < 4 and budget[0] > 0 else None
+            budget[0] -= 1
             if got is None:
                 opened = True
                 continue
             for sub in got:
-                v2, c2, o2 = parse_sshd(sub, include, depth + 1)
+                if budget[0] <= 0:
+                    opened = True
+                    break
+                budget[0] -= 1
+                v2, c2, o2 = parse_sshd(sub, include, depth + 1, budget)
                 opened = opened or o2
                 for k, vs in v2.items():
                     (cond.append(k) if in_match else values.setdefault(k, vs))
@@ -114,45 +127,70 @@ def _node_path(root, path: str) -> str:
     return n.path if n is not None else path
 
 
-def root_configs(root) -> list[dict]:
-    out: list[dict] = []
+def _record(root, family: str, path: str, values: dict, conditional: list[str], opened: bool) -> dict:
+    return {"family": family, "path": _node_path(root, path), "file": path,
+            "values": dict(sorted(values.items())), "conditional": conditional, "open": opened}
+
+
+def _sshd(root) -> dict | None:
     text = _text(root, "/etc/ssh/sshd_config")
-    if text:
-        def include(pattern: str):
-            got = []
-            for pat in pattern.split():
-                pat = pat if pat.startswith("/") else posixpath.join("/etc/ssh", pat)
-                d = posixpath.dirname(pat)
-                try:
-                    names = sorted(root.listdir(d))
-                except Exception:  # noqa: BLE001
-                    return None
-                for n in names:
-                    if fnmatch.fnmatchcase(n, posixpath.basename(pat)):
-                        t = _text(root, f"{d}/{n}")
-                        if t is None:
-                            return None
-                        got.append(t)
-            return got
-        values, cond, opened = parse_sshd(text, include)
-        out.append({"family": "sshd", "path": _node_path(root, "/etc/ssh/sshd_config"), "file": "/etc/ssh/sshd_config",
-                    "values": dict(sorted(values.items())), "conditional": cond, "open": opened})
+    if not text:
+        return None
+
+    def include(pattern: str):
+        got = []
+        for pat in pattern.split()[:MAX_PATTERNS]:
+            if len(pat) > MAX_PATTERN:  # no path is that long (and a pattern of "[" takes fnmatch quadratic time)
+                return None
+            pat = pat if pat.startswith("/") else posixpath.join("/etc/ssh", pat)
+            d = posixpath.dirname(pat)
+            try:
+                names = sorted(root.listdir(d))
+            except Exception:  # noqa: BLE001
+                return None
+            for n in names:
+                if fnmatch.fnmatchcase(n, posixpath.basename(pat)):
+                    t = _text(root, f"{d}/{n}")
+                    if t is None:
+                        return None
+                    got.append(t)
+                    if len(got) >= MAX_INCLUDES:
+                        return got
+        return got
+    values, cond, opened = parse_sshd(text, include)
+    return _record(root, "sshd", "/etc/ssh/sshd_config", values, cond, opened)
+
+
+def _dnsmasq(root) -> dict | None:
     text = _text(root, "/etc/dnsmasq.conf")
-    if text is not None:
-        values, opened = parse_dnsmasq(text)
-        out.append({"family": "dnsmasq", "path": _node_path(root, "/etc/dnsmasq.conf"), "file": "/etc/dnsmasq.conf",
-                    "values": dict(sorted(values.items())), "conditional": [], "open": opened})
+    if text is None:
+        return None
+    values, opened = parse_dnsmasq(text)
+    return _record(root, "dnsmasq", "/etc/dnsmasq.conf", values, [], opened)
+
+
+def _uci(root, name: str) -> dict | None:
+    path = f"/etc/config/{name}"
+    text = _text(root, path)
+    if not text or not re.search(r"^config\s", text, re.M):
+        return None
+    return _record(root, "uci", path, parse_uci(text, name), [], False)
+
+
+def root_configs(root, facts=None) -> list[dict]:
+    out: list[dict] = []
     try:
         names = sorted(root.listdir("/etc/config"))
     except Exception:  # noqa: BLE001
         names = []
-    for name in names[:MAX_FILES]:
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
-            continue
-        text = _text(root, f"/etc/config/{name}")
-        if text and re.search(r"^config\s", text, re.M):
-            out.append({"family": "uci", "path": _node_path(root, f"/etc/config/{name}"), "file": f"/etc/config/{name}",
-                        "values": dict(sorted(parse_uci(text, name).items())), "conditional": [], "open": False})
+    readers = [("/etc/ssh/sshd_config", _sshd), ("/etc/dnsmasq.conf", _dnsmasq)] + [
+        (f"/etc/config/{n}", lambda r, n=n: _uci(r, n))
+        for n in names[:MAX_FILES] if re.fullmatch(r"[A-Za-z0-9_.-]+", n)]
+    for path, reader in readers:
+        with item(facts, f"{getattr(root, 'label', '')}{path}"):
+            got = reader(root)
+            if got is not None:
+                out.append(got)
     return out
 
 
@@ -162,7 +200,7 @@ def detect_runtime_config(view, facts) -> list:
         return []
     found: list[dict] = []
     for root in list(view.fs_roots):
-        found.extend(root_configs(root))
+        found.extend(root_configs(root, facts))
     if found:
         store["configs"] = sorted(found, key=lambda c: (c["family"], c["path"]))
     return []

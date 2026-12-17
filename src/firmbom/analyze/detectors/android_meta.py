@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import posixpath
 import re
 import struct
@@ -21,9 +20,8 @@ import zlib
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from .. import protowire
 from ...core.textscan import blocks
-from ._util import TEXT_LIMIT, detection_roots, node_at
+from ._util import TEXT_LIMIT, detection_roots, item, node_at
 
-log = logging.getLogger("firmbom.detect.android")
 
 NOTICE_PATHS = ("/system/etc/NOTICE.xml.gz", "/system/etc/NOTICE.html.gz",
                 "/product/etc/NOTICE.xml.gz", "/vendor/etc/NOTICE.xml.gz",
@@ -53,7 +51,7 @@ def detect_android_meta(view, facts) -> list[Candidate]:
             signing.setdefault(n.path[:n.path.find(".apk/") + 4] + "#v1", n)
     for node in view.leaf_files():
         path = node.path
-        try:
+        with item(facts, path):  # a manifest that cannot be read: its app is missing from the SBOM
             if path.endswith("/AndroidManifest.xml") and ".apk/" in path:
                 c = _apk(view, node, signing)
             elif AAB_MANIFEST.search(path):
@@ -64,23 +62,16 @@ def detect_android_meta(view, facts) -> list[Candidate]:
                 c = _apex(view, node)
             else:
                 c = None
-        except Exception:  # noqa: BLE001
-            log.debug("skipping %s", path, exc_info=True)
-            c = None
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     platform_data: list[str] = []
     platform_licenses: list[str] = ["Apache-2.0"]
     for root in detection_roots(view):
         for p in NOTICE_PATHS:
-            try:
+            with item(facts, f"{root.label}{p}"):
                 out.extend(_notices(view, root, p, platform_data, platform_licenses))
-            except Exception:  # noqa: BLE001
-                log.debug("notice %s in %s failed", p, root.label, exc_info=True)
-    try:
+    with item(facts, "AOSP interface libraries"):
         out.extend(_aosp_interfaces(view, platform_data, platform_licenses))
-    except Exception:  # noqa: BLE001
-        log.debug("AOSP interface libraries failed", exc_info=True)
     return out
 
 
@@ -123,7 +114,8 @@ def _aosp_interfaces(view, platform_data: list[str] = (), platform_licenses: lis
     files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and (
         AOSP_INTERFACE.match(posixpath.basename(n.path)) or _PLATFORM_FILE.search(n.path)
         or (_SYSTEM_PART.search(n.path) and AOSP_PLATFORM_AIDL.match(posixpath.basename(n.path)))))
-    files += [n.path for n in view.files() if _PLATFORM_JAVA.search(n.path)]
+    files += [n.path for n in view.files()
+              if len(n.path) <= 4096 and _PLATFORM_JAVA.search(n.path)]  # quadratic in a hostile, endless path
     files = sorted(set(files) | set(platform_data))
     if not files:
         return []
@@ -280,16 +272,16 @@ def _manifest_props(elements) -> dict[str, str]:
             continue
         if (isinstance(v, int) and v > 0) or (isinstance(v, str) and v.strip()):
             out[prop] = str(v).strip()
-    perms: list[str] = []
+    perms: dict[str, None] = {}  # insertion-ordered, without the quadratic look-up of a list
     exported: list[str] = []
     for n, a in elements:
         name = a.get("name")
-        if n in PERMISSION_TAGS and isinstance(name, str) and name and name not in perms:
-            perms.append(name)
+        if n in PERMISSION_TAGS and isinstance(name, str) and name:
+            perms[name] = None
         elif n in COMPONENT_TAGS and a.get("exported") is True and isinstance(name, str) and name:
             exported.append(f"{n}:{name}")
     if perms:
-        out["firmbom:android_permissions"] = _joined(perms)
+        out["firmbom:android_permissions"] = _joined(list(perms))
     if exported:
         out["firmbom:android_exported_components"] = _joined(exported)
     return out
@@ -439,6 +431,8 @@ def _apex(view, node: Node) -> Candidate | None:
     data = view.read(node, 1 << 20)
     if node.path.endswith(".json"):
         obj = json.loads(data.decode("utf-8", "replace"))
+        if not isinstance(obj, dict):
+            raise ValueError("APEX manifest is not a JSON object")
         name, version = obj.get("name"), obj.get("version")
     else:
         name, version = _apex_pb(data)
@@ -519,7 +513,7 @@ _LICENSE_CHECKS = (
 
 def license_ids(text: str) -> list[str]:
     unwrapped = text.replace("<![CDATA[", " ").replace("]]>", " ")  # keep the licence text, drop markup
-    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unwrapped))
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^<>]+>", " ", unwrapped))  # [^>] is quadratic on a run of "<"
     plain = plain.replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">") \
         .replace("&amp;", "&")
     from ..licenses import detect_licenses  # the full licence-text rules (GPL or-later, OFL, ISC, MPL ...)

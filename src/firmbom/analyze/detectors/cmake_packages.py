@@ -14,14 +14,11 @@ purl ``pkg:generic/<name>@<version>``; the file states no licence or supplier.
 
 from __future__ import annotations
 
-import logging
 import posixpath
 import re
 
 from ...model import Candidate, Evidence
-from ._util import SMALL_LIMIT
-
-log = logging.getLogger("firmbom.detect.cmake")
+from ._util import item, SMALL_LIMIT
 
 MAX_FILES = 20000
 _NAME = re.compile(r"^(?P<name>[A-Za-z0-9_.+-]+?)(?:ConfigVersion|Config-version|-config-version)\.cmake$")
@@ -54,14 +51,14 @@ def detect_cmake_packages(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen = 0
     for node in view.leaf_files():
-        path = node.path
-        name = package_name(path)
-        if name is None:
-            continue
-        seen += 1
-        if seen > MAX_FILES:
-            break
-        try:
+        with item(facts, node.path):
+            path = node.path
+            name = package_name(path)
+            if name is None:
+                continue
+            seen += 1
+            if seen > MAX_FILES:
+                break
             text = view.read(node, SMALL_LIMIT).decode("utf-8", "replace")
             found = package_version(text)
             if found is None:
@@ -80,8 +77,6 @@ def detect_cmake_packages(view, facts) -> list[Candidate]:
                 properties={"firmbom:only_if_unowned": "true"},
                 group_key=f"pkg:generic:{name}",
             ))
-        except Exception:  # noqa: BLE001 - one bad file must not stop the others
-            log.debug("skipping cmake version file %s", path, exc_info=True)
     return out
 
 

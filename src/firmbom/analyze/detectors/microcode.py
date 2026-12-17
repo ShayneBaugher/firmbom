@@ -15,6 +15,7 @@ import re
 
 from ...model import Candidate, Evidence
 from ..microcode import AMD_MAGIC, find_updates, parse_amd_container
+from ._util import item
 
 MAX_SCAN = 64 << 20
 MAX_LIST = 16000
@@ -37,30 +38,31 @@ def detect_microcode(view, facts) -> list[Candidate]:
     bundles: dict[tuple[str, str], dict] = {}
     seen: set[str] = set()
     for n in view.leaf_files():
-        if not n.sha256 or n.sha256 in seen or not (64 <= (n.size or 0) <= MAX_SCAN) or n.fmt == "elf":
-            continue
-        if n.root is not None and not _HINT.search(n.rel or n.path):
-            continue  # inside a filesystem only microcode locations and BIOS/UEFI images are scanned
-        seen.add(n.sha256)
-        try:
-            buf = view.read(n, MAX_SCAN)
-        except OSError:
-            continue
-        if buf[:4] == AMD_MAGIC.to_bytes(4, "little"):
-            vendor = "amd"
-            ups = {(u["cpuid"] or 0, u["equiv_id"], u["revision"]): (u["date"] or "", u["offset"])
-                   for u in parse_amd_container(buf)}
-        else:
-            vendor = "intel"
-            ups = {(u["cpuid"], u["platform_flags"], u["revision"]): (u["date"], u["offset"])
-                   for u in find_updates(buf)} if len(buf) >= 2048 else {}
-        if not ups:
-            continue
-        d = posixpath.dirname(n.path)
-        b = bundles.setdefault((vendor, d if _LOOSE_DIR.search(d) else n.path), {"updates": {}, "files": []})
-        b["files"].append(n.path)
-        for k, (date, off) in ups.items():
-            b["updates"].setdefault(k, (date, n.path, off))
+        with item(facts, n.path):
+            if not n.sha256 or n.sha256 in seen or not (64 <= (n.size or 0) <= MAX_SCAN) or n.fmt == "elf":
+                continue
+            if n.root is not None and not _HINT.search(n.rel or n.path):
+                continue  # inside a filesystem only microcode locations and BIOS/UEFI images are scanned
+            seen.add(n.sha256)
+            try:
+                buf = view.read(n, MAX_SCAN)
+            except OSError:
+                continue
+            if buf[:4] == AMD_MAGIC.to_bytes(4, "little"):
+                vendor = "amd"
+                ups = {(u["cpuid"] or 0, u["equiv_id"], u["revision"]): (u["date"] or "", u["offset"])
+                       for u in parse_amd_container(buf)}
+            else:
+                vendor = "intel"
+                ups = {(u["cpuid"], u["platform_flags"], u["revision"]): (u["date"], u["offset"])
+                       for u in find_updates(buf)} if len(buf) >= 2048 else {}
+            if not ups:
+                continue
+            d = posixpath.dirname(n.path)
+            b = bundles.setdefault((vendor, d if _LOOSE_DIR.search(d) else n.path), {"updates": {}, "files": []})
+            b["files"].append(n.path)
+            for k, (date, off) in ups.items():
+                b["updates"].setdefault(k, (date, n.path, off))
     out: list[Candidate] = []
     for vendor, key in sorted(bundles):
         b = bundles[(vendor, key)]

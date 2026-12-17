@@ -20,7 +20,7 @@ from pathlib import Path
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
 from ...core import dex
-from ._util import classify_origin
+from ._util import classify_origin, item
 
 DATA = Path(__file__).resolve().parent.parent.parent / "data" / "java_packages.json"
 MIN_CLASSES = 2
@@ -219,24 +219,25 @@ def detect_java_classes(view, facts) -> list[Candidate]:
     jars: dict[str, list[str]] = {}
     manifests = _manifest_versions(view)
     for n in view.leaf_files():
-        if n.fmt == "dex" or (n.path.endswith(".dex") and (n.size or 0) >= 0x70):
-            if not n.sha256 or n.sha256 in seen or (n.size or 0) > MAX_DEX:
-                continue
-            seen.add(n.sha256)
-            try:
-                buf = view.read(n, MAX_DEX)
-            except OSError:
-                continue
-            classes = [d[1:-1] for d in dex.defined_classes(buf) if d.startswith("L") and d.endswith(";")]
-            hits = _count(classes)
-            pool = dex.strings(buf)
-            found = _candidates(n.path, "dex", hits, pool) if hits else []
-            found.extend(_string_only(n.path, pool, {c.name for c in found}))
-            out.extend(_with_manifest_versions(found, n.path, manifests))
-        elif n.path.endswith(".class"):
-            jar = _jar_of(n.path)
-            if jar:
-                jars.setdefault(jar, []).append(n.path[len(jar) + 1:-6])
+        with item(facts, n.path):
+            if n.fmt == "dex" or (n.path.endswith(".dex") and (n.size or 0) >= 0x70):
+                if not n.sha256 or n.sha256 in seen or (n.size or 0) > MAX_DEX:
+                    continue
+                seen.add(n.sha256)
+                try:
+                    buf = view.read(n, MAX_DEX)
+                except OSError:
+                    continue
+                classes = [d[1:-1] for d in dex.defined_classes(buf) if d.startswith("L") and d.endswith(";")]
+                hits = _count(classes)
+                pool = dex.strings(buf)
+                found = _candidates(n.path, "dex", hits, pool) if hits else []
+                found.extend(_string_only(n.path, pool, {c.name for c in found}))
+                out.extend(_with_manifest_versions(found, n.path, manifests))
+            elif n.path.endswith(".class"):
+                jar = _jar_of(n.path)
+                if jar:
+                    jars.setdefault(jar, []).append(n.path[len(jar) + 1:-6])
     for jar in sorted(jars):
         hits = _count(jars[jar])
         if hits:

@@ -1,5 +1,12 @@
 # Held-out set 4: results
 
+## After the bulletproof round (TUNED-ON, not a held-out measure)
+
+`detect/bulletproof` 076c5928: 551/603 third-party found (was 530), version errors 16 (was 81), false identities 300
+(was 235). The false-identity rise is a scorer artefact: about 164 WAGO vendor packages are now read from the opkg
+database and the truth lumps them into one vendor component; real third-party false names on WAGO fell from 15 to 6.
+Per image: keba 5/5, nabucasa 3/4, reolink 29/44, terramaster 220/230, trendnet 86/101, advantech 66/73, wago 142/146.
+
 ## First run (held-out measure)
 
 firmbom at main 2865b3b3 (the commit that added this truth; no firmbom code changed since 16350891), scanned

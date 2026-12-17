@@ -16,14 +16,11 @@ Every store directory owns its files, so signature hits inside it merge into the
 
 from __future__ import annotations
 
-import logging
 import posixpath
 import re
 
 from ...model import Candidate, Evidence, Node
-from ._util import SMALL_LIMIT, classify_origin, guess_type, parse_paragraphs
-
-log = logging.getLogger("firmbom.detect.stores")
+from ._util import classify_origin, guess_type, item, parse_paragraphs, SMALL_LIMIT
 
 MAX_ENTRIES = 50_000
 
@@ -63,41 +60,37 @@ def detect_stores(view, facts) -> list[Candidate]:
     vcpkg: list[Node] = []
     index: dict[str, Node] = {}
     for n in view.tree.nodes:
-        if n.kind not in ("file", "symlink"):
-            continue
-        p = n.path
-        index[p] = n
-        if "/store/" in p:
-            m = _STORE.match(p)
-            if m and (m.group("dir") in stores or len(stores) < MAX_ENTRIES):
-                stores.setdefault(m.group("dir"), []).append(p)
+        with item(facts, n.path):
+            if n.kind not in ("file", "symlink"):
                 continue
-        if "/.conan/data/" in p or "/full_deploy/host/" in p:
-            m = _CONAN_CACHE.match(p) or _CONAN_DEPLOY.match(p)
-            if m:
-                conan.setdefault(m.group("dir"), []).append(p)
-                continue
-        if p.endswith("/installed/vcpkg/status") and n.kind == "file":
-            vcpkg.append(n)
+            p = n.path
+            index[p] = n
+            if "/store/" in p:
+                m = _STORE.match(p)
+                if m and (m.group("dir") in stores or len(stores) < MAX_ENTRIES):
+                    stores.setdefault(m.group("dir"), []).append(p)
+                    continue
+            if "/.conan/data/" in p or "/full_deploy/host/" in p:
+                m = _CONAN_CACHE.match(p) or _CONAN_DEPLOY.match(p)
+                if m:
+                    conan.setdefault(m.group("dir"), []).append(p)
+                    continue
+            if p.endswith("/installed/vcpkg/status") and n.kind == "file":
+                vcpkg.append(n)
     out: list[Candidate] = []
     for d in sorted(stores):
-        try:
+        with item(facts, d):
             c = _store_candidate(d, sorted(stores[d]))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping store entry %s", d, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     for d in sorted(conan):
         m = _CONAN_CACHE.match(d + "/x") or _CONAN_DEPLOY.match(d + "/x")
         if m is None:
             continue
         out.append(_conan_candidate(d, m, sorted(conan[d])))
     for node in vcpkg:
-        try:
+        with item(facts, node.path):
             out.extend(_vcpkg(view, node, index))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping vcpkg status %s", node.path, exc_info=True)
     return out
 
 

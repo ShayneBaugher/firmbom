@@ -12,6 +12,7 @@ component: unsigned modules on an image whose other modules are signed, or a SHA
 from __future__ import annotations
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
+from ._util import item
 
 MARKER = b"~Module signature appended~\n"
 TAIL = 64 << 10
@@ -117,26 +118,27 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
     signers: dict[str, int] = {}
     digests: dict[str, int] = {}
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf" or not any(n.path.endswith(".ko") or ".ko." in n.path.rsplit("/", 1)[-1]
-                                        for n in nodes):
-            continue
-        size = node.size or 0
-        if not 64 < size <= MAX_MODULE:
-            continue
-        try:
-            data = view.read(node, size)
-        except OSError:
-            continue
-        info = module_signature(data[-TAIL:])
-        if info is None:
-            unsigned.append(node.path)
-            continue
-        signed.append(node.path)
-        if info.get("signer"):
-            signers[info["signer"]] = signers.get(info["signer"], 0) + 1
-        if info.get("digest"):
-            digests[info["digest"]] = digests.get(info["digest"], 0) + 1
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf" or not any(n.path.endswith(".ko") or ".ko." in n.path.rsplit("/", 1)[-1]
+                                            for n in nodes):
+                continue
+            size = node.size or 0
+            if not 64 < size <= MAX_MODULE:
+                continue
+            try:
+                data = view.read(node, size)
+            except OSError:
+                continue
+            info = module_signature(data[-TAIL:])
+            if info is None:
+                unsigned.append(node.path)
+                continue
+            signed.append(node.path)
+            if info.get("signer"):
+                signers[info["signer"]] = signers.get(info["signer"], 0) + 1
+            if info.get("digest"):
+                digests[info["digest"]] = digests.get(info["digest"], 0) + 1
     if not signed and not unsigned:
         return []
     props = {"firmbom:kernel_module_signed": str(len(signed)), "firmbom:kernel_module_unsigned": str(len(unsigned))}

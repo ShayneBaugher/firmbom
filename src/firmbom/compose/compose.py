@@ -94,6 +94,8 @@ from .passes.placement import (EXACT_BASES, FACT_PROPS, FINGERPRINT_PROPS, LANG_
                                _variant_names, _yara_marker, _yara_marker_only, file_relates)
 from .passes.placement import PlacementPasses
 from .passes.merges import MergePasses
+from .passes.stated import StatedReleases
+from .passes.twins import TwinPasses
 _ANDROID_ABI = re.compile(r"\.(?:apk|aab|xapk|apks|apex)/(?:[^/]+/)*?lib/(arm64-v8a|armeabi-v7a|armeabi|x86_64|x86|"
                           r"mips64|mips|riscv64)/[^/]+\.so$")
 
@@ -137,6 +139,15 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
     # 4. unattributed executables
     ("_proprietary", {}),
     ("_merge_split_projects", {}),  # W4: one project's files sighted apart in one place are one component
+    # one real thing once, under its project's name (passes/twins.py)
+    ("_map_vendor_feed_packages", {}),
+    ("_fold_module_files", {}),
+    ("_fold_statements", {}),
+    ("_fold_unversioned_twins", {}),
+    ("_nest_source_packages", {}),
+    ("_nest_c_library_parts", {}),
+    ("_nest_compiler_runtime", {}),
+    ("_nest_bundled_parts", {}),
     ("_record_compilers", {}),
     # 5. finalize
     ("_finalize_owners", {}),
@@ -149,6 +160,8 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
     ("_changelog_fixes", {}),
     # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
     ("_reconcile_declared", {}),
+    # (releases stated beside a component: its vendor's package, a source directory, a licence file's name)
+    ("_stated_releases", {}),
     # 8. a version below the release its own symbol versions require cannot be right
     ("_check_version_floors", {}),
     # 9. a package's library whose file name states another release of the same series
@@ -158,7 +171,8 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 
 
-class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses):
+class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses,
+               StatedReleases, TwinPasses):
     def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts
@@ -836,8 +850,9 @@ def _declared_dependencies(raw: list, refs: dict[tuple[str, str], str]) -> dict[
     return out
 
 
-_CONTACT_EMAIL = re.compile(r"\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
-_CONTACT_URL = re.compile(r"\s*\(\s*(https?://[^()\s]+)\s*\)|\s*<\s*(https?://[^<>\s]+)\s*>")
+# (the look-behinds: a long run of blanks is tried once, not from each of its characters)
+_CONTACT_EMAIL = re.compile(r"(?<!\s)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
+_CONTACT_URL = re.compile(r"(?<!\s)\s*(?:\(\s*(https?://[^()\s]+)\s*\)|<\s*(https?://[^<>\s]+)\s*>)")
 _BARE_EMAIL = re.compile(r"^\s*([\w.+-]+@[\w-]+(?:\.[\w-]+)+)\s*$")
 
 

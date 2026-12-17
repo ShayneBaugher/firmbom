@@ -16,6 +16,7 @@ import mmap
 import re
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
+from ._util import item
 
 FORMATS = (None, "elf", "data", "firmware")
 MIN_SIZE = 64 << 10
@@ -83,30 +84,31 @@ def vxworks_facts(strings: list[str]) -> dict[str, str] | None:
 def detect_vxworks(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt not in FORMATS or (node.size or 0) < MIN_SIZE:
-            continue
-        if not _mentions_vxworks(view, node):
-            continue
-        strings = [s for _, s in facts.strings(node)]
-        props = vxworks_facts(strings)
-        if props is None:
-            continue
-        paths = [n.path for n in nodes]
-        out.append(Candidate(
-            name="vxworks", version=None, type="operating-system", supplier="Wind River Systems",
-            origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
-            cpe="windriver:vxworks", files=paths, group_key="sig:vxworks", owns_files=False, properties=props,
-            evidence=[Evidence("vxworks:image", "VxWorks kernel, network stack and services from the image strings",
-                               node.path, ", ".join(f"{k.split('vxworks_')[1]}={v}" for k, v in props.items())[:200],
-                               0.8)]))
-        if props.get("firmbom:vxworks_network_stack", "").startswith("IPnet"):
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in FORMATS or (node.size or 0) < MIN_SIZE:
+                continue
+            if not _mentions_vxworks(view, node):
+                continue
+            strings = [s for _, s in facts.strings(node)]
+            props = vxworks_facts(strings)
+            if props is None:
+                continue
+            paths = [n.path for n in nodes]
             out.append(Candidate(
-                name="ipnet", version=None, type="library", supplier="Wind River Systems (Interpeak)",
+                name="vxworks", version=None, type="operating-system", supplier="Wind River Systems",
                 origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
-                cpe="windriver:ipnet", files=paths, owns_files=False, description="TCP/IP stack",
-                evidence=[Evidence("vxworks:ipnet", "IPnet/IPCOM TCP/IP stack linked into the VxWorks image",
-                                   node.path, ", ".join(_has("\n".join(strings), IPNET))[:200], 0.75)]))
+                cpe="windriver:vxworks", files=paths, group_key="sig:vxworks", owns_files=False, properties=props,
+                evidence=[Evidence("vxworks:image", "VxWorks kernel, network stack and services from the image strings",
+                                   node.path, ", ".join(f"{k.split('vxworks_')[1]}={v}" for k, v in props.items())[:200],
+                                   0.8)]))
+            if props.get("firmbom:vxworks_network_stack", "").startswith("IPnet"):
+                out.append(Candidate(
+                    name="ipnet", version=None, type="library", supplier="Wind River Systems (Interpeak)",
+                    origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
+                    cpe="windriver:ipnet", files=paths, owns_files=False, description="TCP/IP stack",
+                    evidence=[Evidence("vxworks:ipnet", "IPnet/IPCOM TCP/IP stack linked into the VxWorks image",
+                                       node.path, ", ".join(_has("\n".join(strings), IPNET))[:200], 0.75)]))
     return out
 
 

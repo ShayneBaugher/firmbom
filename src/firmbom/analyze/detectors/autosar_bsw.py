@@ -19,6 +19,7 @@ from __future__ import annotations
 import re
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 # AUTOSAR Classic short names -> module ids (SWS List of Basic Software Modules)
 MODULE_IDS = {
@@ -68,27 +69,28 @@ def bsw_modules(symbols) -> tuple[list[str], int]:
 def detect_autosar_bsw(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node) or {}
-        syms = set(ef.get("defined_symbols") or ()) | set(ef.get("symbols_sample") or ())
-        if len(syms) < MIN_API * 3:
-            continue
-        found, os_api = bsw_modules(syms)
-        if not found:
-            continue
-        props = {"firmbom:autosar_bsw_modules": ", ".join(f"{m}({MODULE_IDS[m]})" for m in found),
-                 "firmbom:autosar_bsw_module_count": str(len(found))}
-        if os_api >= 5:
-            props["firmbom:autosar_os_api"] = f"OSEK/AUTOSAR OS API ({os_api} services)"
-        sample = ", ".join(sorted(s for s in syms if ENTRY.search(s) and API.match(s))[:12])
-        out.append(Candidate(
-            name="autosar-classic-bsw", version=None, type="framework", supplier=None, origin="proprietary",
-            licenses=["LicenseRef-proprietary"], purl_type="generic", files=[n.path for n in nodes],
-            owns_files=False, properties=props,
-            evidence=[Evidence("autosar:bsw-symbols", f"{len(found)} AUTOSAR Classic BSW modules export their API",
-                               node.path, sample[:200], 0.8)]))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ef = facts.elf(node) or {}
+            syms = set(ef.get("defined_symbols") or ()) | set(ef.get("symbols_sample") or ())
+            if len(syms) < MIN_API * 3:
+                continue
+            found, os_api = bsw_modules(syms)
+            if not found:
+                continue
+            props = {"firmbom:autosar_bsw_modules": ", ".join(f"{m}({MODULE_IDS[m]})" for m in found),
+                     "firmbom:autosar_bsw_module_count": str(len(found))}
+            if os_api >= 5:
+                props["firmbom:autosar_os_api"] = f"OSEK/AUTOSAR OS API ({os_api} services)"
+            sample = ", ".join(sorted(s for s in syms if ENTRY.search(s) and API.match(s))[:12])
+            out.append(Candidate(
+                name="autosar-classic-bsw", version=None, type="framework", supplier=None, origin="proprietary",
+                licenses=["LicenseRef-proprietary"], purl_type="generic", files=[n.path for n in nodes],
+                owns_files=False, properties=props,
+                evidence=[Evidence("autosar:bsw-symbols", f"{len(found)} AUTOSAR Classic BSW modules export their API",
+                                   node.path, sample[:200], 0.8)]))
     return out
 
 

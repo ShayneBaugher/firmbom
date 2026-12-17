@@ -21,6 +21,7 @@ from typing import Any, Iterable
 
 from ...core.names import norm
 from ...model import ORIGIN_OSS
+from .yara import release_in_passing
 
 log = logging.getLogger("firmbom.signatures")
 
@@ -1033,6 +1034,7 @@ def _reference(text: str, start: int, end: int) -> bool:
     """A release named in prose about compatibility is another release than the program's own: "not supported
     any more since HAProxy version 2.5.", "(OpenVPN 2.6.0+)", "peers running OpenVPN 2.6.0 or higher"."""
     return bool(_REF_BEFORE.search(text[max(0, start - 24):start]) or _REF_AFTER.match(text, end)
+                or release_in_passing(text, start, end)
                 or _REF_KEY.search(text[max(0, start - 40):start]) or _DOCTEST.search(text, 0, start)
                 or (_LATER_PRODUCT.search(text[max(0, start - 48):start]) and "UPnP/" not in text[:start]))
 

@@ -134,7 +134,7 @@ MODPROBE_DIRECTIVES = {"alias", "options", "install", "remove", "blacklist", "so
                        "pre-install", "post-install", "pre-remove", "post-remove"}
 IPV4_RE = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){3}(?:/[0-9]{1,2})?$")
 JWT_CONTEXT = re.compile(r"jwt|HS256|HS384|HS512", re.I)
-REFERENCE = re.compile(r"\$\{|\$\(|%[sd]\b|\{\{|<[^>]*>")
+REFERENCE = re.compile(r"\$\{|\$\(|%[sd]\b|\{\{|<[^<>]*>")
 # a value that declares a type, with an argument, default or option list after it (validation schemas)
 TYPE_DECLARATION = re.compile(r"(?:bool|boolean|string|str|int|integer|uint|uinteger|float|number|file|directory|"
                               r"list|array|enum|or|and|ipaddr|ip4addr|ip6addr|host|hostname|port|macaddr)"

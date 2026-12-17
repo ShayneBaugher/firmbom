@@ -16,13 +16,10 @@ update packages are handled by the extractor (synology_pat) and are not read her
 from __future__ import annotations
 
 import bisect
-import logging
 import re
 
 from ...model import Candidate, Evidence
-from ._util import SMALL_LIMIT, detection_roots, location, node_at, parse_kv, read_text
-
-log = logging.getLogger("firmbom.detect.synology")
+from ._util import SMALL_LIMIT, detection_roots, item, location, node_at, parse_kv, read_text
 
 REGISTRY = "/var/packages"
 MAX_PACKAGES = 2000
@@ -63,7 +60,7 @@ def component(info: dict[str, str], loc: str, files: list[str], shipped: str | N
                            f"Package: {name}\nVersion: {version}"[:200], 0.95)])
 
 
-def _installed(root, seen: set[str]) -> list[Candidate]:
+def _installed(root, seen: set[str], facts=None) -> list[Candidate]:
     out: list[Candidate] = []
     if node_at(root, REGISTRY) is None:
         return out
@@ -76,17 +73,14 @@ def _installed(root, seen: set[str]) -> list[Candidate]:
         if loc in seen:
             continue
         seen.add(loc)
-        try:
+        with item(facts, loc):
             c = component(parse_kv(text), loc, [], None)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed DSM INFO %s", loc, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 
-def _shipped(view) -> list[Candidate]:
+def _shipped(view, facts=None) -> list[Candidate]:
     nodes = list(view.leaf_files())
     spk = [n for n in nodes if _SPK_INFO.match(n.path)]
     if not spk:
@@ -94,18 +88,15 @@ def _shipped(view) -> list[Candidate]:
     leaves = sorted(n.path for n in nodes)
     out: list[Candidate] = []
     for node in spk[:MAX_PACKAGES]:
-        try:
+        with item(facts, node.path):
             pkg = _SPK_INFO.match(node.path).group("pkg")
             raw = view.read(node, SMALL_LIMIT)
             i = bisect.bisect_left(leaves, pkg + "/")
             j = bisect.bisect_left(leaves, pkg + "0")  # "0" follows "/" in code point order: the prefix's end
             files = [p for p in leaves[i:j] if _PAYLOAD.search(p[len(pkg):])]
             c = component(parse_kv(raw.decode("utf-8", "replace")), node.path, files, pkg)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed .spk INFO %s", node.path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 
@@ -113,14 +104,10 @@ def detect_synology(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[str] = set()
     for root in detection_roots(view):
-        try:
-            out.extend(_installed(root, seen))
-        except Exception:  # noqa: BLE001
-            log.exception("Synology registry scan of %s failed", root.label)
-    try:
-        out.extend(_shipped(view))
-    except Exception:  # noqa: BLE001
-        log.exception("Synology .spk scan failed")
+        with item(facts, f"{root.label}: Synology registry"):
+            out.extend(_installed(root, seen, facts))
+    with item(facts, "shipped .spk packages"):
+        out.extend(_shipped(view, facts))
     return out
 
 

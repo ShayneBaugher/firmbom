@@ -132,7 +132,7 @@ def component_json(c: Component, max_occurrences: int = 200, exposure: dict[str,
         "device-driver", "firmware", "file", "machine-learning-model", "data", "cryptographic-asset"} else "library",
         "bom-ref": c.bom_ref, "name": c.name}
     if c.version:
-        d["version"] = c.version
+        d["version"] = c.version[:1024]  # the schema's limit
     if c.supplier:
         d["supplier"] = {"name": c.supplier}
         if c.properties.get("firmbom:supplier_url"):

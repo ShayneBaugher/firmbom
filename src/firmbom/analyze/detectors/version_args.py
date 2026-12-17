@@ -21,6 +21,7 @@ import struct
 
 from ...model import Candidate, Evidence
 from ..rules.index import get_database
+from ._util import item
 
 try:  # a declared dependency; abstain rather than fail where it is missing
     import capstone as _cs
@@ -231,41 +232,42 @@ def detect_version_args(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     by_key: dict[tuple[str, str], Candidate] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        n = nodes[0]
-        size = n.size or 0
-        if n.fmt != "elf" or not MIN_FILE <= size <= MAX_FILE:
-            continue
-        hits = []
-        try:
-            with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                for name, (fmt, markers, major, first) in PROJECTS.items():
-                    at = mm.find(fmt)
-                    if at < 0 or not any(mm.find(x) >= 0 for x in markers):
-                        continue
-                    rel = release_from_args(mm, major, first)
-                    if rel:
-                        hits.append((name, fmt, at, "%d.%d.%d" % rel))
-        except (OSError, ValueError, struct.error):
-            continue
-        paths = sorted({x.path for x in nodes})
-        for name, fmt, at, version in hits:
-            ev = Evidence(method=f"binary:version-args:{name}",
-                          detail=f"the one {fmt[:-1].decode()} release the file's code passes as immediate arguments",
-                          location=f"{paths[0]}#0x{at:x}", quote=version, confidence=0.7)
-            key = (name, version)
-            if key in by_key:
-                by_key[key].files = sorted(set(by_key[key].files) | set(paths))
-                by_key[key].evidence.append(ev)
+        with item(facts, nodes[0].path):
+            n = nodes[0]
+            size = n.size or 0
+            if n.fmt != "elf" or not MIN_FILE <= size <= MAX_FILE:
                 continue
-            sig = db.signatures.get(name)
-            cand = Candidate(name=sig.name if sig else name, version=version, type="library",
-                             supplier=sig.supplier if sig else None, origin="open-source",
-                             licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
-                             cpe=sig.cpe if sig else None, files=paths, evidence=[ev],
-                             properties={"firmbom:version_basis": "version-call-immediates"},
-                             group_key=f"sig:{name}" if sig else f"code:{name}", description=None)
-            by_key[key] = cand
-            out.append(cand)
+            hits = []
+            try:
+                with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    for name, (fmt, markers, major, first) in PROJECTS.items():
+                        at = mm.find(fmt)
+                        if at < 0 or not any(mm.find(x) >= 0 for x in markers):
+                            continue
+                        rel = release_from_args(mm, major, first)
+                        if rel:
+                            hits.append((name, fmt, at, "%d.%d.%d" % rel))
+            except (OSError, ValueError, struct.error):
+                continue
+            paths = sorted({x.path for x in nodes})
+            for name, fmt, at, version in hits:
+                ev = Evidence(method=f"binary:version-args:{name}",
+                              detail=f"the one {fmt[:-1].decode()} release the file's code passes as immediate arguments",
+                              location=f"{paths[0]}#0x{at:x}", quote=version, confidence=0.7)
+                key = (name, version)
+                if key in by_key:
+                    by_key[key].files = sorted(set(by_key[key].files) | set(paths))
+                    by_key[key].evidence.append(ev)
+                    continue
+                sig = db.signatures.get(name)
+                cand = Candidate(name=sig.name if sig else name, version=version, type="library",
+                                 supplier=sig.supplier if sig else None, origin="open-source",
+                                 licenses=[sig.license] if sig and sig.license else [], purl_type="generic",
+                                 cpe=sig.cpe if sig else None, files=paths, evidence=[ev],
+                                 properties={"firmbom:version_basis": "version-call-immediates"},
+                                 group_key=f"sig:{name}" if sig else f"code:{name}", description=None)
+                by_key[key] = cand
+                out.append(cand)
     return out
 
 

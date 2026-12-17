@@ -15,6 +15,7 @@ from typing import Any
 
 from ...model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                       Candidate, Evidence)
+from ._util import item
 
 GPL_COMPAT = {"gpl", "gpl v2", "gpl and additional rights", "dual bsd/gpl", "dual mit/gpl", "dual mpl/gpl",
               "gplv2", "gpl-2.0", "gpl-2.0-only", "gpl-2.0+"}
@@ -116,62 +117,63 @@ _KERNEL_PREFIXES = {"xt", "nf", "ipt", "ebt", "br", "ip", "sch", "cls", "act", "
 def detect_kernel_modules(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node)
-        if not ef or not ef.get("is_kernel_module"):
-            continue
-        mi = ef.get("modinfo") or {}
-        lic = _first(mi, "license")
-        name = _module_name(ef, node.path)
-        version = _first(mi, "version")
-        if version and not _RELEASE_LIKE.fullmatch(version.strip()):
-            # a modinfo "version" that is a sentence ("backported from Linux (v5.5.19...) using backports ...") is
-            # a note about the build, not this module's release
-            version = None
-        vermagic = _first(mi, "vermagic") or ""
-        kver = vermagic.split(" ")[0] if vermagic else None
-        intree = (_first(mi, "intree") or "").upper() == "Y"
-        files = [n.path for n in nodes]
-        ev = Evidence("elf:modinfo", f"kernel module {name}: license={lic!r} intree={intree}",
-                      location=node.path, quote="; ".join(f"{k}={_first(mi, k)}" for k in ("license", "version", "author", "vermagic") if _first(mi, k))[:300],
-                      confidence=0.9)
-        lic_l = (lic or "").strip().lower()
-        kind = module_kind(ef, node.path)
-        if kind == "other":
-            continue  # nothing names its project: the unattributed grouping reports it
-        if kind == "kernel":
-            # Part of the kernel tree: attribute to the Linux kernel.
-            out.append(Candidate(name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org",
-                                 origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
-                                 files=files, evidence=[ev], group_key="sig:linux_kernel", owns_files=False,
-                                 properties={"firmbom:kernel_module": name}))
-            continue
-        origin = ORIGIN_OSS if lic_l in GPL_COMPAT else _origin_from_license(lic)
-        if lic_l == "proprietary":
-            origin = ORIGIN_PROPRIETARY
-        author = _first(mi, "author")
-        project = module_project(name, mi) if version else None
-        if project is not None:
-            # an out-of-tree module whose project names it (Realtek's 8812au.ko is rtl8812au): the project's own
-            # name and release, one component for all of its modules
-            # (Realtek appends its Bluetooth coexistence module's version: "..._COEX20190910-0d02" is not the
-            # driver's release)
-            release = _COEX_TAIL.sub("", version.strip().removeprefix("v"))
-            out.append(Candidate(name=project[0], version=release, type="library",
-                                 supplier=project[1] or _clean_author(author), origin=origin,
-                                 licenses=[lic] if lic else [], purl_type="generic", files=files, evidence=[ev],
-                                 group_key=f"kmod:{project[0]}", owns_files=True,
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ef = facts.elf(node)
+            if not ef or not ef.get("is_kernel_module"):
+                continue
+            mi = ef.get("modinfo") or {}
+            lic = _first(mi, "license")
+            name = _module_name(ef, node.path)
+            version = _first(mi, "version")
+            if version and not _RELEASE_LIKE.fullmatch(version.strip()):
+                # a modinfo "version" that is a sentence ("backported from Linux (v5.5.19...) using backports ...") is
+                # a note about the build, not this module's release
+                version = None
+            vermagic = _first(mi, "vermagic") or ""
+            kver = vermagic.split(" ")[0] if vermagic else None
+            intree = (_first(mi, "intree") or "").upper() == "Y"
+            files = [n.path for n in nodes]
+            ev = Evidence("elf:modinfo", f"kernel module {name}: license={lic!r} intree={intree}",
+                          location=node.path, quote="; ".join(f"{k}={_first(mi, k)}" for k in ("license", "version", "author", "vermagic") if _first(mi, k))[:300],
+                          confidence=0.9)
+            lic_l = (lic or "").strip().lower()
+            kind = module_kind(ef, node.path)
+            if kind == "other":
+                continue  # nothing names its project: the unattributed grouping reports it
+            if kind == "kernel":
+                # Part of the kernel tree: attribute to the Linux kernel.
+                out.append(Candidate(name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org",
+                                     origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
+                                     files=files, evidence=[ev], group_key="sig:linux_kernel", owns_files=False,
+                                     properties={"firmbom:kernel_module": name}))
+                continue
+            origin = ORIGIN_OSS if lic_l in GPL_COMPAT else _origin_from_license(lic)
+            if lic_l == "proprietary":
+                origin = ORIGIN_PROPRIETARY
+            author = _first(mi, "author")
+            project = module_project(name, mi, lambda: view.read(node, _MAX_MODULE)) if version else None
+            if project is not None:
+                # an out-of-tree module whose project names it (Realtek's 8812au.ko is rtl8812au): the project's own
+                # name and release, one component for all of its modules
+                # (Realtek appends its Bluetooth coexistence module's version: "..._COEX20190910-0d02" is not the
+                # driver's release)
+                release = _COEX_TAIL.sub("", version.strip().removeprefix("v"))
+                out.append(Candidate(name=project[0], version=release, type="library",
+                                     supplier=project[1] or _clean_author(author), origin=origin,
+                                     licenses=[lic] if lic else [], purl_type="generic", files=files, evidence=[ev],
+                                     group_key=f"kmod:{project[0]}", owns_files=True,
+                                     description=_first(mi, "description"),
+                                     properties={"firmbom:kernel_module": name,
+                                                 **({"firmbom:vermagic": vermagic} if vermagic else {})}))
+                continue
+            out.append(Candidate(name=f"kmod-{name}" if not name.startswith("kmod") else name, version=version, type="library",
+                                 supplier=_clean_author(author), origin=origin, licenses=[lic] if lic else [],
+                                 purl_type="generic", files=files, evidence=[ev], group_key=f"kmod:{name}", owns_files=True,
                                  description=_first(mi, "description"),
-                                 properties={"firmbom:kernel_module": name,
-                                             **({"firmbom:vermagic": vermagic} if vermagic else {})}))
-            continue
-        out.append(Candidate(name=f"kmod-{name}" if not name.startswith("kmod") else name, version=version, type="library",
-                             supplier=_clean_author(author), origin=origin, licenses=[lic] if lic else [],
-                             purl_type="generic", files=files, evidence=[ev], group_key=f"kmod:{name}", owns_files=True,
-                             description=_first(mi, "description"),
-                             properties={"firmbom:kernel_module": name, **({"firmbom:vermagic": vermagic} if vermagic else {})}))
+                                 properties={"firmbom:kernel_module": name, **({"firmbom:vermagic": vermagic} if vermagic else {})}))
     # the kernel release named by /lib/modules/<release>/ is read by detectors/kernel_layout.py (with the boot files
     # and the modules' vermagic), so a module directory is not a second, competing source here
     return out
@@ -180,12 +182,14 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
 # (up to 64 characters: Realtek's "v5.12.5.2-0-g70054197b.20210708_COEX20190509-6d6f" is one release)
 _RELEASE_LIKE = re.compile(r"v?\d[\w.+~:-]{0,63}|[A-Za-z]{0,6}\d[\w.+~:-]{0,63}")
 _COEX_TAIL = re.compile(r"_COEX\d{8}(?:-[0-9a-f]{2,12})?$")
+_MAX_MODULE = 16 << 20  # how much of a module is searched for its source tree
 
-_MODULE_PROJECTS: list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None]] | None = None
+_MODULE_PROJECTS: list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None, re.Pattern | None]] | None = None
 
 
-def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None]]:
-    """data/kernel_module_projects.json: (module name, modinfo fields, project name template, supplier)."""
+def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str | None, re.Pattern | None]]:
+    """data/kernel_module_projects.json: (module name, modinfo fields, project name template, supplier, source
+    tree pattern)."""
     global _MODULE_PROJECTS
     if _MODULE_PROJECTS is None:
         import json
@@ -193,17 +197,25 @@ def _module_projects() -> list[tuple[re.Pattern, dict[str, re.Pattern], str, str
         p = Path(__file__).resolve().parent.parent.parent / "data" / "kernel_module_projects.json"
         rows = json.loads(p.read_text(encoding="utf-8")).get("projects") or []
         _MODULE_PROJECTS = [(re.compile(r["module"]), {k: re.compile(v) for k, v in (r.get("modinfo") or {}).items()},
-                             r["name"], r.get("supplier")) for r in rows]
+                             r["name"], r.get("supplier"),
+                             re.compile(r["source_tree"].encode()) if r.get("source_tree") else None) for r in rows]
     return _MODULE_PROJECTS
 
 
-def module_project(name: str, modinfo: dict[str, Any]) -> tuple[str, str | None] | None:
+def module_project(name: str, modinfo: dict[str, Any], read=None) -> tuple[str, str | None] | None:
     """(project name, supplier) of an out-of-tree module that data/kernel_module_projects.json names by its
-    module name and modinfo fields; None for any other module."""
-    for module, fields, template, supplier in _module_projects():
-        if module.fullmatch(name) and all(rx.fullmatch((_first(modinfo, k) or "").strip())
-                                          for k, rx in fields.items()):
-            return template.replace("{module}", name), supplier
+    module name and modinfo fields; None for any other module. ``read`` returns the module's bytes, for the rows
+    that name the project by the source tree its build paths state."""
+    for module, fields, template, supplier, tree in _module_projects():
+        if not (module.fullmatch(name) and all(rx.fullmatch((_first(modinfo, k) or "").strip())
+                                               for k, rx in fields.items())):
+            continue
+        if tree is not None:
+            found = tree.search(read()) if read is not None else None
+            if found is None:
+                continue
+            template = template.replace("{tree}", found.group(1).decode("ascii", "replace").lower())
+        return template.replace("{module}", name), supplier
     return None
 
 
@@ -217,95 +229,96 @@ def _clean_author(a: str | None) -> str | None:
 def detect_go_rust(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node)
-        if not ef:
-            continue
-        files = [n.path for n in nodes]
-        gb = ef.get("go_buildinfo")
-        if isinstance(gb, dict) and gb:
-            gv = gb.get("go_version")
-            if gv:
-                out.append(Candidate(name="golang-stdlib", version=str(gv).removeprefix("go"), type="library",
-                                     supplier="The Go Authors", origin=ORIGIN_OSS, licenses=["BSD-3-Clause"],
-                                     purl_type="golang", cpe="golang:go",
-                                     files=files, group_key="go:stdlib", owns_files=False,
-                                     evidence=[Evidence("elf:go-buildinfo", "Go toolchain version", node.path, f"go {gv}", 0.95)],
-                                     properties={"firmbom:embedded": "true",
-                                                 "firmbom:purl": f"pkg:golang/stdlib@{str(gv).removeprefix('go')}"}))
-            settings = gb.get("settings") if isinstance(gb.get("settings"), dict) else {}
-            main = gb.get("main") or {}
-            if main.get("path") and main.get("path") != "command-line-arguments":
-                c = _go_mod(main, files, node.path, owns=True, typ="application")
-                for key, prop in _GO_VCS.items():
-                    if settings.get(key):
-                        c.properties[prop] = str(settings[key])[:100]
-                build = [f"{k}={settings[k]}" for k in _GO_BUILD_KEYS if settings.get(k)]
-                if build:
-                    c.properties["firmbom:go_build"] = ", ".join(build)[:300]
-                if c.version is None:
-                    stamped = _ldflags_release(main["path"], str(settings.get("-ldflags") or ""))
-                    if stamped:
-                        c.version = stamped[1]
-                        c.properties["firmbom:version_basis"] = "go -ldflags -X of the main module"
-                        c.evidence.append(Evidence("elf:go-buildinfo", "release the build stamped into the main "
-                                                   "module's version variable", node.path, stamped[0][:200], 0.85))
-                if c.version is None:
-                    var = _go_string_release(gb)
-                    if var:
-                        c.version = var.removeprefix("v")
-                        c.properties["firmbom:version_basis"] = "go string variable holding a release"
-                        c.evidence.append(Evidence("elf:go-string-var", "the one release-shaped string variable in "
-                                                   "the program's initialised data", node.path, var, 0.75))
-                if c.version is None:
-                    srcdir = _go_source_dir_release(facts, node, str(main["path"]))
-                    if srcdir:
-                        c.version = srcdir[1]
-                        c.properties["firmbom:version_basis"] = "build directory"
-                        c.evidence.append(Evidence("build-path", "the main module's unpacked release tarball "
-                                                   "directory in the build's file paths", node.path,
-                                                   srcdir[0][:200], 0.7))
-                out.append(c)
-            for dep in gb.get("deps") or []:
-                if isinstance(dep, dict) and dep.get("path"):
-                    out.append(_go_mod(dep, files, node.path, owns=False, typ="library"))
-            if "boringcrypto" in str(settings.get("GOEXPERIMENT", "")):
-                # Go's BoringCrypto links BoringSSL's FIPS module into the binary
-                out.append(Candidate(name="boringssl", type="library", supplier="Google", origin=ORIGIN_OSS,
-                                     licenses=["OpenSSL"], files=files, group_key="sig:boringssl", owns_files=False,
-                                     evidence=[Evidence("elf:go-buildinfo", "Go built with GOEXPERIMENT=boringcrypto",
-                                                        node.path, f"GOEXPERIMENT={settings['GOEXPERIMENT']}", 0.9)],
-                                     properties={"firmbom:embedded": "true", "firmbom:fips_module": "BoringCrypto"}))
-        has_deps = isinstance(gb, dict) and bool(gb.get("deps"))
-        secs = set(ef.get("sections") or ())
-        if not has_deps and (secs & {".gopclntab", ".note.go.buildid", ".go.buildinfo"} or gb):
-            # no module list (pre-1.13, GOPATH or stripped build info): module-cache source paths in the
-            # pclntab file table still name module@version
-            out.extend(_go_paths(facts, node, files))
-        for dep in ef.get("rust_deps") or []:
-            if not isinstance(dep, dict) or not dep.get("name"):
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
                 continue
-            if dep.get("root"):
-                # the package the binary was built from: the program itself (Go's main module)
-                registry = (dep.get("source") or "").startswith(("crates.io", "registry"))
-                version = dep.get("version") or None
-                if version in _PLACEHOLDER_CRATE_VERSIONS:
-                    version = _source_tree_release(facts, node, dep["name"]) or version
-                out.append(Candidate(name=dep["name"], version=version, type="application",
-                                     origin=ORIGIN_OSS if registry else ORIGIN_UNKNOWN, purl_type="cargo",
-                                     files=files, group_key=f"cargo-root:{dep['name']}", owns_files=True,
-                                     evidence=[Evidence("elf:cargo-auditable", "root package of the Rust dependency "
-                                                        "list (.dep-v0): the program's own crate", node.path,
-                                                        f"{dep['name']} {dep.get('version')}", 0.95)]))
+            ef = facts.elf(node)
+            if not ef:
                 continue
-            out.append(Candidate(name=dep["name"], version=dep.get("version"), type="library",
-                                 origin=ORIGIN_OSS if (dep.get("source") or "").startswith(("crates.io", "registry")) else ORIGIN_UNKNOWN,
-                                 purl_type="cargo", files=files, group_key=f"cargo:{dep['name']}", owns_files=False,
-                                 evidence=[Evidence("elf:cargo-auditable", "Rust dependency list (.dep-v0)", node.path,
-                                                    f"{dep['name']} {dep.get('version')}", 0.95)],
-                                 properties={"firmbom:embedded": "true"}))
+            files = [n.path for n in nodes]
+            gb = ef.get("go_buildinfo")
+            if isinstance(gb, dict) and gb:
+                gv = gb.get("go_version")
+                if gv:
+                    out.append(Candidate(name="golang-stdlib", version=str(gv).removeprefix("go"), type="library",
+                                         supplier="The Go Authors", origin=ORIGIN_OSS, licenses=["BSD-3-Clause"],
+                                         purl_type="golang", cpe="golang:go",
+                                         files=files, group_key="go:stdlib", owns_files=False,
+                                         evidence=[Evidence("elf:go-buildinfo", "Go toolchain version", node.path, f"go {gv}", 0.95)],
+                                         properties={"firmbom:embedded": "true",
+                                                     "firmbom:purl": f"pkg:golang/stdlib@{str(gv).removeprefix('go')}"}))
+                settings = gb.get("settings") if isinstance(gb.get("settings"), dict) else {}
+                main = gb.get("main") or {}
+                if main.get("path") and main.get("path") != "command-line-arguments":
+                    c = _go_mod(main, files, node.path, owns=True, typ="application")
+                    for key, prop in _GO_VCS.items():
+                        if settings.get(key):
+                            c.properties[prop] = str(settings[key])[:100]
+                    build = [f"{k}={settings[k]}" for k in _GO_BUILD_KEYS if settings.get(k)]
+                    if build:
+                        c.properties["firmbom:go_build"] = ", ".join(build)[:300]
+                    if c.version is None:
+                        stamped = _ldflags_release(main["path"], str(settings.get("-ldflags") or ""))
+                        if stamped:
+                            c.version = stamped[1]
+                            c.properties["firmbom:version_basis"] = "go -ldflags -X of the main module"
+                            c.evidence.append(Evidence("elf:go-buildinfo", "release the build stamped into the main "
+                                                       "module's version variable", node.path, stamped[0][:200], 0.85))
+                    if c.version is None:
+                        var = _go_string_release(gb)
+                        if var:
+                            c.version = var.removeprefix("v")
+                            c.properties["firmbom:version_basis"] = "go string variable holding a release"
+                            c.evidence.append(Evidence("elf:go-string-var", "the one release-shaped string variable in "
+                                                       "the program's initialised data", node.path, var, 0.75))
+                    if c.version is None:
+                        srcdir = _go_source_dir_release(facts, node, str(main["path"]))
+                        if srcdir:
+                            c.version = srcdir[1]
+                            c.properties["firmbom:version_basis"] = "build directory"
+                            c.evidence.append(Evidence("build-path", "the main module's unpacked release tarball "
+                                                       "directory in the build's file paths", node.path,
+                                                       srcdir[0][:200], 0.7))
+                    out.append(c)
+                for dep in gb.get("deps") or []:
+                    if isinstance(dep, dict) and dep.get("path"):
+                        out.append(_go_mod(dep, files, node.path, owns=False, typ="library"))
+                if "boringcrypto" in str(settings.get("GOEXPERIMENT", "")):
+                    # Go's BoringCrypto links BoringSSL's FIPS module into the binary
+                    out.append(Candidate(name="boringssl", type="library", supplier="Google", origin=ORIGIN_OSS,
+                                         licenses=["OpenSSL"], files=files, group_key="sig:boringssl", owns_files=False,
+                                         evidence=[Evidence("elf:go-buildinfo", "Go built with GOEXPERIMENT=boringcrypto",
+                                                            node.path, f"GOEXPERIMENT={settings['GOEXPERIMENT']}", 0.9)],
+                                         properties={"firmbom:embedded": "true", "firmbom:fips_module": "BoringCrypto"}))
+            has_deps = isinstance(gb, dict) and bool(gb.get("deps"))
+            secs = set(ef.get("sections") or ())
+            if not has_deps and (secs & {".gopclntab", ".note.go.buildid", ".go.buildinfo"} or gb):
+                # no module list (pre-1.13, GOPATH or stripped build info): module-cache source paths in the
+                # pclntab file table still name module@version
+                out.extend(_go_paths(facts, node, files))
+            for dep in ef.get("rust_deps") or []:
+                if not isinstance(dep, dict) or not dep.get("name"):
+                    continue
+                if dep.get("root"):
+                    # the package the binary was built from: the program itself (Go's main module)
+                    registry = (dep.get("source") or "").startswith(("crates.io", "registry"))
+                    version = dep.get("version") or None
+                    if version in _PLACEHOLDER_CRATE_VERSIONS:
+                        version = _source_tree_release(facts, node, dep["name"]) or version
+                    out.append(Candidate(name=dep["name"], version=version, type="application",
+                                         origin=ORIGIN_OSS if registry else ORIGIN_UNKNOWN, purl_type="cargo",
+                                         files=files, group_key=f"cargo-root:{dep['name']}", owns_files=True,
+                                         evidence=[Evidence("elf:cargo-auditable", "root package of the Rust dependency "
+                                                            "list (.dep-v0): the program's own crate", node.path,
+                                                            f"{dep['name']} {dep.get('version')}", 0.95)]))
+                    continue
+                out.append(Candidate(name=dep["name"], version=dep.get("version"), type="library",
+                                     origin=ORIGIN_OSS if (dep.get("source") or "").startswith(("crates.io", "registry")) else ORIGIN_UNKNOWN,
+                                     purl_type="cargo", files=files, group_key=f"cargo:{dep['name']}", owns_files=False,
+                                     evidence=[Evidence("elf:cargo-auditable", "Rust dependency list (.dep-v0)", node.path,
+                                                        f"{dep['name']} {dep.get('version')}", 0.95)],
+                                     properties={"firmbom:embedded": "true"}))
     return out
 
 
@@ -369,26 +382,27 @@ def detect_php_extensions(view, facts) -> list[Candidate]:
     it wraps."""
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        pm = (facts.elf(node) or {}).get("php_module")
-        if not isinstance(pm, dict) or not pm.get("name") or not pm.get("version"):
-            continue
-        series = _ZEND_API_PHP.get(int(pm.get("api") or 0))
-        ver = str(pm["version"])
-        if series and (ver == series or ver.startswith(series + ".")):
-            continue
-        if str(pm["name"]).lower() in _PHP_BUNDLED:
-            continue  # in php-src's ext/ with a release of its own (dom "20031129", zip "1.21.1"): part of PHP
-        name = "php-" + str(pm["name"]).lower().replace("_", "-")
-        out.append(Candidate(name=name, version=ver.removeprefix("v"), type="library", origin=ORIGIN_OSS,
-                             purl_type="generic", files=[n.path for n in nodes], group_key=f"php-ext:{name}",
-                             owns_files=True,
-                             evidence=[Evidence("elf:zend-module", "PHP extension module entry (name, release)",
-                                                node.path, f"{pm['name']} {ver} ({pm.get('build_id')})", 0.9)],
-                             properties={"firmbom:php_module": str(pm["name"]),
-                                         "firmbom:php_build_id": str(pm.get("build_id") or "")}))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            pm = (facts.elf(node) or {}).get("php_module")
+            if not isinstance(pm, dict) or not pm.get("name") or not pm.get("version"):
+                continue
+            series = _ZEND_API_PHP.get(int(pm.get("api") or 0))
+            ver = str(pm["version"])
+            if series and (ver == series or ver.startswith(series + ".")):
+                continue
+            if str(pm["name"]).lower() in _PHP_BUNDLED:
+                continue  # in php-src's ext/ with a release of its own (dom "20031129", zip "1.21.1"): part of PHP
+            name = "php-" + str(pm["name"]).lower().replace("_", "-")
+            out.append(Candidate(name=name, version=ver.removeprefix("v"), type="library", origin=ORIGIN_OSS,
+                                 purl_type="generic", files=[n.path for n in nodes], group_key=f"php-ext:{name}",
+                                 owns_files=True,
+                                 evidence=[Evidence("elf:zend-module", "PHP extension module entry (name, release)",
+                                                    node.path, f"{pm['name']} {ver} ({pm.get('build_id')})", 0.9)],
+                                 properties={"firmbom:php_module": str(pm["name"]),
+                                             "firmbom:php_build_id": str(pm.get("build_id") or "")}))
     return out
 
 
@@ -400,17 +414,18 @@ def detect_gst_plugins(view, facts) -> list[Candidate]:
     from .build_paths import _sig_index
     found: dict[tuple[str, str], dict[str, Any]] = {}
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        gp = (facts.elf(node) or {}).get("gst_plugin")
-        if not isinstance(gp, dict) or not gp.get("version"):
-            continue
-        source = str(gp.get("source") or gp.get("package") or "")
-        if not re.fullmatch(r"[A-Za-z][\w.+-]{0,63}", source):
-            continue
-        rec = found.setdefault((source, str(gp["version"])), {"files": [], "gp": gp, "loc": node.path})
-        rec["files"] += [n.path for n in nodes]
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            gp = (facts.elf(node) or {}).get("gst_plugin")
+            if not isinstance(gp, dict) or not gp.get("version"):
+                continue
+            source = str(gp.get("source") or gp.get("package") or "")
+            if not re.fullmatch(r"[A-Za-z][\w.+-]{0,63}", source):
+                continue
+            rec = found.setdefault((source, str(gp["version"])), {"files": [], "gp": gp, "loc": node.path})
+            rec["files"] += [n.path for n in nodes]
     if not found:
         return []
     idx = _sig_index()
@@ -566,23 +581,24 @@ def _note_arch_mismatch(note: dict, machine: int | None) -> bool:
 def detect_package_notes(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node)
-        note = (ef or {}).get("package_note")
-        if not isinstance(note, dict) or not note.get("name"):
-            continue
-        if _note_arch_mismatch(note, (ef or {}).get("machine")):
-            continue
-        typ = str(note.get("type") or "generic").lower()
-        out.append(Candidate(name=str(note["name"]), version=note.get("version"), type="library",
-                             purl_type={"rpm": "rpm", "deb": "deb", "alpm": "alpm"}.get(typ, "generic"),
-                             namespace=(str(note.get("os") or "").lower() or None), files=[n.path for n in nodes],
-                             group_key=f"pkg:{typ}:{note['name']}", owns_files=True,
-                             evidence=[Evidence("elf:note.package", "ELF packaging metadata note", node.path,
-                                                str(note)[:300], 0.95)],
-                             properties={k2: str(v) for k2, v in (("firmbom:os_cpe", note.get("osCpe")),) if v}))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ef = facts.elf(node)
+            note = (ef or {}).get("package_note")
+            if not isinstance(note, dict) or not note.get("name"):
+                continue
+            if _note_arch_mismatch(note, (ef or {}).get("machine")):
+                continue
+            typ = str(note.get("type") or "generic").lower()
+            out.append(Candidate(name=str(note["name"]), version=note.get("version"), type="library",
+                                 purl_type={"rpm": "rpm", "deb": "deb", "alpm": "alpm"}.get(typ, "generic"),
+                                 namespace=(str(note.get("os") or "").lower() or None), files=[n.path for n in nodes],
+                                 group_key=f"pkg:{typ}:{note['name']}", owns_files=True,
+                                 evidence=[Evidence("elf:note.package", "ELF packaging metadata note", node.path,
+                                                    str(note)[:300], 0.95)],
+                                 properties={k2: str(v) for k2, v in (("firmbom:os_cpe", note.get("osCpe")),) if v}))
     return out
 
 
@@ -591,47 +607,49 @@ def detect_android_ident(view, facts) -> list[Candidate]:
     toolchain fact of prebuilt third-party .so files in APKs and vendor partitions."""
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ident = (facts.elf(node) or {}).get("android_ident")
-        if not isinstance(ident, dict) or not ident.get("ndk"):
-            continue
-        quote = f"NDK {ident['ndk']}" + (f" (build {ident['ndk_build']})" if ident.get("ndk_build") else "") + \
-            f", API level {ident.get('api')}"
-        out.append(Candidate(name="android-ndk", version=ident["ndk"], type="library", supplier="Google LLC",
-                             origin=ORIGIN_OSS, purl_type="generic", files=[n.path for n in nodes],
-                             owns_files=False, group_key="toolchain:android-ndk",
-                             properties={"firmbom:category": "toolchain"},
-                             evidence=[Evidence("elf:note.android.ident", "Android NDK identification note",
-                                                node.path, quote, 0.95)]))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ident = (facts.elf(node) or {}).get("android_ident")
+            if not isinstance(ident, dict) or not ident.get("ndk"):
+                continue
+            quote = f"NDK {ident['ndk']}" + (f" (build {ident['ndk_build']})" if ident.get("ndk_build") else "") + \
+                f", API level {ident.get('api')}"
+            out.append(Candidate(name="android-ndk", version=ident["ndk"], type="library", supplier="Google LLC",
+                                 origin=ORIGIN_OSS, purl_type="generic", files=[n.path for n in nodes],
+                                 owns_files=False, group_key="toolchain:android-ndk",
+                                 properties={"firmbom:category": "toolchain"},
+                                 evidence=[Evidence("elf:note.android.ident", "Android NDK identification note",
+                                                    node.path, quote, 0.95)]))
     return out
 
 
 def detect_pe_versioninfo(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt not in ("pe", "mz"):
-            continue
-        pf = facts.pe(node) or {}
-        if (pf.get("dotnet") or {}).get("name"):
-            continue  # detect_dotnet names it by its assembly identity
-        vi = pf.get("version_info") or {}
-        product = (vi.get("ProductName") or "").strip()
-        company = (vi.get("CompanyName") or "").strip()
-        if not product and not company:
-            continue
-        name = product or (vi.get("OriginalFilename") or node.path.rsplit("/", 1)[-1])
-        version = (vi.get("ProductVersion") or vi.get("FileVersion") or "").strip() or None
-        legal = vi.get("LegalCopyright") or ""
-        origin = _origin_from_license(legal) if legal else ORIGIN_UNKNOWN
-        out.append(Candidate(name=name, version=version, type="application" if not pf.get("is_dll") else "library",
-                             supplier=company or None, origin=origin, files=[n.path for n in nodes],
-                             group_key=f"pe:{company.lower()}:{name.lower()}", owns_files=True,
-                             evidence=[Evidence("pe:versioninfo", "PE version resource", node.path,
-                                                "; ".join(f"{k}={v}" for k, v in vi.items() if v)[:300], 0.85)],
-                             properties={"firmbom:legal_copyright": legal[:200]} if legal else {}))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in ("pe", "mz"):
+                continue
+            pf = facts.pe(node) or {}
+            if (pf.get("dotnet") or {}).get("name"):
+                continue  # detect_dotnet names it by its assembly identity
+            vi = pf.get("version_info") or {}
+            product = (vi.get("ProductName") or "").strip()
+            company = (vi.get("CompanyName") or "").strip()
+            if not product and not company:
+                continue
+            name = product or (vi.get("OriginalFilename") or node.path.rsplit("/", 1)[-1])
+            version = (vi.get("ProductVersion") or vi.get("FileVersion") or "").strip() or None
+            legal = vi.get("LegalCopyright") or ""
+            origin = _origin_from_license(legal) if legal else ORIGIN_UNKNOWN
+            out.append(Candidate(name=name, version=version, type="application" if not pf.get("is_dll") else "library",
+                                 supplier=company or None, origin=origin, files=[n.path for n in nodes],
+                                 group_key=f"pe:{company.lower()}:{name.lower()}", owns_files=True,
+                                 evidence=[Evidence("pe:versioninfo", "PE version resource", node.path,
+                                                    "; ".join(f"{k}={v}" for k, v in vi.items() if v)[:300], 0.85)],
+                                 properties={"firmbom:legal_copyright": legal[:200]} if legal else {}))
     return out
 
 
@@ -665,61 +683,65 @@ def detect_dotnet(view, facts) -> list[Candidate]:
     version resource has one. A fallback identity: a package list (deps.json, dpkg) that names the file wins."""
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt not in ("pe", "mz"):
-            continue
-        pf = facts.pe(node) or {}
-        dn = pf.get("dotnet") or {}
-        name = dn.get("name")
-        if not name:
-            continue
-        vi = pf.get("version_info") or {}
-        culture = dn.get("culture")
-        base = name[:-len(".resources")] if culture and name.endswith(".resources") else name
-        version = _informational_version(vi) or dn.get("version")
-        token = dn.get("public_key_token")
-        company = (vi.get("CompanyName") or "").strip()
-        legal = (vi.get("LegalCopyright") or "").strip()
-        display = f"{name}, Version={dn.get('version')}, Culture={culture or 'neutral'}, PublicKeyToken={token or 'null'}"
-        props = {"firmbom:dotnet_assembly": display, "firmbom:dotnet_runtime": str(dn.get("runtime") or ""),
-                 "firmbom:only_if_unowned": "true"}
-        if dn.get("version") and dn["version"] != version:
-            props["firmbom:assembly_version"] = dn["version"]
-        if culture:
-            props["firmbom:culture"] = culture
-        refs = sorted({r["name"] for r in dn.get("refs") or () if r.get("name")})
-        if refs:
-            props["firmbom:dotnet_references"] = ",".join(refs[:100])
-        if legal:
-            props["firmbom:legal_copyright"] = legal[:200]
-        out.append(Candidate(
-            name=base, version=version, type="library" if pf.get("is_dll") else "application",
-            supplier=company or DOTNET_TOKEN_SUPPLIER.get(token or ""), origin=_origin_from_license(legal),
-            purl_type="generic", files=[n.path for n in nodes], group_key=f"dotnet:{base.lower()}", owns_files=True,
-            evidence=[Evidence("pe:clr-metadata", ".NET assembly identity (ECMA-335 Assembly table)", node.path,
-                               display[:300], 0.8)],
-            properties={k: v for k, v in props.items() if v}))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in ("pe", "mz"):
+                continue
+            pf = facts.pe(node) or {}
+            dn = pf.get("dotnet") or {}
+            name = dn.get("name")
+            if not name:
+                continue
+            vi = pf.get("version_info") or {}
+            culture = dn.get("culture")
+            base = name[:-len(".resources")] if culture and name.endswith(".resources") else name
+            version = _informational_version(vi) or dn.get("version")
+            if version == "1.0.0.0" and dn.get("version") == "1.0.0.0":
+                version = None  # the project template's default: an assembly nobody versioned (plupload's Moxie.dll)
+            token = dn.get("public_key_token")
+            company = (vi.get("CompanyName") or "").strip()
+            legal = (vi.get("LegalCopyright") or "").strip()
+            display = f"{name}, Version={dn.get('version')}, Culture={culture or 'neutral'}, PublicKeyToken={token or 'null'}"
+            props = {"firmbom:dotnet_assembly": display, "firmbom:dotnet_runtime": str(dn.get("runtime") or ""),
+                     "firmbom:only_if_unowned": "true"}
+            if dn.get("version") and dn["version"] != version:
+                props["firmbom:assembly_version"] = dn["version"]
+            if culture:
+                props["firmbom:culture"] = culture
+            refs = sorted({r["name"] for r in dn.get("refs") or () if r.get("name")})
+            if refs:
+                props["firmbom:dotnet_references"] = ",".join(refs[:100])
+            if legal:
+                props["firmbom:legal_copyright"] = legal[:200]
+            out.append(Candidate(
+                name=base, version=version, type="library" if pf.get("is_dll") else "application",
+                supplier=company or DOTNET_TOKEN_SUPPLIER.get(token or ""), origin=_origin_from_license(legal),
+                purl_type="generic", files=[n.path for n in nodes], group_key=f"dotnet:{base.lower()}", owns_files=True,
+                evidence=[Evidence("pe:clr-metadata", ".NET assembly identity (ECMA-335 Assembly table)", node.path,
+                                   display[:300], 0.8)],
+                properties={k: v for k, v in props.items() if v}))
     return out
 
 
 def detect_macho(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt not in ("macho", "macho-fat"):
-            continue
-        mf = facts.macho(node) or {}
-        dy = mf.get("id_dylib") or mf.get("dylib_id")
-        if not isinstance(dy, dict) or not dy.get("name"):
-            continue
-        base = dy["name"].rsplit("/", 1)[-1]
-        stem = re.sub(r"(\.\d+)*\.dylib$", "", base).removeprefix("lib")
-        version = str(dy.get("current_version") or "") or None
-        if version == "1.0.0" and str(dy.get("compat_version") or "1.0.0") == "1.0.0":
-            version = None  # Xcode's default for a dylib nobody versioned (swift_Concurrency's 5.7.2 is a real one)
-        out.append(Candidate(name=stem, version=version, type="library",
-                             files=[n.path for n in nodes], group_key=f"macho:{stem}", owns_files=False,
-                             evidence=[Evidence("macho:id_dylib", "Mach-O LC_ID_DYLIB", node.path, dy["name"], 0.5)]))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in ("macho", "macho-fat"):
+                continue
+            mf = facts.macho(node) or {}
+            dy = mf.get("id_dylib") or mf.get("dylib_id")
+            if not isinstance(dy, dict) or not dy.get("name"):
+                continue
+            base = dy["name"].rsplit("/", 1)[-1]
+            stem = re.sub(r"(\.\d+)*\.dylib$", "", base).removeprefix("lib")
+            version = str(dy.get("current_version") or "") or None
+            if version == "1.0.0" and str(dy.get("compat_version") or "1.0.0") == "1.0.0":
+                version = None  # Xcode's default for a dylib nobody versioned (swift_Concurrency's 5.7.2 is a real one)
+            out.append(Candidate(name=stem, version=version, type="library",
+                                 files=[n.path for n in nodes], group_key=f"macho:{stem}", owns_files=False,
+                                 evidence=[Evidence("macho:id_dylib", "Mach-O LC_ID_DYLIB", node.path, dy["name"], 0.5)]))
     return out
 
 
@@ -784,48 +806,49 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
     lines: dict[str, dict[str, Any]] = {}
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        qi = (facts.elf(node) or {}).get("qnx_info")
-        if not isinstance(qi, dict) or not qi.get("NAME"):
-            continue
-        quote = "; ".join(f"{k}={v}" for k, v in qi.items())[:300]
-        if qi.get("TAGID"):
-            labels.extend(x for x in (qi.get("VERSION"), qi.get("TAGID")) if x)
-            line = _qnx_line(qi)
-            if line is not None:
-                name, desc, rel = line
-                board = next((m.group(1) for m in (_QNX_BOARD_GRAPHICS.search(n.path) for n in nodes) if m), None)
-                if name == "qnx-screen" and board:
-                    # a board's graphics driver set, installed where graphics.conf loads it (display drivers, the
-                    # GPU vendor's libraries): shipped per board, apart from the Screen subsystem itself
-                    name, desc = f"qnx-graphics-{board.lower()}", f"QNX Screen board graphics drivers for {board}"
-                g = lines.setdefault(name, {"desc": desc, "files": [], "releases": {}, "ev": []})
-                g["files"].extend(n.path for n in nodes)
-                if rel:
-                    g["releases"][rel] = g["releases"].get(rel, 0) + 1
-                if len(g["ev"]) < 10:
-                    g["ev"].append(Evidence("elf:QNX_info", f"QNX build-system metadata (TAGID), {desc}", node.path,
-                                            quote, 0.9))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
                 continue
-            platform_files.extend(n.path for n in nodes)
-            if qi.get("VERSION"):
-                versions[qi["VERSION"]] = versions.get(qi["VERSION"], 0) + 1
-            if len(platform_ev) < 20:
-                platform_ev.append(Evidence("elf:QNX_info", "QNX build-system metadata (TAGID)", node.path, quote, 0.9))
-            continue
-        name = re.sub(r"\.so(\.\d+)*$", "", qi["NAME"].strip()) or node.path.rsplit("/", 1)[-1]
-        props = {f"firmbom:qnx_{k.lower()}": v for k, v in qi.items() if k in ("DATE", "HOST", "USER", "STATE") and v}
-        # the NAME is only the file's own name: a project a signature identifies in the file as its own (an SDK's
-        # library, a vendor's daemon stating its product release) names it better
-        props[YIELDS_TO_IDENTIFIED] = YIELDS_NAME_ONLY
-        out.append(Candidate(name=name, version=(qi.get("VERSION") or "").strip().rstrip(".-_") or None,
-                             type="library" if ".so" in qi["NAME"] else "application",
-                             description=qi.get("DESCRIPTION") or None, files=[n.path for n in nodes],
-                             group_key=f"qnxinfo:{name}", owns_files=True, properties=props,
-                             evidence=[Evidence("elf:QNX_info", "QNX usage/info metadata (not a QNX build: no TAGID)",
-                                                node.path, quote, 0.7)]))
+            qi = (facts.elf(node) or {}).get("qnx_info")
+            if not isinstance(qi, dict) or not qi.get("NAME"):
+                continue
+            quote = "; ".join(f"{k}={v}" for k, v in qi.items())[:300]
+            if qi.get("TAGID"):
+                labels.extend(x for x in (qi.get("VERSION"), qi.get("TAGID")) if x)
+                line = _qnx_line(qi)
+                if line is not None:
+                    name, desc, rel = line
+                    board = next((m.group(1) for m in (_QNX_BOARD_GRAPHICS.search(n.path) for n in nodes) if m), None)
+                    if name == "qnx-screen" and board:
+                        # a board's graphics driver set, installed where graphics.conf loads it (display drivers, the
+                        # GPU vendor's libraries): shipped per board, apart from the Screen subsystem itself
+                        name, desc = f"qnx-graphics-{board.lower()}", f"QNX Screen board graphics drivers for {board}"
+                    g = lines.setdefault(name, {"desc": desc, "files": [], "releases": {}, "ev": []})
+                    g["files"].extend(n.path for n in nodes)
+                    if rel:
+                        g["releases"][rel] = g["releases"].get(rel, 0) + 1
+                    if len(g["ev"]) < 10:
+                        g["ev"].append(Evidence("elf:QNX_info", f"QNX build-system metadata (TAGID), {desc}", node.path,
+                                                quote, 0.9))
+                    continue
+                platform_files.extend(n.path for n in nodes)
+                if qi.get("VERSION"):
+                    versions[qi["VERSION"]] = versions.get(qi["VERSION"], 0) + 1
+                if len(platform_ev) < 20:
+                    platform_ev.append(Evidence("elf:QNX_info", "QNX build-system metadata (TAGID)", node.path, quote, 0.9))
+                continue
+            name = re.sub(r"\.so(\.\d+)*$", "", qi["NAME"].strip()) or node.path.rsplit("/", 1)[-1]
+            props = {f"firmbom:qnx_{k.lower()}": v for k, v in qi.items() if k in ("DATE", "HOST", "USER", "STATE") and v}
+            # the NAME is only the file's own name: a project a signature identifies in the file as its own (an SDK's
+            # library, a vendor's daemon stating its product release) names it better
+            props[YIELDS_TO_IDENTIFIED] = YIELDS_NAME_ONLY
+            out.append(Candidate(name=name, version=(qi.get("VERSION") or "").strip().rstrip(".-_") or None,
+                                 type="library" if ".so" in qi["NAME"] else "application",
+                                 description=qi.get("DESCRIPTION") or None, files=[n.path for n in nodes],
+                                 group_key=f"qnxinfo:{name}", owns_files=True, properties=props,
+                                 evidence=[Evidence("elf:QNX_info", "QNX usage/info metadata (not a QNX build: no TAGID)",
+                                                    node.path, quote, 0.7)]))
     # The platform release is the most common plain release number ("6.5.0", "6.5.0SP1", "7.1"); sub-product
     # versions ("Media 1.0.72", "650SP1-3960") stay in the property.
     release = _qnx_platform_release(versions, labels)
@@ -863,41 +886,42 @@ def detect_qnx_images(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     by_id = {n.id: n for n in view.tree.nodes}
     for n in view.tree.nodes:
-        fi = (n.meta or {}).get("format_info") or {}
-        if n.fmt == "qnx6" and isinstance(fi, dict) and fi.get("boot_loader_version"):
+        with item(facts, n.path):
+            fi = (n.meta or {}).get("format_info") or {}
+            if n.fmt == "qnx6" and isinstance(fi, dict) and fi.get("boot_loader_version"):
+                out.append(Candidate(
+                    name="qnx-boot-loader", version=str(fi["boot_loader_version"]), type="firmware",
+                    supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-QNX-commercial"],
+                    description="QNX partition boot loader (boot area of a QNX6 filesystem)", group_key="qnx:boot-loader",
+                    evidence=[Evidence("container:qnx6", "boot loader text in the boot area before the QNX6 superblock",
+                                       n.path, str(fi.get("boot_loader")), 0.9)]))
+                continue
+            if n.kind != "file" or not n.path.endswith("/startup.bin"):
+                continue
+            parent = by_id.get(n.parent) if n.parent is not None else None
+            pfi = ((parent.meta or {}).get("format_info") or {}) if parent is not None else {}
+            if parent is None or parent.fmt != "qnx-ifs" or not (isinstance(pfi, dict) and pfi.get("startup")):
+                continue
+            strs = [s for _o, s in facts.strings(n)]
+            prog = next((s for s in strs if _QNX_STARTUP_PROG.match(s)), None)
+            bsp_src, bsp = next(((s, m) for s in strs for m in [_QNX_BSP_PATH.search(s)] if m), (None, None))
+            if not (prog or bsp) and (n.size or 0) < _QNX_STARTUP_MIN:
+                continue  # a stub ahead of a nested image (a few hundred bytes): no board code to name
+            props: dict[str, str] = {}
+            quote = prog
+            if bsp:
+                props["firmbom:bsp_soc"], props["firmbom:bsp_board"] = bsp.group(1), bsp.group(2)
+                quote = quote or bsp.group(0)
+            name = prog or (f"startup-{bsp.group(2)}" if bsp else "qnx-startup")
+            ev = [Evidence("container:qnx-ifs", "startup code at the front of a bootable QNX IFS", n.path,
+                           quote, 0.85 if (prog or bsp) else 0.6)]
+            if bsp_src and bsp_src != quote:
+                ev.append(Evidence("container:qnx-ifs", "the board support package's source path in the startup code",
+                                   n.path, bsp_src[:300], 0.85))
             out.append(Candidate(
-                name="qnx-boot-loader", version=str(fi["boot_loader_version"]), type="firmware",
-                supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-QNX-commercial"],
-                description="QNX partition boot loader (boot area of a QNX6 filesystem)", group_key="qnx:boot-loader",
-                evidence=[Evidence("container:qnx6", "boot loader text in the boot area before the QNX6 superblock",
-                                   n.path, str(fi.get("boot_loader")), 0.9)]))
-            continue
-        if n.kind != "file" or not n.path.endswith("/startup.bin"):
-            continue
-        parent = by_id.get(n.parent) if n.parent is not None else None
-        pfi = ((parent.meta or {}).get("format_info") or {}) if parent is not None else {}
-        if parent is None or parent.fmt != "qnx-ifs" or not (isinstance(pfi, dict) and pfi.get("startup")):
-            continue
-        strs = [s for _o, s in facts.strings(n)]
-        prog = next((s for s in strs if _QNX_STARTUP_PROG.match(s)), None)
-        bsp_src, bsp = next(((s, m) for s in strs for m in [_QNX_BSP_PATH.search(s)] if m), (None, None))
-        if not (prog or bsp) and (n.size or 0) < _QNX_STARTUP_MIN:
-            continue  # a stub ahead of a nested image (a few hundred bytes): no board code to name
-        props: dict[str, str] = {}
-        quote = prog
-        if bsp:
-            props["firmbom:bsp_soc"], props["firmbom:bsp_board"] = bsp.group(1), bsp.group(2)
-            quote = quote or bsp.group(0)
-        name = prog or (f"startup-{bsp.group(2)}" if bsp else "qnx-startup")
-        ev = [Evidence("container:qnx-ifs", "startup code at the front of a bootable QNX IFS", n.path,
-                       quote, 0.85 if (prog or bsp) else 0.6)]
-        if bsp_src and bsp_src != quote:
-            ev.append(Evidence("container:qnx-ifs", "the board support package's source path in the startup code",
-                               n.path, bsp_src[:300], 0.85))
-        out.append(Candidate(
-            name=name, version=None, type="firmware", origin=ORIGIN_PROPRIETARY,
-            description="QNX startup program (board support package) of a bootable IFS", files=[n.path],
-            group_key=f"qnx-startup:{name}", owns_files=True, properties=props, evidence=ev))
+                name=name, version=None, type="firmware", origin=ORIGIN_PROPRIETARY,
+                description="QNX startup program (board support package) of a bootable IFS", files=[n.path],
+                group_key=f"qnx-startup:{name}", owns_files=True, properties=props, evidence=ev))
     return out
 
 

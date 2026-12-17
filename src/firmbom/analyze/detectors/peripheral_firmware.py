@@ -27,6 +27,7 @@ import struct
 from datetime import datetime, timezone
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
+from ._util import item
 
 MAX_BLOB = 32 << 20
 HEAD = 4096
@@ -184,45 +185,59 @@ def identify(data: bytes, path: str) -> dict | None:
     return info
 
 
+def _firmware_name(family: str, target: str | None) -> str:
+    """MediaTek's files are named for their role, not their product ("wifi_ram_code_mt7663"): the chip is the
+    product, with what tells its images apart (Bluetooth, ROM patch)."""
+    chip = re.search(r"mt[67]\d{3}[a-z]?(?![a-z0-9])", target or "") if family == "mediatek" else None
+    if chip:
+        role = "-bt" if re.search(r"(?:^|_)bt(?:_|$)", target) else ""
+        role += "-patch" if "patch" in target else ""
+        return f"{chip.group(0)}{role}-firmware"
+    return f"{family}-{target}-firmware" if target else f"{family}-firmware"
+
+
 def detect_peripheral_firmware(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        size = node.size or 0
-        if not 16 < size <= MAX_BLOB or not any(_CANDIDATE_PATH.search(n.path) for n in nodes):
-            continue  # only files where a loader would look: reading every file's head costs too much
-        try:
-            head = view.read(node, HEAD)
-        except OSError:
-            continue
-        mtk = any(_FW_DIR.search(n.path) and re.search(r"(?i)mt[67]\d", posixpath.basename(n.path)) for n in nodes)
-        if not (head[:12] in _ATH or head.startswith((b"QCA-ATH10K\x00", b"Realtech", b"RTBTCore"))
-                or head[:8] == b"\x00\x00\x00\x00IWL\n" or head[:4] == b"\x06\x00\x00\x00" or mtk):
-            continue
-        try:
-            data = view.read(node, MAX_BLOB)
-        except OSError:
-            continue
-        info = identify(data, node.path)
-        if not info:
-            continue
-        family = info["family"]
-        name = f"{family}-{info['target']}-firmware" if info.get("target") else f"{family}-firmware"
-        props = {"firmbom:firmware_family": family, "firmbom:only_if_unowned": "true", "firmbom:nested_if_owned": "true"}
-        for k in ("build", "build_time", "build_date", "api", "format", "kind"):
-            if info.get(k):
-                props[f"firmbom:firmware_{k}"] = str(info[k])
-        quote = "; ".join(f"{k}={info[k]}" for k in ("version", "build", "build_time", "build_date") if info.get(k))
-        supplier = _SUPPLIER.get(family)
-        if family == "ath10k" and "-ct-" in (info.get("version") or ""):
-            supplier = "Candela Technologies"  # ath10k-ct: CT's modified build of the Qualcomm firmware
-            props["firmbom:firmware_based_on"] = "Qualcomm"
-        out.append(Candidate(
-            name=name, version=info.get("version"), type="firmware", supplier=supplier,
-            origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
-            files=sorted(n.path for n in nodes), owns_files=True, group_key=f"periph-fw:{sha}", properties=props,
-            evidence=[Evidence("firmware-header", f"{family} firmware header", node.path, quote[:200] or family,
-                               0.9)]))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            size = node.size or 0
+            if not 16 < size <= MAX_BLOB or not any(_CANDIDATE_PATH.search(n.path) for n in nodes):
+                continue  # only files where a loader would look: reading every file's head costs too much
+            try:
+                head = view.read(node, HEAD)
+            except OSError:
+                continue
+            mtk = any(_FW_DIR.search(n.path) and re.search(r"(?i)mt[67]\d", posixpath.basename(n.path)) for n in nodes)
+            if not (head[:12] in _ATH or head.startswith((b"QCA-ATH10K\x00", b"Realtech", b"RTBTCore"))
+                    or head[:8] == b"\x00\x00\x00\x00IWL\n" or head[:4] == b"\x06\x00\x00\x00" or mtk):
+                continue
+            try:
+                data = view.read(node, MAX_BLOB)
+            except OSError:
+                continue
+            info = identify(data, node.path)
+            if not info:
+                continue
+            family = info["family"]
+            name = _firmware_name(family, info.get("target"))
+            props = {"firmbom:firmware_family": family, "firmbom:only_if_unowned": "true", "firmbom:nested_if_owned": "true"}
+            if info.get("target"):
+                props["firmbom:firmware_file"] = info["target"]
+            for k in ("build", "build_time", "build_date", "api", "format", "kind"):
+                if info.get(k):
+                    props[f"firmbom:firmware_{k}"] = str(info[k])
+            quote = "; ".join(f"{k}={info[k]}" for k in ("version", "build", "build_time", "build_date") if info.get(k))
+            supplier = _SUPPLIER.get(family)
+            if family == "ath10k" and "-ct-" in (info.get("version") or ""):
+                supplier = "Candela Technologies"  # ath10k-ct: CT's modified build of the Qualcomm firmware
+                props["firmbom:firmware_based_on"] = "Qualcomm"
+            out.append(Candidate(
+                name=name, version=info.get("version"), type="firmware", supplier=supplier,
+                origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
+                files=sorted(n.path for n in nodes), owns_files=True, group_key=f"periph-fw:{sha}", properties=props,
+                evidence=[Evidence("firmware-header", f"{family} firmware header", node.path, quote[:200] or family,
+                                   0.9)]))
     return out
 
 

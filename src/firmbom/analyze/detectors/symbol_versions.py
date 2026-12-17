@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
+from ._util import item
 
 # version-node prefix -> signature id; every node of the project encodes a release of that project
 NODES = {
@@ -102,36 +103,37 @@ def detect_symbol_versions(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[str] = set()
     for n in view.leaf_files():
-        if n.fmt != "elf" or not n.sha256 or n.sha256 in seen:
-            continue
-        seen.add(n.sha256)
-        ef = facts.elf(n) or {}
-        defs = ef.get("version_defs") or []
-        needs = [v for rec in ef.get("version_needs") or [] if isinstance(rec, dict) for v in rec.get("versions") or []]
-        for sid, (ver, node) in sorted(exact_releases([*defs, *needs]).items()):
-            sig = sigs.get(sid)
-            if sig is not None:
+        with item(facts, n.path):
+            if n.fmt != "elf" or not n.sha256 or n.sha256 in seen:
+                continue
+            seen.add(n.sha256)
+            ef = facts.elf(n) or {}
+            defs = ef.get("version_defs") or []
+            needs = [v for rec in ef.get("version_needs") or [] if isinstance(rec, dict) for v in rec.get("versions") or []]
+            for sid, (ver, node) in sorted(exact_releases([*defs, *needs]).items()):
+                sig = sigs.get(sid)
+                if sig is not None:
+                    out.append(Candidate(
+                        name=sig.name, version=ver, type=sig.type, origin=ORIGIN_OSS, purl_type=sig.purl_type or "generic",
+                        supplier=sig.supplier, cpe=sig.cpe, licenses=[sig.license] if sig.license else [],
+                        files=[n.path], owns_files=False, group_key=f"sig:{sid}",
+                        evidence=[Evidence("elf:symbol-versions", f"symbol version {node} states the release", n.path,
+                                           node, 0.8)],
+                        properties={"firmbom:version_basis": "ELF symbol version naming the exact release"}))
+            if not defs:
+                continue
+            names = (str(ef.get("soname") or ""), n.path.rsplit("/", 1)[-1])
+            for sid, (ver, node) in sorted(floors(defs, names).items()):
+                sig = sigs.get(sid)
+                if sig is None:
+                    continue
                 out.append(Candidate(
-                    name=sig.name, version=ver, type=sig.type, origin=ORIGIN_OSS, purl_type=sig.purl_type or "generic",
+                    name=sig.name, version=None, type=sig.type, origin=ORIGIN_OSS, purl_type=sig.purl_type or "generic",
                     supplier=sig.supplier, cpe=sig.cpe, licenses=[sig.license] if sig.license else [],
                     files=[n.path], owns_files=False, group_key=f"sig:{sid}",
-                    evidence=[Evidence("elf:symbol-versions", f"symbol version {node} states the release", n.path,
-                                       node, 0.8)],
-                    properties={"firmbom:version_basis": "ELF symbol version naming the exact release"}))
-        if not defs:
-            continue
-        names = (str(ef.get("soname") or ""), n.path.rsplit("/", 1)[-1])
-        for sid, (ver, node) in sorted(floors(defs, names).items()):
-            sig = sigs.get(sid)
-            if sig is None:
-                continue
-            out.append(Candidate(
-                name=sig.name, version=None, type=sig.type, origin=ORIGIN_OSS, purl_type=sig.purl_type or "generic",
-                supplier=sig.supplier, cpe=sig.cpe, licenses=[sig.license] if sig.license else [],
-                files=[n.path], owns_files=False, group_key=f"sig:{sid}",
-                evidence=[Evidence("elf:symbol-versions", f"defines symbol version {node}: release {ver} or later",
-                                   n.path, node, 0.6)],
-                properties={"firmbom:version_floor": ver, "firmbom:version_floor_basis": f"ELF version node {node}"}))
+                    evidence=[Evidence("elf:symbol-versions", f"defines symbol version {node}: release {ver} or later",
+                                       n.path, node, 0.6)],
+                    properties={"firmbom:version_floor": ver, "firmbom:version_floor_basis": f"ELF version node {node}"}))
     return out
 
 

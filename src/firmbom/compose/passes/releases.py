@@ -174,6 +174,23 @@ def _subject_names(subject: str, low: str) -> bool:
     return any(t in words for t in re.split(r"[^a-z0-9]+", low) if len(t) >= 3)
 
 
+_SOURCE_PATH = re.compile(r"(?:^|/)([A-Za-z][\w+-]{3,})\.(?:c|cc|cpp)$")
+SOURCE_NEAR = 3  # C strings on either side of a release looked at for a source file name
+
+
+def _beside_other_source(low: str, cstrs: list[tuple[int, int, str]], k: int) -> bool:
+    """Whether a string near ``cstrs[k]`` is the source file of another known project than the program ``low``."""
+    from .unowned import _known_project_names
+    own = _norm(low)
+    for _, _, s in cstrs[max(0, k - SOURCE_NEAR):k + SOURCE_NEAR + 1]:
+        m = _SOURCE_PATH.search(s)
+        if m:
+            stem = _norm(m.group(1))
+            if stem in _known_project_names() and stem not in own and own not in stem:
+                return True
+    return False
+
+
 def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:
     """The file's only standalone release, when a format elsewhere prints a release under the program's own
     name: yara's "4.2.0" two strings away from "YARA %s, the pattern matching swiss army knife.", redis-server's
@@ -246,6 +263,10 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     # stored right after a product token ("cpp-httplib/" "0.15.3"): that product's release
     if any(s == rel and k > 0 and 0 < a - cstrs[k - 1][1] <= 8 and _PRODUCT_TOKEN.fullmatch(cstrs[k - 1][2])
            and not name.fullmatch(cstrs[k - 1][2].rstrip("/v")) for k, (a, _, s) in enumerate(cstrs)):
+        return None
+    # ... or beside another project's source file name ("./protobuf-c.c", its assertion, then the "1.3.3" that
+    # protobuf_c_version() returns inside sudo): the release of the library compiled in there
+    if any(s == rel and _beside_other_source(low, cstrs, k) for k, (_, _, s) in enumerate(cstrs)):
         return None
     # ... or beside another thing's version label ("6.8.2" beside "Qt version" in spotify-qt's about page)
     for k, (a, b, s) in enumerate(cstrs):
@@ -543,7 +564,8 @@ class ReleaseReaders:
         spaced = re.escape(label).replace(r"\-", r"[\s_-]")
         # ("nm-acme-service (version 1.3.2) starting", and a project named in parentheses the GNU way:
         # "jsvc (Apache Commons Daemon) 1.6.1", "acme_command (ACME) 4.2.0")
-        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version)|\s\((?=version\s)|\s\([A-Za-z][A-Za-z .&+-]{{1,40}}\)\s)"
+        # ("Trick or Treat Daemon (totd) version 1.5.3": the program's short name in parentheses after its long one)
+        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version)|\s\((?=version\s)|\s\([A-Za-z][A-Za-z .&+-]{{1,40}}\)\s|(?<=\({spaced})\)\s(?=version\s))"
                          rf"(?:version:?\s*\"?|v)?"
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
                          rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")

@@ -19,6 +19,8 @@ import mmap
 import re
 import struct
 
+from ._util import item
+
 MIN_KERNEL = 1 << 20
 MAX_KERNEL = 512 << 20
 MAX_MODULE = 64 << 20
@@ -117,38 +119,33 @@ def detect_kernel_exports(view, facts) -> list:
     kernels: list[dict] = []
     mods = {"count": 0, "versions": set(), "stems": set(), "names": set(), "machines": set()}
     for sha in sorted(by_sha):
-        nodes = sorted(by_sha[sha], key=lambda n: n.path)
-        node = nodes[0]
-        size = node.size or 0
-        if node.fmt == "elf" and size <= MAX_MODULE and any(
-                n.path.endswith(".ko") or ".ko." in n.path.rsplit("/", 1)[-1] for n in nodes):
-            try:
+        with item(facts, by_sha[sha][0].path):
+            nodes = sorted(by_sha[sha], key=lambda n: n.path)
+            node = nodes[0]
+            size = node.size or 0
+            if node.fmt == "elf" and size <= MAX_MODULE and any(
+                    n.path.endswith(".ko") or ".ko." in n.path.rsplit("/", 1)[-1] for n in nodes):
                 rec = module_record(view.blob_path(node).read_bytes())
-            except OSError:
-                rec = None
-            if rec is not None:
-                mods["count"] += 1
-                # the release a module is for: its vermagic, else the /lib/modules/<release>/ it is installed in
-                for n in nodes:
-                    d = MODDIR.search(n.path)
-                    if rec["version"] or d:
-                        mods["versions"].add(rec["version"] or d.group(1))
-                mods["names"] |= rec["names"]
-                mods["machines"].add(rec["machine"])
-                for n in nodes:
-                    mods["stems"].add(stem(n.path))
-                if rec["name"]:
-                    mods["stems"].add(stem(rec["name"]))
+                if rec is not None:
+                    mods["count"] += 1
+                    # the release a module is for: its vermagic, else the /lib/modules/<release>/ it is installed in
+                    for n in nodes:
+                        d = MODDIR.search(n.path)
+                        if rec["version"] or d:
+                            mods["versions"].add(rec["version"] or d.group(1))
+                    mods["names"] |= rec["names"]
+                    mods["machines"].add(rec["machine"])
+                    for n in nodes:
+                        mods["stems"].add(stem(n.path))
+                    if rec["name"]:
+                        mods["stems"].add(stem(rec["name"]))
+                    continue
+            if node.fmt not in (None, "data", "elf") or not MIN_KERNEL <= size <= MAX_KERNEL:
                 continue
-        if node.fmt not in (None, "data", "elf") or not MIN_KERNEL <= size <= MAX_KERNEL:
-            continue
-        try:
             with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
                 version, names = kernel_names(mm)
-        except (OSError, ValueError):
-            continue
-        if version and len(names) >= MIN_NAMES:
-            kernels.append({"location": node.path, "version": version, "names": names})
+            if version and len(names) >= MIN_NAMES:
+                kernels.append({"location": node.path, "version": version, "names": names})
     if kernels:
         # the same table seen in a container and in what was unpacked from it: keep the fullest per release
         best: dict[str, dict] = {}

@@ -65,7 +65,7 @@ def test_scan(tmp_path: Path):
     got = {(c.name, c.version, c.supplier) for c in r.components if c.type == "firmware"}
     assert ("ath10k-qca988x-hw2.0-firmware", "10.4-3.9.0.2-00131", "Qualcomm") in got, got
     assert ("iwlwifi-9000-pu-b0-jf-b0-firmware", "46.2a0b0c0d.0", "Intel Corporation") in got
-    assert ("mediatek-wifi_ram_code_mt7961_1-firmware", "____010000", "MediaTek Inc.") in got
+    assert ("mt7961-firmware", "____010000", "MediaTek Inc.") in got
     a = next(c for c in r.components if c.name.startswith("ath10k"))
     assert a.files and a.files[0].endswith("firmware-5.bin") and a.properties["firmbom:firmware_build_time"]
 

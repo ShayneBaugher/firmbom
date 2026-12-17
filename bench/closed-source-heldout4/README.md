@@ -5,7 +5,9 @@ the truth was built. Same method and format as `bench/closed-source` and held-ou
 `truth:*` properties, scored by `bench/closed-source/evaluate.py`). No vendor or product line overlaps the earlier
 sets.
 
-**Status: held-out** (truth committed 2026-12-16, before any firmbom run on these images).
+**Status: TUNED-ON as of the 2026-12-16 bulletproof round (branch `detect/bulletproof`).** The truth was committed
+before any firmbom run (held-out measure: 530/603, see RESULTS.md); the round then fixed detection from the sort
+results, so these seven images no longer measure generalisation. A fresh held-out set 5 is needed.
 
 ## The held-out rule
 

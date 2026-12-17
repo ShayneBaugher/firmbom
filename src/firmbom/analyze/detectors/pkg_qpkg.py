@@ -13,13 +13,10 @@ https://cheng-yuan-hong.gitbook.io/qdk-qpkg-development-kit/qpkg-configuration-f
 
 from __future__ import annotations
 
-import logging
 import re
 
 from ...model import Candidate
-from ._util import SMALL_LIMIT, build_package, detection_roots, parse_kv, read_text
-
-log = logging.getLogger("firmbom.detect.qpkg")
+from ._util import SMALL_LIMIT, build_package, detection_roots, item, parse_kv, read_text
 
 CONF = "/etc/config/qpkg.conf"
 MAX_SECTIONS = 512
@@ -56,31 +53,26 @@ def parse_ini(text: str) -> list[tuple[str, dict[str, str]]]:
 def detect_qpkg(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
-        try:
+        with item(facts, f"{root.label}{CONF}"):  # a broken registry must not stop the scan
             text = read_text(root, CONF, SMALL_LIMIT)
             if text:
-                out.extend(_scan(root, text))
-        except Exception:  # noqa: BLE001 - a broken registry must not stop the scan
-            log.exception("qpkg scan of %s failed", root.label)
+                out.extend(_scan(root, text, facts))
     return out
 
 
 DETECTORS = [detect_qpkg]
 
 
-def _scan(root, text: str) -> list[Candidate]:
+def _scan(root, text: str, facts=None) -> list[Candidate]:
     if "\x00" in text:  # binary, or UTF-16 text: not a qpkg.conf
         return []
     index = list(root.paths())  # virtual paths of the whole root, read once
     out: list[Candidate] = []
     for section, fields in parse_ini(text)[:MAX_SECTIONS]:
-        try:
+        with item(facts, f"{root.label}{CONF} [{section}]"):
             c = _package(root, section, fields, index)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed qpkg record %r", section, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 

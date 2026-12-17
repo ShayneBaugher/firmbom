@@ -16,6 +16,7 @@ import re
 import struct
 
 from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
+from ._util import item
 
 EDK2_PACKAGES = frozenset("""
 MdePkg MdeModulePkg UefiCpuPkg OvmfPkg NetworkPkg SecurityPkg CryptoPkg ShellPkg FatPkg PcAtChipsetPkg
@@ -61,11 +62,8 @@ def te_debug_path(data: bytes) -> str:
 
 
 def _te_debug_path(view, node) -> str:
-    try:
-        with open(view.blob_path(node), "rb") as f:
-            return te_debug_path(f.read(MAX_TE))
-    except OSError:
-        return ""
+    with open(view.blob_path(node), "rb") as f:
+        return te_debug_path(f.read(MAX_TE))
 
 
 def detect_uefi_modules(view, facts) -> list[Candidate]:
@@ -83,57 +81,60 @@ def detect_uefi_modules(view, facts) -> list[Candidate]:
             ffs.setdefault(posixpath.dirname(n.path), []).append(n)
     pdb_cache: dict[str, str] = {}
     for _, members in sorted(ffs.items()):
-        members.sort(key=lambda n: n.path)
-        execs = [n for n in members if n.fmt in ("pe", "mz") or n.path.endswith((".efi", ".te"))]
-        node = execs[0] if execs else members[0]
-        meta = node.meta or {}
-        guid = meta.get("uefi_guid")
-        paths = [n.path for n in members]
-        pdb = ""
-        for x in execs:
-            if x.sha256 not in pdb_cache:
-                p = (facts.pe(x) or {}).get("pdb_path") or "" if x.fmt in ("pe", "mz") else ""
-                if not p and (x.size or 0) <= MAX_TE:
-                    p = _te_debug_path(view, x)
-                pdb_cache[x.sha256] = p
-            pdb = pdb or pdb_cache[x.sha256]
-        pkgs = PKG_RE.findall(pdb)
-        pkg = pkgs[-1] if pkgs else ""
-        name = meta.get("uefi_name") or ""
-        m = MODULE_RE.search(pdb)
-        module = name or (m.group(1) if m else "")
-        if pkg in EDK2_PACKAGES:
-            edk2_files += paths
-            edk2_pkgs[pkg] = edk2_pkgs.get(pkg, 0) + 1
-            if module:
-                edk2_mods.add(module)
-            if len(edk2_ev) < 20:
-                edk2_ev.append(Evidence("uefi:edk2-debug-path", "EDK II package in the module's debug path",
-                                        node.path, pdb[:200], 0.85))
-            continue
-        vend = next((v for v in VENDOR_PACKAGES if pkg and v[0].search(pkg)), None)
-        if vend is not None:
-            files, mods, evs, _ = vendor.setdefault(vend[1], ([], set(), [], vend))
-            files += paths
-            if module:
-                mods.add(module)
-            if len(evs) < 20:
-                evs.append(Evidence("uefi:vendor-debug-path", f"{vend[3]} package in the debug path", node.path,
-                                    pdb[:200], 0.8))
-            continue
-        if not execs and not name:
-            continue  # raw data without a module name is not a module
-        props = {"firmbom:uefi_guid": guid, "firmbom:uefi_file_type": str(meta.get("uefi_file_type") or "")}
-        if pkg:
-            props["firmbom:uefi_package"] = pkg
-        if pdb:
-            props["firmbom:pdb_path"] = pdb[:300]
-        out.append(Candidate(
-            name=module or guid, version=(meta.get("uefi_version") or None), type="firmware",
-            origin=ORIGIN_UNKNOWN, files=paths, group_key=f"uefi:{guid}", owns_files=True, properties=props,
-            description=f"UEFI {props['firmbom:uefi_file_type'] or 'module'}",
-            evidence=[Evidence("uefi:ffs", "UEFI FFS file", node.path,
-                               f"GUID {guid}" + (f", UI {name}" if name else ""), 0.7)]))
+        with item(facts, members[0].path):
+            members.sort(key=lambda n: n.path)
+            execs = [n for n in members if n.fmt in ("pe", "mz") or n.path.endswith((".efi", ".te"))]
+            node = execs[0] if execs else members[0]
+            meta = node.meta or {}
+            guid = meta.get("uefi_guid")
+            paths = [n.path for n in members]
+            pdb = ""
+            for x in execs:
+                if x.sha256 not in pdb_cache:
+                    pdb_cache[x.sha256] = ""
+                    with item(facts, x.path):  # an unreadable image: the module stays, without its debug path
+                        p = (facts.pe(x) or {}).get("pdb_path") or "" if x.fmt in ("pe", "mz") else ""
+                        if not p and (x.size or 0) <= MAX_TE:
+                            p = _te_debug_path(view, x)
+                        pdb_cache[x.sha256] = str(p)
+                pdb = pdb or pdb_cache[x.sha256]
+            pkgs = PKG_RE.findall(pdb)
+            pkg = pkgs[-1] if pkgs else ""
+            name = meta.get("uefi_name") or ""
+            m = MODULE_RE.search(pdb)
+            module = name or (m.group(1) if m else "")
+            if pkg in EDK2_PACKAGES:
+                edk2_files += paths
+                edk2_pkgs[pkg] = edk2_pkgs.get(pkg, 0) + 1
+                if module:
+                    edk2_mods.add(module)
+                if len(edk2_ev) < 20:
+                    edk2_ev.append(Evidence("uefi:edk2-debug-path", "EDK II package in the module's debug path",
+                                            node.path, pdb[:200], 0.85))
+                continue
+            vend = next((v for v in VENDOR_PACKAGES if pkg and v[0].search(pkg)), None)
+            if vend is not None:
+                files, mods, evs, _ = vendor.setdefault(vend[1], ([], set(), [], vend))
+                files += paths
+                if module:
+                    mods.add(module)
+                if len(evs) < 20:
+                    evs.append(Evidence("uefi:vendor-debug-path", f"{vend[3]} package in the debug path", node.path,
+                                        pdb[:200], 0.8))
+                continue
+            if not execs and not name:
+                continue  # raw data without a module name is not a module
+            props = {"firmbom:uefi_guid": guid, "firmbom:uefi_file_type": str(meta.get("uefi_file_type") or "")}
+            if pkg:
+                props["firmbom:uefi_package"] = pkg
+            if pdb:
+                props["firmbom:pdb_path"] = pdb[:300]
+            out.append(Candidate(
+                name=module or guid, version=(meta.get("uefi_version") or None), type="firmware",
+                origin=ORIGIN_UNKNOWN, files=paths, group_key=f"uefi:{guid}", owns_files=True, properties=props,
+                description=f"UEFI {props['firmbom:uefi_file_type'] or 'module'}",
+                evidence=[Evidence("uefi:ffs", "UEFI FFS file", node.path,
+                                   f"GUID {guid}" + (f", UI {name}" if name else ""), 0.7)]))
     if edk2_files:
         out.append(Candidate(
             name="edk2", version=None, type="firmware", supplier="TianoCore project", origin=ORIGIN_OSS,

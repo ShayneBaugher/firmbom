@@ -14,7 +14,6 @@ Each value is an RPM header blob: nindex, hsize (big endian), nindex 16-byte ind
 
 from __future__ import annotations
 
-import logging
 import struct
 from pathlib import Path
 from typing import Any
@@ -22,13 +21,12 @@ from typing import Any
 from ...model import Candidate
 from ...package_identity import rpm_source
 from ..changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
-from ._util import build_package, detection_roots, node_at, os_id, token_relations, verify_digests
+from ._util import build_package, detection_roots, item, node_at, os_id, token_relations, verify_digests
 
-log = logging.getLogger("firmbom.detect.rpm")
-
-RPM_SQLITE = ("/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite")
-RPM_BDB = ("/var/lib/rpm/Packages", "/usr/lib/sysimage/rpm/Packages")
-RPM_NDB = ("/var/lib/rpm/Packages.db", "/usr/lib/sysimage/rpm/Packages.db")
+RPM_SQLITE = ("/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite",
+              "/usr/share/rpm/rpmdb.sqlite")  # /usr/share/rpm: image-based (rpm-ostree) systems
+RPM_BDB = ("/var/lib/rpm/Packages", "/usr/lib/sysimage/rpm/Packages", "/usr/share/rpm/Packages")
+RPM_NDB = ("/var/lib/rpm/Packages.db", "/usr/lib/sysimage/rpm/Packages.db", "/usr/share/rpm/Packages.db")
 
 MAX_DB_BYTES = 512 << 20
 HEADER_INTRO = b"\x8e\xad\xe8\x01"
@@ -40,6 +38,10 @@ TAG_SOURCERPM, TAG_DIRINDEXES, TAG_BASENAMES, TAG_DIRNAMES = 1044, 1116, 1117, 1
 TAG_PROVIDENAME, TAG_REQUIRENAME = 1047, 1049
 TAG_FILEDIGESTS, TAG_FILEDIGESTALGO = 1035, 5011
 TAG_CHANGELOGTEXT = 1082
+# the tags the records are made of; the rest is not decoded (65535 tags of 65536 strings each would be)
+_TAGS = frozenset({TAG_NAME, TAG_VERSION, TAG_RELEASE, TAG_EPOCH, TAG_VENDOR, TAG_LICENSE, TAG_PACKAGER, TAG_ARCH,
+                   TAG_SOURCERPM, TAG_DIRINDEXES, TAG_BASENAMES, TAG_DIRNAMES, TAG_PROVIDENAME, TAG_REQUIRENAME,
+                   TAG_FILEDIGESTS, TAG_FILEDIGESTALGO, TAG_CHANGELOGTEXT})
 
 BDB_HASH_MAGIC = 0x00061561
 BDB_P_HASH_UNSORTED, BDB_P_OVERFLOW, BDB_P_HASH = 2, 7, 13
@@ -49,10 +51,8 @@ BDB_PAGE_HDR = 26
 def detect_rpm(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
-        try:
-            out.extend(_scan_root(view, root))
-        except Exception:  # noqa: BLE001
-            log.exception("rpm scan of %s failed", root.label)
+        with item(facts, f"{root.label}: rpm database"):
+            out.extend(_scan_root(view, root, facts))
     return out
 
 
@@ -76,10 +76,10 @@ def parse_rpm_header(blob: bytes) -> dict[int, Any]:
     tags: dict[int, Any] = {}
     for i in range(nindex):
         tag, typ, off, count = struct.unpack_from(">IIiI", b, 8 + 16 * i)
-        if off < 0 or off > len(store):
+        if tag not in _TAGS or tag in tags or off < 0 or off > len(store):
             continue
         try:
-            tags.setdefault(tag, _decode(typ, store, off, count))
+            tags[tag] = _decode(typ, store, off, count)
         except (ValueError, struct.error):
             continue
     return tags
@@ -235,6 +235,7 @@ def bdb_hash_pairs(data: bytes) -> list[tuple[bytes | None, bytes | None]]:
     if pagesize < 512 or pagesize > 65536 or pagesize & (pagesize - 1):
         return []
     pairs: list[tuple[bytes | None, bytes | None]] = []
+    used: set[int] = set()  # overflow pages: each belongs to one value
     for pgno in range(1, len(data) // pagesize):
         base = pgno * pagesize
         if data[base + 25] not in (BDB_P_HASH_UNSORTED, BDB_P_HASH):
@@ -243,13 +244,14 @@ def bdb_hash_pairs(data: bytes) -> list[tuple[bytes | None, bytes | None]]:
         if entries == 0 or entries * 2 > pagesize - BDB_PAGE_HDR:
             continue
         offs = struct.unpack_from(e + f"{entries}H", data, base + BDB_PAGE_HDR)
-        items = _bdb_items(data, base, pagesize, offs, e)
+        items = _bdb_items(data, base, pagesize, offs, e, used)
         for i in range(0, len(items) - 1, 2):
             pairs.append((items[i], items[i + 1]))
     return pairs
 
 
-def _bdb_items(data: bytes, base: int, pagesize: int, offs: tuple[int, ...], e: str) -> list[bytes | None]:
+def _bdb_items(data: bytes, base: int, pagesize: int, offs: tuple[int, ...], e: str,
+               used: set[int]) -> list[bytes | None]:
     # Items are allocated from the end of the page, so an item runs up to the next higher offset.
     ends = sorted({o for o in offs if BDB_PAGE_HDR <= o < pagesize})
     nxt = {o: (ends[i + 1] if i + 1 < len(ends) else pagesize) for i, o in enumerate(ends)}
@@ -265,13 +267,13 @@ def _bdb_items(data: bytes, base: int, pagesize: int, offs: tuple[int, ...], e: 
             items.append(raw[1:])
         elif raw[0] == 3 and len(raw) >= 12:  # H_OFFPAGE: pgno, total length
             pgno, tlen = struct.unpack_from(e + "II", raw, 4)
-            items.append(_overflow(data, e, pgno, pagesize, tlen))
+            items.append(_overflow(data, e, pgno, pagesize, tlen, used))
         else:
             items.append(None)
     return items
 
 
-def _overflow(data: bytes, e: str, pgno: int, pagesize: int, tlen: int) -> bytes | None:
+def _overflow(data: bytes, e: str, pgno: int, pagesize: int, tlen: int, seen: set[int]) -> bytes | None:
     if tlen > 64 << 20:
         return None
     out = bytearray()
@@ -279,8 +281,9 @@ def _overflow(data: bytes, e: str, pgno: int, pagesize: int, tlen: int) -> bytes
     hops = 0
     while cur and len(out) < tlen and hops < 1 << 16:
         base = cur * pagesize
-        if base + BDB_PAGE_HDR > len(data) or data[base + 25] != BDB_P_OVERFLOW:
-            return None
+        if base + BDB_PAGE_HDR > len(data) or data[base + 25] != BDB_P_OVERFLOW or cur in seen:
+            return None  # (a chain many items point at would be copied once per item)
+        seen.add(cur)
         nxt_pg = struct.unpack_from(e + "I", data, base + 16)[0]
         used = struct.unpack_from(e + "H", data, base + 22)[0]
         used = min(used, pagesize - BDB_PAGE_HDR)
@@ -331,7 +334,7 @@ def _blobs(view, node, kind: str) -> list[bytes]:
     return ndb_header_payloads(data)
 
 
-def _scan_root(view, root) -> list[Candidate]:
+def _scan_root(view, root, facts=None) -> list[Candidate]:
     ns = os_id(root)
     out: list[Candidate] = []
     seen: set[int] = set()
@@ -341,18 +344,13 @@ def _scan_root(view, root) -> list[Candidate]:
             if node is None or node.kind != "file" or node.id in seen:
                 continue
             seen.add(node.id)
-            try:
+            blobs: list[bytes] = []
+            with item(facts, f"{root.label}{p}"):
                 blobs = _blobs(view, node, kind)
-            except Exception:  # noqa: BLE001
-                log.exception("reading rpm database %s failed", p)
-                continue
-            for blob in blobs:
-                try:
-                    hdr = parse_rpm_header(blob)
-                    cand = _record(root, p, hdr, ns)
-                except Exception:  # noqa: BLE001 - skip a malformed header, keep the rest
-                    log.debug("skipping malformed rpm header in %s", p, exc_info=True)
-                    continue
-                if cand is not None:
-                    out.append(cand)
+            for n, blob in enumerate(blobs):
+                # (a BDB database holds values that are no header at all: those are expected)
+                with item(facts, f"{root.label}{p} (record {n})", expected=(ValueError, struct.error)):
+                    cand = _record(root, p, parse_rpm_header(blob), ns)
+                    if cand is not None:
+                        out.append(cand)
     return out

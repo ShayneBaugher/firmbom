@@ -22,6 +22,7 @@ import re
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
 from ..rules.index import get_database
+from ._util import item
 
 MAX_FILE = 512 << 20
 MIN_FILE = 512
@@ -313,48 +314,49 @@ def detect_build_paths(view, facts) -> list[Candidate]:
     vnames = _vendored_names(idx)
     bare = _bare_names(idx, vnames)
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        size = node.size or 0
-        if not MIN_FILE <= size <= MAX_FILE:
-            continue
-        if node.fmt not in EXEC_FORMATS and not (node.fmt in (None, "data") and node.root is None):
-            continue
-        try:
-            with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                hits = build_paths(mm) | vendored_dirs(mm, vnames, bare=bare)
-                # a Rust program's relative C paths ("xz-5.2/src/liblzma/common/common.c") are a -sys crate's
-                # bundled sources, compiled relative to the crate: vendored, not the program's own package
-                if any(h[0] == "prefix-map" for h in hits) and _CARGO_REGISTRY.search(mm):
-                    hits = {("vendored", *h[1:]) if h[0] == "prefix-map" else h for h in hits}
-                for kind, name, version, quote in zephyr_layout(mm):
-                    rec = framework.setdefault((kind, name, version), {"files": set(), "quote": quote,
-                                                                       "loc": node.path})
-                    rec["files"].update(n.path for n in nodes)
-        except (OSError, ValueError):
-            continue
-        hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
-        if node.fmt == "elf" and any(h[0] in ("prefix-map", "vendored") for h in hits):
-            # a project whose shared library the binary links (ttyd needs libwebsockets.so.19): its source
-            # path came in through the library's headers and inline code, not a copy built into the binary
-            linked = {_lib_stem(n) for n in (facts.elf(node) or {}).get("needed") or ()}
-            hits = {h for h in hits if h[0] not in ("prefix-map", "vendored") or _lib_stem(h[1]) not in linked}
-        # the binary's own recipe: the only one named in it that is not a runtime linked into everything (a
-        # vendored source tree is a copy inside some other project's build, never the binary's own package)
-        # (counted before the distribution's unknown packages are dropped: lite-xl's program holding SDL3
-        # objects built in aports' sdl3 is lite-xl's build, with SDL3 compiled in)
-        own = {h[1] for h in hits if h[1].lower() not in ALIASES and h[0] != "vendored"}
-        hits = {h for h in hits if h[0] not in _SIG_ONLY or h[1].lower() in idx}
-        for system, name, version, quote in sorted(hits):
-            rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
-                                                     "quote": quote, "loc": node.path})
-            mine = own == {name} and system != "vendored"
-            if mine and system in _SIG_ONLY:
-                # a distribution's build directory is also the path of a static library's objects linked into
-                # another package's program (lite-xl holds SDL3's): the file is the project's own only when
-                # its name is one of the project's
-                mine = _named_for(idx[name.lower()], [n.path for n in nodes])
-            rec["own" if mine else "other"].update(n.path for n in nodes)
-            rec["systems"].add(system)
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            size = node.size or 0
+            if not MIN_FILE <= size <= MAX_FILE:
+                continue
+            if node.fmt not in EXEC_FORMATS and not (node.fmt in (None, "data") and node.root is None):
+                continue
+            try:
+                with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    hits = build_paths(mm) | vendored_dirs(mm, vnames, bare=bare)
+                    # a Rust program's relative C paths ("xz-5.2/src/liblzma/common/common.c") are a -sys crate's
+                    # bundled sources, compiled relative to the crate: vendored, not the program's own package
+                    if any(h[0] == "prefix-map" for h in hits) and _CARGO_REGISTRY.search(mm):
+                        hits = {("vendored", *h[1:]) if h[0] == "prefix-map" else h for h in hits}
+                    for kind, name, version, quote in zephyr_layout(mm):
+                        rec = framework.setdefault((kind, name, version), {"files": set(), "quote": quote,
+                                                                           "loc": node.path})
+                        rec["files"].update(n.path for n in nodes)
+            except (OSError, ValueError):
+                continue
+            hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
+            if node.fmt == "elf" and any(h[0] in ("prefix-map", "vendored") for h in hits):
+                # a project whose shared library the binary links (ttyd needs libwebsockets.so.19): its source
+                # path came in through the library's headers and inline code, not a copy built into the binary
+                linked = {_lib_stem(n) for n in (facts.elf(node) or {}).get("needed") or ()}
+                hits = {h for h in hits if h[0] not in ("prefix-map", "vendored") or _lib_stem(h[1]) not in linked}
+            # the binary's own recipe: the only one named in it that is not a runtime linked into everything (a
+            # vendored source tree is a copy inside some other project's build, never the binary's own package)
+            # (counted before the distribution's unknown packages are dropped: lite-xl's program holding SDL3
+            # objects built in aports' sdl3 is lite-xl's build, with SDL3 compiled in)
+            own = {h[1] for h in hits if h[1].lower() not in ALIASES and h[0] != "vendored"}
+            hits = {h for h in hits if h[0] not in _SIG_ONLY or h[1].lower() in idx}
+            for system, name, version, quote in sorted(hits):
+                rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
+                                                         "quote": quote, "loc": node.path})
+                mine = own == {name} and system != "vendored"
+                if mine and system in _SIG_ONLY:
+                    # a distribution's build directory is also the path of a static library's objects linked into
+                    # another package's program (lite-xl holds SDL3's): the file is the project's own only when
+                    # its name is one of the project's
+                    mine = _named_for(idx[name.lower()], [n.path for n in nodes])
+                rec["own" if mine else "other"].update(n.path for n in nodes)
+                rec["systems"].add(system)
     out: list[Candidate] = []
     for (name, version), rec in sorted(found.items()):
         for files, owner in ((rec["own"], True), (rec["other"], False)):

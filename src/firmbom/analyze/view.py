@@ -18,7 +18,7 @@ from ..model import Node
 
 SYSTEM_METADATA = (
     "/etc/os-release", "/usr/lib/os-release", "/usr/lib/opkg/status", "/var/lib/opkg/status",
-    "/var/lib/dpkg/status", "/lib/apk/db/installed", "/var/lib/apk/db/installed",
+    "/usr/share/opkg/status", "/var/lib/dpkg/status", "/lib/apk/db/installed", "/var/lib/apk/db/installed",
     "/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite",
 )
 ROOT_MARKERS = {"etc", "bin", "sbin", "usr", "lib", "lib64", "var", "system", "vendor", "proc", "dev", "sys",

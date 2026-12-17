@@ -23,6 +23,7 @@ from .extract.entropy import window_summary
 from .analyze.detectors.toolchain_meta import toolchain_overview
 from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components, cpe_unmapped
+from .compose.images import fold_nested_images
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
@@ -187,6 +188,8 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
             components.extend(found)
             for k, values in relations.items():
                 extra[k].update(values)
+        components = fold_nested_images(components, extra,
+                                        lambda p: by_path[p].sha256 if p in by_path else None)
     else:
         components, extra = build_components(view, facts, candidates)
 

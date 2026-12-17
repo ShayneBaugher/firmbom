@@ -8,6 +8,7 @@ import re
 import struct
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
+from ._util import item
 
 MAX_FONT = 64 << 20
 _SFNT = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1")
@@ -108,20 +109,21 @@ def _family_base(family: str) -> str:
 def detect_fonts(view, facts) -> list[Candidate]:
     groups: dict[tuple[str, str], dict] = {}
     for n in view.leaf_files():
-        if n.fmt != "font" or not n.sha256 or not (12 <= (n.size or 0) <= MAX_FONT):
-            continue
-        try:
-            buf = view.read(n, MAX_FONT)
-        except OSError:
-            continue
-        names = font_names(buf)
-        family = _family_base(names.get("typographic_family") or names.get("family") or "")
-        if not family or not _slug(family):
-            continue
-        m = _VERSION.match(names.get("version", ""))
-        version = m.group(1) if m else ""
-        g = groups.setdefault((_slug(family), version), {"family": family, "names": names, "files": [], "first": n.path})
-        g["files"].append(n.path)
+        with item(facts, n.path):
+            if n.fmt != "font" or not n.sha256 or not (12 <= (n.size or 0) <= MAX_FONT):
+                continue
+            try:
+                buf = view.read(n, MAX_FONT)
+            except OSError:
+                continue
+            names = font_names(buf)
+            family = _family_base(names.get("typographic_family") or names.get("family") or "")
+            if not family or not _slug(family):
+                continue
+            m = _VERSION.match(names.get("version", ""))
+            version = m.group(1) if m else ""
+            g = groups.setdefault((_slug(family), version), {"family": family, "names": names, "files": [], "first": n.path})
+            g["files"].append(n.path)
     out: list[Candidate] = []
     for (slug, version), g in sorted(groups.items()):
         names = g["names"]

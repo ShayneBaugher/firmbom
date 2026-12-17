@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Iterable
+from contextlib import contextmanager
+from typing import Iterable, Iterator
 
 from ...model import Candidate, Evidence, Node, ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN
+from ...core.clean import MAX_NAME, MAX_TEXT, MAX_VERSION, block, one_line
 from ...core.textscan import (parse_kv, parse_paragraphs)
 
 log = logging.getLogger("firmbom.detect.meta")
@@ -136,7 +138,9 @@ def classify_origin(licenses: Iterable[str]) -> str:
 # --- filesystem roots ---------------------------------------------------------------
 
 NESTED_DB_SUFFIXES = ("/var/lib/dpkg/status", "/usr/lib/opkg/status", "/var/lib/opkg/status", "/lib/apk/db/installed",
+                      "/usr/share/opkg/status",
                       "/var/lib/rpm/rpmdb.sqlite", "/var/lib/rpm/Packages", "/var/lib/rpm/Packages.db",
+                      "/usr/share/rpm/rpmdb.sqlite", "/usr/share/rpm/Packages",
                       "/usr/lib/sysimage/rpm/rpmdb.sqlite", "/var/lib/pacman/local/ALPM_DB_VERSION")
 MAX_NESTED_ROOTS = 256
 OVERLAY_LAYERS = frozenset({"/rom", "/overlay", "/overlay/upper"})
@@ -199,6 +203,72 @@ def detection_roots(view) -> list:
     except AttributeError:
         pass
     return out
+
+
+# --- one bad file or record ---------------------------------------------------------
+
+MAX_FAILURES = 500  # scan errors kept for unreadable files and records (the scan is partial from the first one)
+
+
+def record_failure(facts, where: str, e: BaseException) -> None:
+    """A file or record a detector could not read: a scan error, so what it held is not silently missing."""
+    log.debug("%s: could not be read", where, exc_info=(type(e), e, e.__traceback__))
+    errors = getattr(facts, "errors", None)
+    if errors is not None and len(errors) < MAX_FAILURES:
+        errors.append({"where": where, "error": f"{type(e).__name__}: {e}"[:300]})
+
+
+@contextmanager
+def item(facts, where: str, expected: type[BaseException] | tuple = ()) -> Iterator[None]:
+    """One file or record of a detector: an exception costs only it, not the detector's other results.
+
+    ``expected`` exceptions say the file is not what its name suggests (a ``package.json`` that is a template):
+    they are only logged. Everything else is recorded in the scan's errors (:func:`record_failure`)::
+
+        for node in view.leaf_files():
+            with item(facts, node.path, expected=ValueError):
+                out.append(_read(node))
+    """
+    try:
+        yield
+    except expected:
+        log.debug("%s: skipped", where, exc_info=True)
+    except Exception as e:  # noqa: BLE001 - recorded; a RecursionError or MemoryError from hostile input included
+        record_failure(facts, where, e)
+
+
+# --- what a detector hands over ------------------------------------------------------
+
+
+def well_formed(c: Candidate) -> Candidate | None:
+    """``c`` with every field a document shows made safe (core/clean.py): one line, bounded, no lone surrogates.
+    Paths (``files``, evidence locations) stay as the tree spells them. A version longer than MAX_VERSION is no
+    version. None: no name is left."""
+    c.name = one_line(str(c.name))[:MAX_NAME].strip()
+    if not c.name:
+        return None
+    if c.version is not None:
+        version = one_line(str(c.version)).strip()
+        c.version = version if version and len(version) <= MAX_VERSION else None
+    for field in ("supplier", "namespace", "cpe", "purl_type"):
+        value = getattr(c, field)
+        if value is not None:
+            setattr(c, field, one_line(str(value))[:MAX_NAME])
+    if c.group_key is not None:
+        c.group_key = one_line(str(c.group_key))
+    if c.description is not None:
+        c.description = block(str(c.description))[:MAX_TEXT]
+    c.type = one_line(str(c.type))[:64] or "library"
+    c.licenses = [x for x in (one_line(str(v))[:MAX_TEXT].strip() for v in c.licenses) if x]
+    c.properties = {one_line(str(k)): block(str(v)) for k, v in c.properties.items()}
+    for e in c.evidence:
+        e.method = one_line(str(e.method))[:128]
+        e.detail = block(str(e.detail))[:MAX_TEXT]
+        if e.quote is not None:
+            e.quote = block(str(e.quote))[:MAX_TEXT]
+        if not isinstance(e.confidence, (int, float)) or not 0 <= e.confidence <= 1:
+            e.confidence = 0.5
+    return c
 
 
 # --- tree access (never raise) ----------------------------------------------------

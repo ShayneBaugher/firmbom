@@ -168,10 +168,32 @@ _CITES_AFTER = re.compile(r"\W{0,2}(?:or|and)\s+(?:higher|later|newer|above|grea
                           r"|\s+(?:requires?|required|introduced|deprecated|obsolete|supports?|no\s+longer|is\s+(?:deprecated|obsolete|required|not))\b", re.I)
 
 
+# a change one of the project's releases made ("was dropped in syslog-ng 3.13", "starting with syslog-ng 3.22",
+# "support ... was removed in 2.0"): the release the message tells about, not the one that prints it
+_CHANGELOG_BEFORE = re.compile(
+    r"(?:\b(?:dropp?ed|removed|deprecated|introduced|added|changed|renamed|obsoleted?|unsupported|discontinued)\b"
+    r"[^.;:!?]{0,60}?\b(?:in|since)\s+|\b(?:starting\s+(?:with|from|in)|as\s+of)\s+)"
+    r"(?:version\s+)?(?:[A-Za-z][\w+-]*\s+){0,2}v?$", re.I)
+# a comment line saying something about a release ("# barebox v2014.11.0) is booted"): prose of a script or a
+# default environment, not a banner (a generated file's "# written by isc-dhcp-4.4.1" says nothing more)
+_STATEMENT_AFTER = re.compile(r"\)?\s+(?:is|are|was|were|has|have|can|cannot|will|would|should|does|did|needs?|may|"
+                              r"must)\b", re.I)
+
+
+def release_in_passing(text: str, start: int, end: int) -> bool:
+    """The release at ``text[start:end]`` is mentioned in passing: in a note of what some release changed, or in a
+    comment line that makes a statement about it."""
+    if _CHANGELOG_BEFORE.search(text[max(0, start - 100):start]):
+        return True
+    line = text.lstrip()
+    return line.startswith("#") and not line.startswith("#!") and bool(_STATEMENT_AFTER.match(text, end))
+
+
 def cites_other_release(text: str, start: int, end: int) -> bool:
     """The release number at ``text[start:end]`` is one the text only cites ("requires OpenVPN 1.5 or higher",
     "since 2.1", "compatible with 3.0"): the words just before or after it say so."""
-    return bool(_CITES_BEFORE.search(text[max(0, start - 40):start]) or _CITES_AFTER.match(text, end))
+    return bool(_CITES_BEFORE.search(text[max(0, start - 40):start]) or _CITES_AFTER.match(text, end)
+                or release_in_passing(text, start, end))
 
 
 def _around(data: bytes, offset: int, length: int) -> str:

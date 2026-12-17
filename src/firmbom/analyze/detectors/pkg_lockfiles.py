@@ -16,16 +16,13 @@ Entries a format marks as development-only carry ``firmbom:scope=dev``. Formats 
 
 from __future__ import annotations
 
-import logging
 import re
 import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 
 from ...model import Candidate
-from ._util import TEXT_LIMIT
+from ._util import item, TEXT_LIMIT
 from .pkg_lang import _candidate, _json_doc, _text
-
-log = logging.getLogger("firmbom.detect.lockfiles")
 
 # evidence method per ecosystem (output/cyclonedx.py maps the "package-lock" and "package-metadata" prefixes)
 _LOCK = "package-lock:"
@@ -429,9 +426,9 @@ def _text_of(view, node) -> str:
 def detect_lockfiles(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for node in view.leaf_files():
-        path = node.path
-        base = path.rsplit("/", 1)[-1]
-        try:
+        with item(facts, node.path):
+            path = node.path
+            base = path.rsplit("/", 1)[-1]
             if base in _NAME_FOR:
                 out.extend(_NAME_FOR[base](_text_of(view, node), path))
             elif base == "composer.lock":
@@ -448,8 +445,6 @@ def detect_lockfiles(view, facts) -> list[Candidate]:
                 out.extend(_nuspec(_text_of(view, node), path))
             else:
                 continue
-        except Exception:  # noqa: BLE001 - one malformed file must not stop the others
-            log.debug("skipping %s", path, exc_info=True)
     return out
 
 

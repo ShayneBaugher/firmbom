@@ -26,6 +26,7 @@ from ...core import elf as elfmap
 from .. import patch_presence as pp
 from ..code_features import available as capstone_available
 from .signature_scan import _wanted
+from ._util import item
 
 log = logging.getLogger("firmbom.patch_presence")
 PACK_ENV = "FIRMBOM_PATCH_PACK"
@@ -85,24 +86,25 @@ def detect_patch_presence(view, facts) -> list[Candidate]:
     files: dict[str, list[dict]] = {}
     seen = skipped = 0
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if not sha or node.size < MIN_FILE or not _wanted(node) or node.fmt != "elf":
-            continue
-        base = node.path.rsplit("/", 1)[-1]
-        if not any(r.search(base) for r in names):
-            continue
-        with open(view.blob_path(node), "rb") as f:
-            elf = elfmap.parse(f.read())
-        if elf is None:
-            continue
-        if not pp.sweepable(elf):
-            skipped += 1
-            continue
-        seen += 1
-        recs = _judge_file(packs, elf, base)
-        if recs:
-            for n in nodes:
-                files[n.path] = recs
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if not sha or node.size < MIN_FILE or not _wanted(node) or node.fmt != "elf":
+                continue
+            base = node.path.rsplit("/", 1)[-1]
+            if not any(r.search(base) for r in names):
+                continue
+            with open(view.blob_path(node), "rb") as f:
+                elf = elfmap.parse(f.read())
+            if elf is None:
+                continue
+            if not pp.sweepable(elf):
+                skipped += 1
+                continue
+            seen += 1
+            recs = _judge_file(packs, elf, base)
+            if recs:
+                for n in nodes:
+                    files[n.path] = recs
     if store is not None and files:
         store["patch_presence"] = {"packs": identity, "files": files}
     if caps is not None:

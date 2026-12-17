@@ -17,7 +17,7 @@ import bisect
 import re
 
 from ...model import Candidate, Evidence
-from ._util import SMALL_LIMIT, classify_origin, guess_type, parse_paragraphs
+from ._util import classify_origin, guess_type, item, parse_paragraphs, SMALL_LIMIT
 
 _CONTROL = re.compile(r"^(?P<pkg>.*\.(?P<ext>deb|ipk|udeb|opk))/(?:[^/]*/)*?control\.tar(?:\.\w+)?(?:/control\.tar)?/"
                       r"(?:\./)?control$")
@@ -92,18 +92,20 @@ def detect_package_files(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     paths: _Paths | None = None
     for node in view.tree.nodes:
-        if node.fmt == "rpm" or ((node.meta or {}).get("format_info") or {}).get("rpm_name"):
-            paths = paths or _Paths(view)
-            c = _rpm(view, node, paths)
-            if c:
-                out.append(c)
+        with item(facts, node.path):
+            if node.fmt == "rpm" or ((node.meta or {}).get("format_info") or {}).get("rpm_name"):
+                paths = paths or _Paths(view)
+                c = _rpm(view, node, paths)
+                if c:
+                    out.append(c)
     for node in view.leaf_files():
-        m = _CONTROL.match(node.path)
-        if m:
-            paths = paths or _Paths(view)
-            c = _control(view, node, m, paths)
-            if c:
-                out.append(c)
+        with item(facts, node.path):
+            m = _CONTROL.match(node.path)
+            if m:
+                paths = paths or _Paths(view)
+                c = _control(view, node, m, paths)
+                if c:
+                    out.append(c)
     return out
 
 

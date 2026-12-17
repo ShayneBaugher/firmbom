@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ...model import Candidate, Evidence
 from .frozen_python import DIST_NAMES, STDLIB
+from ._util import item
 
 # "<base>/<top>/<rest>" or the single-file module "<base>/<mod>.py|.pyc|.pyo|.so"
 _PY_TOP = re.compile(r"^(?P<base>.*/(?:site|dist)-packages)/(?:(?P<top>[A-Za-z_]\w*)/(?P<rest>.+)|"
@@ -89,36 +90,35 @@ def detect_bare_python(view, facts) -> list[Candidate]:
     claimed: dict[str, set[str]] = {}
     tops_files: list[tuple[str, object]] = []
     for n in view.leaf_files():
-        meta = _META.match(n.path)
-        if meta:
-            names = claimed.setdefault(meta.group("base"), set())
-            names.add(re.split(r"-\d", meta.group("dir"), maxsplit=1)[0].split(".")[0].lower().replace("-", "_"))
-            if meta.group("rest") == "top_level.txt":
-                tops_files.append((meta.group("base"), n))
-            continue
-        m = _PY_TOP.match(n.path)
-        if not m:
-            continue
-        top = m.group("top") or m.group("mod")
-        g = groups.setdefault((m.group("base"), top), {"files": [], "version": {}, "single": True})
-        g["files"].append(n.path)
-        if m.group("top") is not None:
-            g["single"] = False
-        ext = n.path.rpartition(".")[2]
-        if ext not in ("py", "pyc", "pyo"):
-            continue
-        if m.group("top") is None:  # a single-file module: its own constants
-            g["version"].setdefault("__init__", []).append((n, ext == "py"))
-        elif "/" not in m.group("rest"):  # a module directly in the package directory
-            stem = m.group("rest").rpartition(".")[0]
-            if stem in _VERSION_MODULES:
-                g["version"].setdefault(stem, []).append((n, ext == "py"))
+        with item(facts, n.path):
+            meta = _META.match(n.path)
+            if meta:
+                names = claimed.setdefault(meta.group("base"), set())
+                names.add(re.split(r"-\d", meta.group("dir"), maxsplit=1)[0].split(".")[0].lower().replace("-", "_"))
+                if meta.group("rest") == "top_level.txt":
+                    tops_files.append((meta.group("base"), n))
+                continue
+            m = _PY_TOP.match(n.path)
+            if not m:
+                continue
+            top = m.group("top") or m.group("mod")
+            g = groups.setdefault((m.group("base"), top), {"files": [], "version": {}, "single": True})
+            g["files"].append(n.path)
+            if m.group("top") is not None:
+                g["single"] = False
+            ext = n.path.rpartition(".")[2]
+            if ext not in ("py", "pyc", "pyo"):
+                continue
+            if m.group("top") is None:  # a single-file module: its own constants
+                g["version"].setdefault("__init__", []).append((n, ext == "py"))
+            elif "/" not in m.group("rest"):  # a module directly in the package directory
+                stem = m.group("rest").rpartition(".")[0]
+                if stem in _VERSION_MODULES:
+                    g["version"].setdefault(stem, []).append((n, ext == "py"))
     for base, n in tops_files:
-        try:
+        with item(facts, n.path):
             text = view.read(n, 64 << 10).decode("utf-8", "replace")
-        except OSError:
-            continue
-        claimed.setdefault(base, set()).update(t.strip().lower() for t in text.splitlines() if t.strip())
+            claimed.setdefault(base, set()).update(t.strip().lower() for t in text.splitlines() if t.strip())
     known = _known()
     # import names of one project in one site-packages (googleapiclient and apiclient) are one component
     projects: dict[tuple[str, str], list[tuple[str, dict, str | None]]] = {}
@@ -132,10 +132,8 @@ def detect_bare_python(view, facts) -> list[Candidate]:
         version = None
         for vm in _VERSION_MODULES:
             for node, source in sorted(g["version"].get(vm, ()), key=lambda x: x[1]):  # bytecode first
-                try:
+                with item(facts, node.path):
                     version = module_release(view.read(node, _SOURCE_LIMIT), source)
-                except OSError:
-                    version = None
                 if version:
                     break
             if version:

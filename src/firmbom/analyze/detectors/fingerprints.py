@@ -36,6 +36,7 @@ from ...cpe_rewrites import rewrite as rewrite_cpe
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from ..rules.index import get_database
 from .signature_scan import _wanted
+from ._util import item
 
 log = logging.getLogger("firmbom.fingerprints")
 
@@ -69,6 +70,8 @@ MIN_UNIQUE_FEATURES = 3
 # coverage 0.06 on 3-4 features in four unrelated programs (reason phrases and "Authorization").
 WEAK_COVERAGE = 0.10
 WEAK_UNIQUE_FEATURES = 10
+# A project with no unique and no core feature in a file is not named below this coverage, not even as a lead
+SHARED_ONLY_COVERAGE = 0.25
 # a runner-up is a rival of the best project only when this share of its matched weight is matched by the best too
 RIVAL_OVERLAP = 0.5
 # projects named in one file at most (a static program: its own code, the libraries it was built from, its C library)
@@ -478,6 +481,10 @@ def _identify(pack, feats: dict[int, str],
         return None
     # version: releases whose feature set does not lack what the binary has
     matched_core = [f for f in matched if f in p.core]
+    # nothing of the project's own (every feature is in another project too, none is one all its releases have) and
+    # only a small part of it: another project's copy of the same data (RE2's Unicode tables beside libidn2's)
+    if best_unique == 0 and not matched_core and best_score < SHARED_ONLY_COVERAGE:
+        return None
     # a source-only feature says nothing about the release (no release's binary was seen to carry it)
     matched_other = [f for f in matched if f not in p.core and f not in p.src]
     pens = []
@@ -523,15 +530,33 @@ _BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:-stable)?(?:\s+\(?\d{4}-\d
 def bare_versions(strings) -> dict[str, str]:
     """Version numbers that stand alone as a whole string literal (``"1.19.1"``, ``"10.42 2022-12-11"``): what a
     library's version function returns. {version: the literal}. A stable-series mark names the release itself
-    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10)."""
+    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10). A literal stored beside the message that
+    compares a release with it ("Checking for libtasn1 failed: %s < %s", then "3.4.8") is an argument of that
+    check, not the release of the code around it."""
     out: dict[str, str] = {}
-    for _off, text in strings:
+    items = list(strings)
+    for i, (off, text) in enumerate(items):
         t = text.strip()
         if len(t) <= 32:
             m = _BARE_VERSION.match(t)
-            if m:
+            if m and not _beside_comparison(items, i):
                 out.setdefault(m.group(1), t)
     return out
+
+
+_VERSION_COMPARISON = re.compile(r"%s\s*<=?\s*%s|(?i:version mismatch)")
+
+
+def _beside_comparison(items: list, i: int) -> bool:
+    """Whether the string next to ``items[i]`` (nothing but padding between) compares two releases."""
+    off, text = items[i]
+    for j in (i - 1, i + 1):
+        if 0 <= j < len(items):
+            o, t = items[j]
+            gap = off - (o + len(t)) if j < i else o - (off + len(text))
+            if 0 <= gap <= 8 and _VERSION_COMPARISON.search(t):
+                return True
+    return False
 
 
 def named_releases(name: str, strings) -> set[str]:
@@ -698,31 +723,32 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
     """(sighting, coverage) for every binary of the view (``keep``: only the files at these paths)."""
     entries: list[tuple[Candidate, float]] = []
     for sha, nodes in view.unique_leaf_files().items():
-        if keep is not None:
-            nodes = [n for n in nodes if n.path in keep]
-            if not nodes:
+        with item(facts, nodes[0].path):
+            if keep is not None:
+                nodes = [n for n in nodes if n.path in keep]
+                if not nodes:
+                    continue
+            node = nodes[0]
+            if not sha or node.size < MIN_FILE or not _wanted(node):
                 continue
-        node = nodes[0]
-        if not sha or node.size < MIN_FILE or not _wanted(node):
-            continue
-        if node.fmt not in (None, "elf", "pe", "mz", "macho", "macho-fat"):
-            continue
-        if node.fmt is None and b"\0" not in _head(view, node):
-            continue  # raw blobs are binary only: a text file's words are not a component's identity
-        feats = _features(view, facts, node, pack)
-        if len(feats) < MIN_FEATURES:
-            continue
-        founds = _identify_all(pack, feats)
-        if not founds:
-            continue
-        bare = bare_versions(facts.strings(node))
-        paths = sorted({n.path for n in nodes})
-        for found in founds:
-            if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
-                # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary
-                # also states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+            if node.fmt not in (None, "elf", "pe", "mz", "macho", "macho-fat"):
                 continue
-            entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
+            if node.fmt is None and b"\0" not in _head(view, node):
+                continue  # raw blobs are binary only: a text file's words are not a component's identity
+            feats = _features(view, facts, node, pack)
+            if len(feats) < MIN_FEATURES:
+                continue
+            founds = _identify_all(pack, feats)
+            if not founds:
+                continue
+            bare = bare_versions(facts.strings(node))
+            paths = sorted({n.path for n in nodes})
+            for found in founds:
+                if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
+                    # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary
+                    # also states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+                    continue
+                entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
     return entries
 
 

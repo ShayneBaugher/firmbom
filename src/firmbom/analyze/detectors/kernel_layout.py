@@ -25,7 +25,7 @@ import re
 from collections import Counter
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
-from ._util import detection_roots, is_file, location
+from ._util import detection_roots, is_file, item, location
 
 RELEASE = re.compile(r"\d+\.\d+(?:\.\d+)?[\w.+~-]*")
 BOOT_FILE = re.compile(r"(config|System\.map|vmlinuz|vmlinux)-(\d+\.\d+(?:\.\d+)?[\w.+~-]*)")
@@ -76,19 +76,20 @@ def detect_kernel_layout(view, facts) -> list[Candidate]:
     count: Counter = Counter()
     first: dict[tuple[str, str], str] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        ef = facts.elf(node) or {}
-        if not ef.get("is_kernel_module"):
-            continue
-        vermagic = str(((ef.get("modinfo") or {}).get("vermagic") or [""])[0])
-        toks = vermagic.split()
-        if not toks or not RELEASE.fullmatch(toks[0]):
-            continue
-        key = (toks[0], vermagic)
-        count[key] += len(nodes)
-        first.setdefault(key, node.path)
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            ef = facts.elf(node) or {}
+            if not ef.get("is_kernel_module"):
+                continue
+            vermagic = str(((ef.get("modinfo") or {}).get("vermagic") or [""])[0])
+            toks = vermagic.split()
+            if not toks or not RELEASE.fullmatch(toks[0]):
+                continue
+            key = (toks[0], vermagic)
+            count[key] += len(nodes)
+            first.setdefault(key, node.path)
     layout = set(found)  # the releases the module trees and boot files name
     mismatch: Counter = Counter()
     for (rel, vermagic), n in sorted(count.items()):

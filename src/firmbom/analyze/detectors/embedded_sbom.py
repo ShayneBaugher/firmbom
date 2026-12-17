@@ -15,7 +15,7 @@ import re
 from urllib.parse import unquote
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
-from ._util import classify_origin
+from ._util import classify_origin, item
 
 log = logging.getLogger("firmbom.detect.sbom")
 
@@ -156,36 +156,37 @@ def sbom_packages(doc) -> tuple[str, list[dict]] | None:
 def detect_embedded_sbom(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for node in view.leaf_files():
-        rel = node.rel or node.path
-        if not SBOM_NAME.search(rel) or not 0 < (node.size or 0) <= MAX_SBOM:
-            continue
-        try:
-            parsed = sbom_packages(json.loads(view.read(node, MAX_SBOM).decode("utf-8", "replace")))
-        except (ValueError, OSError, RecursionError, TypeError, AttributeError):
-            # deep nesting, or fields of an unexpected type (an unhashable id, a number where a list belongs):
-            # this document is skipped, not every other one in the image
-            continue
-        if not parsed:
-            continue
-        fmt, pkgs = parsed
-        for p in pkgs:
-            if p["root"]:
-                continue  # the document's subject (the product itself), not a component of it
-            version = p["version"] if isinstance(p["version"], str) and p["version"].upper() != "NOASSERTION" else None
-            purl = parse_purl(p["purl"]) if isinstance(p["purl"], str) else None
-            cpe = parse_cpe(p["cpe"]) if isinstance(p["cpe"], str) else None
-            lic = [x for x in p["licenses"] if x]
-            origin = classify_origin(lic)
-            if origin != ORIGIN_PROPRIETARY and not lic and purl and purl[0] in ("npm", "pypi", "cargo", "golang", "maven",
-                                                                                 "gem", "nuget", "deb", "rpm", "apk"):
-                origin = "open-source"  # public ecosystem packages
-            out.append(Candidate(
-                name=purl[2] if purl else p["name"], version=version, type=p["type"] or "library",
-                supplier=p["supplier"], origin=origin, licenses=lic, purl_type=purl[0] if purl else None,
-                namespace=purl[1] if purl else None, cpe=cpe[0] if cpe else None, files=[], owns_files=False,
-                evidence=[Evidence("embedded-sbom", f"declared in a {fmt} document shipped in the image", node.path,
-                                   f"{p['name']} {version or ''}".strip()[:200], 0.6)],
-                properties={"firmbom:declared": "true", "firmbom:declared_in": node.path}))
+        with item(facts, node.path):
+            rel = node.rel or node.path
+            if not SBOM_NAME.search(rel) or not 0 < (node.size or 0) <= MAX_SBOM:
+                continue
+            try:
+                parsed = sbom_packages(json.loads(view.read(node, MAX_SBOM).decode("utf-8", "replace")))
+            except (ValueError, OSError, RecursionError, TypeError, AttributeError):
+                # deep nesting, or fields of an unexpected type (an unhashable id, a number where a list belongs):
+                # this document is skipped, not every other one in the image
+                continue
+            if not parsed:
+                continue
+            fmt, pkgs = parsed
+            for p in pkgs:
+                if p["root"]:
+                    continue  # the document's subject (the product itself), not a component of it
+                version = p["version"] if isinstance(p["version"], str) and p["version"].upper() != "NOASSERTION" else None
+                purl = parse_purl(p["purl"]) if isinstance(p["purl"], str) else None
+                cpe = parse_cpe(p["cpe"]) if isinstance(p["cpe"], str) else None
+                lic = [x for x in p["licenses"] if x]
+                origin = classify_origin(lic)
+                if origin != ORIGIN_PROPRIETARY and not lic and purl and purl[0] in ("npm", "pypi", "cargo", "golang", "maven",
+                                                                                     "gem", "nuget", "deb", "rpm", "apk"):
+                    origin = "open-source"  # public ecosystem packages
+                out.append(Candidate(
+                    name=purl[2] if purl else p["name"], version=version, type=p["type"] or "library",
+                    supplier=p["supplier"], origin=origin, licenses=lic, purl_type=purl[0] if purl else None,
+                    namespace=purl[1] if purl else None, cpe=cpe[0] if cpe else None, files=[], owns_files=False,
+                    evidence=[Evidence("embedded-sbom", f"declared in a {fmt} document shipped in the image", node.path,
+                                       f"{p['name']} {version or ''}".strip()[:200], 0.6)],
+                    properties={"firmbom:declared": "true", "firmbom:declared_in": node.path}))
     return out
 
 
@@ -215,23 +216,24 @@ def detect_license_manifest(view, facts) -> list[Candidate]:
     declares every installed package with its version, recipe and licence."""
     out: list[Candidate] = []
     for node in view.leaf_files():
-        if not _LIC_MANIFEST.search(node.rel or node.path) or not 0 < (node.size or 0) <= MAX_SBOM:
-            continue
-        try:
-            recs = parse_license_manifest(view.read(node, MAX_SBOM).decode("utf-8", "replace"))
-        except OSError:
-            continue
-        for r in recs:
-            lic = [r["license"]] if r.get("license") else []
-            props = {"firmbom:declared": "true", "firmbom:declared_in": node.path}
-            if r.get("recipe") and r["recipe"] != r["name"]:
-                props["firmbom:source_package"] = r["recipe"]
-            out.append(Candidate(
-                name=r["name"], version=r.get("version") or None, type="library", supplier=None,
-                origin=classify_origin(lic), licenses=lic, purl_type="generic", files=[], owns_files=False,
-                evidence=[Evidence("license-manifest", "package listed in the Yocto license manifest", node.path,
-                                   f"PACKAGE NAME: {r['name']}\nPACKAGE VERSION: {r.get('version', '')}", 0.7)],
-                properties=props))
+        with item(facts, node.path):
+            if not _LIC_MANIFEST.search(node.rel or node.path) or not 0 < (node.size or 0) <= MAX_SBOM:
+                continue
+            try:
+                recs = parse_license_manifest(view.read(node, MAX_SBOM).decode("utf-8", "replace"))
+            except OSError:
+                continue
+            for r in recs:
+                lic = [r["license"]] if r.get("license") else []
+                props = {"firmbom:declared": "true", "firmbom:declared_in": node.path}
+                if r.get("recipe") and r["recipe"] != r["name"]:
+                    props["firmbom:source_package"] = r["recipe"]
+                out.append(Candidate(
+                    name=r["name"], version=r.get("version") or None, type="library", supplier=None,
+                    origin=classify_origin(lic), licenses=lic, purl_type="generic", files=[], owns_files=False,
+                    evidence=[Evidence("license-manifest", "package listed in the Yocto license manifest", node.path,
+                                       f"PACKAGE NAME: {r['name']}\nPACKAGE VERSION: {r.get('version', '')}", 0.7)],
+                    properties=props))
     return out
 
 

@@ -13,15 +13,13 @@ are not matched.
 
 from __future__ import annotations
 
-import logging
 import re
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
 from ..mobileprovision import MAX_PROFILE as MAX_PROVISION
 from ..mobileprovision import provision_facts
 from ..plist import MAX_DOCUMENT, parse_plist
-
-log = logging.getLogger("firmbom.detect.ios")
+from ._util import item
 
 BUNDLE_PLIST = re.compile(r"(?:^|/)([^/]+)\.(app|appex|framework)/Info\.plist$")
 MAX_PLIST = MAX_DOCUMENT
@@ -135,10 +133,8 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
     if kind in ("app", "appex"):
         prov = by_path.get(f"{node.path[: -len('/Info.plist')]}/embedded.mobileprovision")
         if prov is not None and (prov.size or 0) <= MAX_PROVISION:
-            try:
+            with item(facts, prov.path):
                 props.update(provision_facts(view.read(prov, MAX_PROVISION)) or {})
-            except (OSError, ValueError):
-                log.debug("unreadable provisioning profile %s", prov.path)
     if kind == "framework":
         # no version in the plist: the framework binary's install name carries the library's current version
         binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{stem}")
@@ -206,16 +202,10 @@ def detect_ios_meta(view, facts) -> list[Candidate]:
     for node in leaves:
         if not node.path.endswith("/Info.plist"):
             continue
-        try:
+        with item(facts, node.path):  # one bad plist must not end the scan
             c = _bundle(view, node, facts, by_path)
-        except ValueError:
-            log.debug("skipping %s: not a usable property list", node.path)
-            continue
-        except Exception:  # noqa: BLE001 - one bad plist must not end the scan
-            log.debug("skipping %s", node.path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 

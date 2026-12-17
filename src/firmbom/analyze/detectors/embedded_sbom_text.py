@@ -20,15 +20,12 @@ declaration is refused.
 from __future__ import annotations
 
 import codecs
-import logging
 import re
 import xml.etree.ElementTree as ET
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
-from ._util import classify_origin
+from ._util import classify_origin, item
 from .embedded_sbom import CDX_TYPES, SPDX_PURPOSE, _supplier, parse_cpe, parse_purl
-
-log = logging.getLogger("firmbom.detect.sbom_text")
 
 SBOM_NAME = re.compile(r"(?i)(?:\.spdx(?:\.txt)?|\.cdx\.xml|\.bom\.xml|(?:^|/)bom\.xml)$")
 MAX_SBOM = 64 << 20
@@ -208,27 +205,21 @@ def _sighting(path: str, fmt: str, p: dict) -> Candidate | None:
 def detect_embedded_sbom_text(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for node in view.leaf_files():
-        rel = node.rel or node.path
-        if not SBOM_NAME.search(rel) or not 0 < (node.size or 0) <= MAX_SBOM:
-            continue
-        try:
-            parsed = parse_document(view.read(node, MAX_SBOM))
-        except Exception:  # noqa: BLE001 - a malformed or hostile document is skipped, not the others
-            log.debug("skipping malformed SBOM %s", node.path, exc_info=True)
-            continue
-        if not parsed:
-            continue
-        fmt, pkgs = parsed
-        for p in pkgs:
-            if p["root"]:
-                continue  # the document's subject (the product itself), not a component of it
-            try:
-                c = _sighting(node.path, fmt, p)
-            except Exception:  # noqa: BLE001
-                log.debug("skipping package %r of %s", p.get("name"), node.path, exc_info=True)
+        with item(facts, node.path):
+            rel = node.rel or node.path
+            if not SBOM_NAME.search(rel) or not 0 < (node.size or 0) <= MAX_SBOM:
                 continue
-            if c is not None:
-                out.append(c)
+            parsed = parse_document(view.read(node, MAX_SBOM))
+            if not parsed:
+                continue
+            fmt, pkgs = parsed
+            for p in pkgs:
+                if p["root"]:
+                    continue  # the document's subject (the product itself), not a component of it
+                with item(facts, f"{node.path}: package {str(p.get('name'))[:100]!r}"):
+                    c = _sighting(node.path, fmt, p)
+                    if c is not None:
+                        out.append(c)
     return out
 
 

@@ -16,6 +16,7 @@ import mmap
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
+from ._util import item
 
 MAX_FILE = 256 << 20
 APP_SNAPSHOT = re.compile(r"(?:/lib/[^/]+/libapp\.so|/App\.framework/App)$")
@@ -46,35 +47,36 @@ def _scan(view, node):
 def detect_flutter(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for node in view.leaf_files():
-        size = node.size or 0
-        if size < 4096 or size > MAX_FILE:
-            continue
-        is_app, is_engine = bool(APP_SNAPSHOT.search(node.path)), bool(ENGINE.search(node.path))
-        if not (is_app or is_engine):
-            continue
-        kind, found = _scan(view, node)
-        if kind == "app" and found:
-            for name in found:
+        with item(facts, node.path):
+            size = node.size or 0
+            if size < 4096 or size > MAX_FILE:
+                continue
+            is_app, is_engine = bool(APP_SNAPSHOT.search(node.path)), bool(ENGINE.search(node.path))
+            if not (is_app or is_engine):
+                continue
+            kind, found = _scan(view, node)
+            if kind == "app" and found:
+                for name in found:
+                    out.append(Candidate(
+                        name=name, version=None, type="library", origin=ORIGIN_UNKNOWN, purl_type="pub",
+                        files=[node.path], owns_files=False, group_key=f"pub:{name}",
+                        properties={"firmbom:embedded": "true", "firmbom:ecosystem": "pub"},
+                        evidence=[Evidence("flutter:dart-package-uri", "Dart library URI in the AOT snapshot",
+                                           node.path, f"package:{name}/", 0.8)]))
+            elif kind == "engine":
                 out.append(Candidate(
-                    name=name, version=None, type="library", origin=ORIGIN_UNKNOWN, purl_type="pub",
-                    files=[node.path], owns_files=False, group_key=f"pub:{name}",
-                    properties={"firmbom:embedded": "true", "firmbom:ecosystem": "pub"},
-                    evidence=[Evidence("flutter:dart-package-uri", "Dart library URI in the AOT snapshot",
-                                       node.path, f"package:{name}/", 0.8)]))
-        elif kind == "engine":
-            out.append(Candidate(
-                name="flutter-engine", version=None, type="framework", supplier="Google LLC", origin=ORIGIN_OSS,
-                licenses=["BSD-3-Clause"], purl_type="generic", files=[node.path], owns_files=False,
-                group_key="flutter:engine", properties={"firmbom:embedded": "true"},
-                evidence=[Evidence("flutter:engine-binary", "the Flutter engine library", node.path,
-                                   node.path.rsplit("/", 1)[-1], 0.9)]))
-            if found:
-                out.append(Candidate(
-                    name="dart-sdk", version=found, type="framework", supplier="Google LLC", origin=ORIGIN_OSS,
+                    name="flutter-engine", version=None, type="framework", supplier="Google LLC", origin=ORIGIN_OSS,
                     licenses=["BSD-3-Clause"], purl_type="generic", files=[node.path], owns_files=False,
-                    group_key="dart:sdk", properties={"firmbom:embedded": "true"},
-                    evidence=[Evidence("flutter:dart-version", "Dart SDK version printed by the engine", node.path,
-                                       f"{found} (stable)", 0.9)]))
+                    group_key="flutter:engine", properties={"firmbom:embedded": "true"},
+                    evidence=[Evidence("flutter:engine-binary", "the Flutter engine library", node.path,
+                                       node.path.rsplit("/", 1)[-1], 0.9)]))
+                if found:
+                    out.append(Candidate(
+                        name="dart-sdk", version=found, type="framework", supplier="Google LLC", origin=ORIGIN_OSS,
+                        licenses=["BSD-3-Clause"], purl_type="generic", files=[node.path], owns_files=False,
+                        group_key="dart:sdk", properties={"firmbom:embedded": "true"},
+                        evidence=[Evidence("flutter:dart-version", "Dart SDK version printed by the engine", node.path,
+                                           f"{found} (stable)", 0.9)]))
     return out
 
 

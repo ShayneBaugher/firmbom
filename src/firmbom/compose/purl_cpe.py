@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import Any, Iterable
 
 from .inputs import oss_signature_names as _oss_signature_names
+from ..core.clean import utf8
 from ..core.data import DATA
 from ..core import product_map
 from ..core.names import ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm
@@ -25,7 +26,7 @@ _PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
 
 
 def _pq(s: str) -> str:
-    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in m.group(0).encode()), s)
+    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in utf8(m.group(0))), s)
 
 
 def make_purl(c: _Comp) -> str | None:
