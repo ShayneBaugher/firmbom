@@ -23,6 +23,7 @@ object count in the metadata."""
 from __future__ import annotations
 
 import hashlib
+import heapq
 import struct
 import zlib
 
@@ -279,28 +280,39 @@ class GitPack(Handler):
 
     def _resolve(self, pending, objs, order, by_pos, ctx, held):
         """Resolve deltas until no more progress; the number left unresolved."""
-        oid_by_pos = {}
-        progress = True
-        while pending and progress:
-            progress = False
-            left = []
-            for rec in pending:
+        # The order is that of repeated passes over the pending list (a delta whose base appears earlier in the same
+        # pass is resolved in that pass), but each record is looked at only when its base appears: a chain stored
+        # last link first costs one step per link, not one pass over everything per link.
+        waiting: dict[tuple[str, object], list[int]] = {}
+        ready: list[int] = []
+        for i, (_t, (kind, ref), _d, _p) in enumerate(pending):
+            have = by_pos.get(ref) if kind == "ofs" else objs.get(ref)
+            if have is None:
+                waiting.setdefault((kind, ref), []).append(i)
+            else:
+                ready.append(i)
+        resolved: set[int] = set()
+        while ready:
+            heapq.heapify(ready)
+            later: list[int] = []
+            while ready:
                 ctx.check()
-                typ, (kind, ref), delta, pos = rec
+                i = heapq.heappop(ready)
+                _typ, (kind, ref), delta, pos = pending[i]
                 base = by_pos.get(ref) if kind == "ofs" else objs.get(ref)
-                if base is None:
-                    left.append(rec)
-                    continue
+                resolved.add(i)
                 try:
                     data = apply_delta(base[1], delta, min(ctx.budget.file_room()[0], MAX_CACHE - held[0]))
                 except ValueError as ex:
                     ctx.warn(f"git-pack: delta at {pos}: {ex}")
-                    progress = True
                     continue
                 held[0] += len(data)
-                self._finish(objs, order, by_pos, base[0], data, pos)
-                progress = True
-            pending[:] = left
+                oid = self._finish(objs, order, by_pos, base[0], data, pos)
+                for key in (("ofs", pos), ("ref", oid)):
+                    for j in waiting.pop(key, ()):
+                        heapq.heappush(ready, j) if j > i else later.append(j)
+            ready = later
+        pending[:] = [rec for i, rec in enumerate(pending) if i not in resolved]
         for _typ, (kind, ref), _d, pos in pending:
             ctx.warn(f"git-pack: delta at {pos} needs a base ({'offset ' if kind == 'ofs' else 'object '}{ref}) "
                      "not in the pack (a thin pack); skipped")
