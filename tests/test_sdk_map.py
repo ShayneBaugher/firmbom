@@ -124,6 +124,14 @@ def test_features_are_log_tags_strings_symbols_and_source_paths():
     assert ("source-path", "components/acme_net/src/net.c") in feats
 
 
+def test_a_cpp_sources_c_linkage_definition_is_a_symbol():
+    src = ('extern "C" esp_err_t acme_flash_init(void)\n{\n    return 0;\n}\n'
+           'extern "C" {\n#include "x.h"\n}\nextern "C" int acme_declared_only(void);\n')
+    feats = bs.features_of(src, "components/acme_flash/src/api.cpp")
+    assert ("symbol", "acme_flash_init") in feats
+    assert ("symbol", "acme_declared_only") not in feats
+
+
 def test_index_keeps_only_features_unique_to_one_component(tmp_path):
     tgz = tmp_path / "idf.tar.gz"
     tgz.write_bytes(_tgz(_idf_tree()))
@@ -323,8 +331,8 @@ def test_no_pack_means_nothing(monkeypatch):
 # --- components an application image implies ---------------------------------------------------------------------
 
 
-def _implied_pack(tmp_path: Path) -> dict:
-    rel = _release_doc(tmp_path)
+def _implied_pack(tmp_path: Path, version: str = "9.9.9") -> dict:
+    rel = _release_doc(tmp_path, version)
     rel["components"] = dict(rel["components"])
     rel["components"].update({
         "acme_fmt": [["source-path", "components/acme_fmt/esp_app_desc.c"],
@@ -334,6 +342,8 @@ def _implied_pack(tmp_path: Path) -> dict:
         "cxx": [["source-path", "components/cxx/cxx_guards.cpp"]],
         "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
         "esp_security": [["source-path", "components/esp_security/src/init.c"]],
+        "esp_timer": [["source-path", "components/esp_timer/src/esp_timer_init.c"]],
+        "pthread": [["source-path", "components/pthread/pthread.c"]],
     })
     return smap.load(_pack_file(tmp_path, rel))
 
@@ -391,6 +401,14 @@ def test_a_required_component_that_forces_its_own_link_is_in_an_application_imag
     found = {c.name: c for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")],
                                                 _implied_pack(tmp_path))}
     assert found["esp_security"].evidence[0].method == "sdk-map-implied"
+    assert found["esp_timer"].evidence[0].method == "sdk-map-implied"
+    assert found["pthread"].evidence[0].method == "sdk-map-implied"
+    # a release before the one the rule was measured in (5.4) is not assumed to force the same links
+    old = tmp_path / "old53"
+    old.mkdir()
+    names = {c.name for c in smap.candidates(_image_with_header(0), [_described_framework("5.3.0")],
+                                             _implied_pack(old, "5.3.0"))}
+    assert "esp_timer" not in names and "esp_security" not in names
     # a release without the component (before 5.4) implies nothing of it
     older = tmp_path / "older"
     older.mkdir()
@@ -497,6 +515,18 @@ def test_driver_device_name_implies_its_hal_module(tmp_path, monkeypatch):
     assert "hal_acme" not in {c.name for c in none}
 
 
+def test_a_soc_familys_device_set_implies_its_hal_module(tmp_path, monkeypatch):
+    monkeypatch.setattr(smap, "ZEPHYR_DEVICE_SETS", (((b"clock@4000", b"gpio@5000"), "hal_acme", "acme devices"),))
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("clock@4000", "gpio@5000"), [zephyr], _zephyr_pack(tmp_path))
+    mod = [c for c in found if c.name == "hal_acme"]
+    assert len(mod) == 1 and mod[0].evidence[0].quote == "clock@4000"
+    # one device of the set is not enough (another SoC can put a GPIO at the same address)
+    one = smap.candidates(_zephyr_image("gpio@5000"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_acme" not in {c.name for c in one}
+
+
 def test_driver_name_of_a_module_the_release_lacks_names_nothing(tmp_path):
     zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
                        owns_files=False)
@@ -523,6 +553,25 @@ def test_a_constant_of_a_modules_own_source_implies_the_module(tmp_path):
     # the forward ID is text about RTT (a host tool's message), not the module's initialiser
     found = smap.candidates(_zephyr_image("SEGGER RTT"), [zephyr], _zephyr_modules_pack(tmp_path))
     assert "segger" not in {c.name for c in found}
+
+
+def test_a_modules_constant_table_in_the_images_bytes_implies_the_module(tmp_path):
+    """TinyCrypt's secp256r1 struct (p then n, little-endian words): raw bytes, not a string. The same constants as
+    separate arrays in another order (mbedtls: p, b, ..., n) imply nothing."""
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    rel = {"family": "zephyr", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"kernel": [["string", "acme kernel banner one"], ["string", "acme kernel banner two"],
+                                     ["string", "acme kernel banner three"]]},
+           "vendored": {}, "manifest": {}, "modules": {"tinycrypt": {"revision": "def456", "path": "modules/crypto/tinycrypt"}}}
+    pack = smap.load(_pack_file(tmp_path, rel))
+    base = _elf_like("acme kernel banner one", "acme kernel banner two", "acme kernel banner three")
+    found = {c.name: c for c in smap.candidates(StubView({"zephyr.bin": base + b"\x08\x00\x00\x00" + smap._P256_P
+                                                          + smap._P256_N + b"\x01" * 8}), [zephyr], pack)}
+    tc = found["tinycrypt"]
+    assert tc.evidence[0].method == "sdk-map-implied" and tc.files == ["zephyr.bin"]
+    apart = base + smap._P256_P + b"\x5a" * 32 + smap._P256_N
+    assert "tinycrypt" not in {c.name for c in smap.candidates(StubView({"zephyr.bin": apart}), [zephyr], pack)}
 
 
 def test_a_stated_release_with_no_feature_in_the_image_still_implies_but_establishes_nothing(tmp_path):

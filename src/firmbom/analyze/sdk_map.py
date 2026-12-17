@@ -228,6 +228,22 @@ def _image_strings(view) -> tuple[set[bytes], dict[bytes, list[str]]]:
     return strs, where
 
 
+def _file_with_bytes(view, needle: bytes) -> str | None:
+    """"path#0xoffset" of the first file (in the order _image_strings reads them) whose bytes hold ``needle``."""
+    for _sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in SCAN_FMTS or (node.size or 0) < len(needle):
+            continue
+        try:
+            data = view.read(node, SCAN_LIMIT)
+        except OSError:
+            continue
+        pos = data.find(needle)
+        if pos >= 0:
+            return f"{node.path}#0x{pos:x}"
+    return None
+
+
 def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
     """{component: [matched feature values]} for the components named at ``min_features``, and the total matched."""
     named: dict[str, list[tuple[str, str]]] = {}
@@ -254,9 +270,14 @@ IDF_COMMON_LINKED = ("cxx", "esp_common")
 # requirement of esp_hw_support (5.4 and later) and links esp_security_init_include_impl. Measured in the
 # project_description.json of the corpus D ESP-IDF 5.4.5 builds: in the requirement closure of the common components
 # and its anchor symbol defined in every application ELF. A release whose map lacks the component implies nothing.
+# esp_timer likewise: esp_system requires it, and its CMakeLists links esp_timer_init_include_func (its
+# ESP_SYSTEM_INIT_FN start-up step); the anchor is defined in all 8 corpus D 5.4.5 application ELFs, with esp_timer in the
+# common requirement closure of each. (component, first release it was measured in): an older release is not assumed.
 # Not here: nvs_sec_provider and esp_vfs_console force their links too, but only a full build includes them (no common
-# component requires them), so an application built with MINIMAL_BUILD has neither.
-IDF_REQUIRED_FORCED = ("esp_security",)
+# component requires them), so an application built with MINIMAL_BUILD has neither. pthread: newlib requires it and
+# links newlib_include_pthread_impl, and pthread's CMakeLists links pthread_include_pthread_impl and four more anchors
+# (cond_var, local_storage, rwlock, semaphore); all are defined in all 8 corpus D 5.4.5 application ELFs.
+IDF_REQUIRED_FORCED = (("esp_security", "5.4.0"), ("esp_timer", "5.4.0"), ("pthread", "5.4.0"))
 # confidence of each rule: the descriptor and the architecture are facts of the image; the common requirements are the
 # SDK build system's documented rule, so a claim at the tier's lower bound (tiers.LIKELY_MIN)
 IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}
@@ -267,10 +288,24 @@ ESP_CHIP_ARCH = {0: "xtensa", 2: "xtensa", 9: "xtensa", 5: "riscv", 12: "riscv",
 # spi_nrfx_spim), so an image carrying such a device name was linked with that HAL's module. The module must be one of
 # the stated release's west projects.
 ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24}$"), "hal_nordic"),)
+# Devices that only a SoC family's own drivers instantiate, by their devicetree node names (node@unit-address, the
+# device name when the node has no label): every name must be a whole string of the image. nRF51/nRF52 put CLOCK at
+# 0x40000000 and GPIO P0 at 0x50000000; Zephyr's clock_control_nrf.c and gpio_nrfx.c drive them through nrfx
+# (nrfx_clock, nrfx_gpiote), so the image links hal_nordic even with no "_nrfx_" device name (logging off).
+ZEPHYR_DEVICE_SETS = (((b"clock@40000000", b"gpio@50000000"), "hal_nordic",
+                       "the nRF5 CLOCK and GPIO devices (clock@40000000, gpio@50000000), driven through nrfx"),)
 # A constant that one module's own source defines, as a NUL-delimited string of the image. SEGGER_RTT.c (module
 # "segger") keeps the RTT control block's ID reversed, static const char _aInitStr[] = "\0\0\0\0\0\0TTR REGGES", so that
 # a debugger scanning RAM for "SEGGER RTT" never finds the copy in flash: no other source writes it.
 ZEPHYR_MODULE_CONSTANTS = ((re.compile(rb"^TTR REGGES$"), "segger", "the reversed RTT control block ID of SEGGER_RTT.c"),)
+# A constant table one module's source defines, as raw bytes of the image (not a string). TinyCrypt's ecc.c defines
+# curve_secp256r1 as one struct whose p and n follow each other as little-endian 32-bit words; mbedtls (the other
+# Zephyr crypto module) keeps p, b, gx, gy and n as separate arrays, and micro-ecc (same layout, TinyCrypt's origin)
+# is not a Zephyr module. Corpus D Zephyr 3.7: present in the one image that links tinycrypt's ecc.c, absent in the
+# ten others.
+_P256_P = bytes.fromhex("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff")[::-1]
+_P256_N = bytes.fromhex("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")[::-1]
+ZEPHYR_MODULE_TABLES = ((_P256_P + _P256_N, "tinycrypt", "TinyCrypt's secp256r1 curve struct (p then n)"),)
 ZEPHYR_DRIVER_CONFIDENCE = 0.85
 _ELF_MACHINE_ARCH = {94: "xtensa", 243: "riscv"}
 
@@ -325,7 +360,8 @@ def _implied(view, cands, rel: dict[str, Any]) -> list[tuple[str, str, str, str,
                for c in IDF_COMMON_LINKED if c in comps)
     out.extend((c, "a common component of the SDK requires it and its build forces its start-up code into the link",
                 desc.location, desc.quote, IMPLIED_CONFIDENCE["common"])
-               for c in IDF_REQUIRED_FORCED if c in comps)
+               for c, since in IDF_REQUIRED_FORCED
+               if c in comps and _version_key(str(rel.get("release") or "0")) >= _version_key(since))
     return out
 
 
@@ -512,6 +548,13 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                     f"the device name {names[0].decode('ascii')} of a driver built on it", location=(
                         where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+        for devices, module, what in ZEPHYR_DEVICE_SETS:
+            if (all(d in strs for d in devices) and module in mods and module not in named
+                    and module not in {c for c, _h, _e in todo}):
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"{what}", location=(where.get(devices[0]) or [""])[0], quote=devices[0].decode("ascii"),
+                    confidence=ZEPHYR_DRIVER_CONFIDENCE)))
         for pattern, module, what in ZEPHYR_MODULE_CONSTANTS:
             names = sorted(s for s in strs if pattern.match(s))
             if names and module in mods and module not in named and module not in {c for c, _h, _e in todo}:
@@ -519,6 +562,14 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                     method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
                     f"{what}", location=(where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+        for table, module, what in ZEPHYR_MODULE_TABLES:
+            if module not in mods or module in named or module in {c for c, _h, _e in todo}:
+                continue
+            loc = _file_with_bytes(view, table)
+            if loc is not None:
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"{what}", location=loc, quote=table[:16].hex(), confidence=ZEPHYR_DRIVER_CONFIDENCE)))
     for comp, hits, ev in todo:
         # an implied component's evidence location may carry an offset (app.bin#0x20, the application descriptor);
         # its file is the part before it, so the component shares its file with the framework that holds it

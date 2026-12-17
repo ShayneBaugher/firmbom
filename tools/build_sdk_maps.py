@@ -206,6 +206,9 @@ def features_of(text: str, rel: str) -> set[tuple[str, str]]:
         if val and val.isascii() and any(ch.isalnum() for ch in val) and val.isprintable():
             out.add(("string", val))
     for line in text.splitlines():
+        if line.startswith('extern "C" ') and not line.startswith('extern "C" {'):
+            # a C++ source's C-linkage definition (nvs_flash's nvs_api.cpp: extern "C" esp_err_t nvs_flash_init(void))
+            line = line[len('extern "C" '):]
         if not line or line[0] in " \t#/*{}" or line.startswith(("static", "typedef", "extern", "return")):
             continue
         if "(" not in line or line.rstrip().endswith(";"):
