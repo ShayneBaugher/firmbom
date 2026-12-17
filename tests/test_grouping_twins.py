@@ -133,6 +133,21 @@ def test_an_unversioned_twin_joins_the_release_its_files_state():
     assert not c.comps[glibc.key].embedded_in
 
 
+def test_an_application_descriptor_and_a_component_of_its_name_stay_apart():
+    app = _sig("acme_store", "1", ["app.bin"])
+    app.type, app.group_key, app.key = "application", "firmware:acme", ("firmware:acme", "1")
+    app.evidence = [Evidence("firmware:esp_app_desc", "ESP-IDF application descriptor", R + "app.bin", "", 0.9)]
+    part = _sig("acme_store", None, ["app.bin"], sig="idf_acme_store")
+    c = _composer(app, part)
+    c._fold_unversioned_twins()
+    assert _names(c) == ["acme_store@-", "acme_store@1"]
+    plain = _sig("acme_store", "1", ["app.bin"], sig="other")
+    plain.type = "application"  # the split alone, without a descriptor, also keeps them apart
+    c = _composer(plain, _sig("acme_store", None, ["app.bin"], sig="idf_acme_store"))
+    c._fold_unversioned_twins()
+    assert len(c.comps) == 2
+
+
 def test_files_of_sibling_packages_belong_to_the_same_c_library():
     source = "package/libs/toolchain"
     libc = _pkg("libc", "2.19-1", ["lib/libc.so.6"], source)
