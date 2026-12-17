@@ -64,10 +64,12 @@ def _varint(buf: bytes, i: int):
             return n, i
 
 
-def apply_delta(base: bytes, delta: bytes) -> bytes:
-    """Apply a git delta; ValueError when it is malformed or does not fit its base."""
+def apply_delta(base: bytes, delta: bytes, limit: int = 1 << 40) -> bytes:
+    """Apply a git delta; ValueError when it is malformed, does not fit its base or would exceed ``limit`` bytes."""
     src, i = _varint(delta, 0)
     dst, i = _varint(delta, i)
+    if dst > limit:
+        raise ValueError(f"delta result of {dst} bytes is over the limit")
     if src != len(base):
         raise ValueError("delta source size differs from its base")
     out = bytearray()
@@ -243,7 +245,7 @@ class GitPack(Handler):
                     ctx.warn("git-pack: more than 512 MiB of objects held for deltas; the rest is not read")
                     break
                 pos += hl + used
-            failed = self._resolve(pending, objs, order, by_pos, ctx)
+            failed = self._resolve(pending, objs, order, by_pos, ctx, [cached])
             tail = read_at(f, offset + pos, 20)
             ok = len(tail) == 20 and offset + pos + 20 <= end
             checksum = "absent"
@@ -275,7 +277,7 @@ class GitPack(Handler):
         by_pos[pos] = (typ, data)
         return oid
 
-    def _resolve(self, pending, objs, order, by_pos, ctx):
+    def _resolve(self, pending, objs, order, by_pos, ctx, held):
         """Resolve deltas until no more progress; the number left unresolved."""
         oid_by_pos = {}
         progress = True
@@ -290,11 +292,12 @@ class GitPack(Handler):
                     left.append(rec)
                     continue
                 try:
-                    data = apply_delta(base[1], delta)
+                    data = apply_delta(base[1], delta, min(ctx.budget.file_room()[0], MAX_CACHE - held[0]))
                 except ValueError as ex:
                     ctx.warn(f"git-pack: delta at {pos}: {ex}")
                     progress = True
                     continue
+                held[0] += len(data)
                 self._finish(objs, order, by_pos, base[0], data, pos)
                 progress = True
             pending[:] = left

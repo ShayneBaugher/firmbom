@@ -125,3 +125,9 @@ def test_delta_decoder_rejects_malformed_input():
                 bytes([10, 9]) + bytes([5]) + b"ab"):  # cut insert
         with pytest.raises(ValueError):
             apply_delta(base, bad)
+
+
+def test_delta_bomb_is_refused():
+    base = bytes(4096)
+    with pytest.raises(ValueError):
+        apply_delta(base, bytes([0x80, 0x20, 0x80, 0x80, 0x80, 0x80, 0x10]) + b"\x91\x00\x10", limit=1 << 20)
