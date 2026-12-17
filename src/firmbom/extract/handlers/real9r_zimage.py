@@ -16,6 +16,7 @@ carver can still look at them."""
 
 from __future__ import annotations
 
+import gzip
 import lzma
 import struct
 import zlib
@@ -38,6 +39,12 @@ def _bounds(f, offset: int, size: int):
     if end <= start or length <= HEAD or length > size - offset:
         return None
     return length
+
+
+def _seed(comp: bytes) -> bytes:
+    """A small zImage around ``comp`` (a fuzzing seed)."""
+    body = b"\x00\x00\xa0\xe1" * 8 + b"\x05\x00\x00\xea" + MAGIC + b"\0" * 8 + bytes(range(256)) * 2 + comp + b"\0" * 4
+    return body[:0x28] + struct.pack("<II", 0, len(body)) + body[0x30:]
 
 
 def _pieces(dec, kind: str, chunk: bytes):
@@ -83,6 +90,10 @@ class ArmZImage(Handler):
     magics = [(0x24, MAGIC)]
     carvable = False  # four bytes at a fixed offset: only a whole file is offered to it
     priority = 40
+
+    # for bench/fuzz.py: a gzip and an xz payload behind a small stub
+    fuzz_seeds = (_seed(gzip.compress(b"Linux version 1.0 " * 40, mtime=0)),
+                  _seed(lzma.compress(b"Linux version 1.0 " * 40, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC32)))
 
     def probe(self, f, offset, size):
         length = _bounds(f, offset, size)

@@ -46,6 +46,9 @@ class SwapArea(Handler):
     magics = [(page - 10, MAGIC) for page in PAGES]
     carvable = False
     priority = 40
+    # for bench/fuzz.py: a 16-page area as ``mkswap`` writes it (version 1, last page 15, a label)
+    fuzz_seeds = (b"\0" * 1024 + struct.pack("<III", 1, 15, 0) + bytes(range(16)) + b"fuzz".ljust(16, b"\0")
+                  + b"\0" * (4096 - 1024 - 44 - 10) + MAGIC + b"\0" * (15 * 4096),)
 
     def probe(self, f, offset, size):
         h = _header(f, offset, size)
