@@ -38,6 +38,7 @@ from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
 from capstone.mips import MIPS_OP_IMM, MIPS_OP_MEM, MIPS_OP_REG
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
+from ..analyze.code_features import disasm_chunk
 from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
 
 GP_OFFSET = 0x7FF0
@@ -157,7 +158,9 @@ def _sweep(cs: Cs, data: bytes, base: int, step: int):
     while off < n:
         chunk = data[off:off + chunk_size]
         end = off  # relative offset just past the last instruction decoded from this chunk
-        for ins in cs.disasm(chunk, base + off):
+        # (round 9) the view decoder: an instruction is valid only inside the caller's loop iteration; both callers
+        # (the mode choice and the pass-1 sweep) read integers off it and keep none
+        for ins in disasm_chunk(cs, chunk, base + off):
             yield ins
             end = ins.address + ins.size - base
         if end >= n:
