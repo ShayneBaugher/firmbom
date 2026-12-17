@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -50,7 +51,8 @@ from .. import common
 CORPUS = "D"
 BENCH = Path(__file__).resolve().parent.parent
 IDF_ROOT = "/opt/esp/idf"
-PRESENCE_VERSION = 2  # 2: EMBEDDED modules (micro-ecc) decided by their symbols and the bootloader's bytes
+PRESENCE_VERSION = 3  # 2: EMBEDDED modules (micro-ecc) decided by their symbols and the bootloader's bytes;
+# 3: a prebuilt library whose archives all lie in other chips' directories is not in the build's link
 # An archive module needs at least this many of its archives' defined global function symbols defined in the ELF symbol
 # table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
 # one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
@@ -221,6 +223,15 @@ def _idf_rel(path: str) -> str | None:
     return None
 
 
+_CHIP_DIR = re.compile(r"^esp32(?:[a-z][0-9a-z]*)?$")
+
+
+def _chip_dirs(archive: str) -> set[str]:
+    """The ESP chip names among an archive path's directories (components/openthread/lib/esp32c3/x.a -> {esp32c3});
+    empty when no directory is a chip name (the archive is not per target)."""
+    return {d for d in archive.split("/")[:-1] if _CHIP_DIR.match(d)}
+
+
 def _idf_info(item_dir: Path) -> dict[str, dict[str, Any]]:
     pd = json.loads((item_dir / "project_description.json").read_text(encoding="utf-8"))
     return pd.get("build_component_info", {}) or {}
@@ -318,6 +329,7 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
       T == 0:        unknown (every symbol is shared with another module)
     """
     info = _idf_info(item_dir)
+    target = json.loads((item_dir / "project_description.json").read_text(encoding="utf-8")).get("target")
     owners = archive_owners(truth["modules"], info, archives)
     uniq = unique_symbols(owners, archives)
     out: dict[str, tuple[str, str]] = {}
@@ -340,6 +352,12 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
             out[name] = (YES, f"CU {hit}")
             continue
         owned = [a for a, o in owners.items() if o == name]
+        chips = [_chip_dirs(a) for a in owned]
+        if owned and target and all(chips) and not any(target in c for c in chips):
+            # the SDK links only the archives of the build's target (lib/<target>/, lib_<family>/<target>/)
+            out[name] = (NO, f"its {len(owned)} archives are built for {', '.join(sorted(set().union(*chips)))}, "
+                             f"not for the build's target {target}")
+            continue
         if owned:
             u = uniq.get(name, set())
             t = len(u)

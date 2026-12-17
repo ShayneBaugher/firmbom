@@ -173,6 +173,23 @@ def test_archive_only_module_is_no_without_enough_symbols(tmp_path):
     assert out["submodule-acme_phy-lib"][0] == "yes"
 
 
+def test_a_library_built_only_for_other_chips_is_no_whatever_names_it_shares(tmp_path):
+    """The SDK links only the build target's archives (lib/<target>/): a module whose archives all lie in other chips'
+    directories is not in the image, even when some of its symbol names are defined there (by other code)."""
+    item = _idf_item(tmp_path, {})
+    pd = json.loads((item / "project_description.json").read_text(encoding="utf-8"))
+    (item / "project_description.json").write_text(json.dumps(dict(pd, target="esp32")), encoding="utf-8")
+    truth = {"family": "esp-idf", "modules": [{"name": "submodule-acme_bt-lib_fam", "version": "", "purl": ""}]}
+    syms = [f"fam_fn_{i}" for i in range(40)]
+    other = {"components/acme_bt/lib_fam/esp32c3/libfam.a": syms, "components/acme_bt/lib_fam/esp32s3/libfam.a": syms}
+    out = pres._idf_presence(item, truth, None, set(syms[:5]), other)
+    assert out["submodule-acme_bt-lib_fam"][0] == "no" and "esp32c3, esp32s3" in out["submodule-acme_bt-lib_fam"][1]
+    # one directory is the target's: the symbol rule decides (5 of 40 defined: unknown)
+    mine = dict(other, **{"components/acme_bt/lib_fam/esp32/libfam.a": syms})
+    assert pres._idf_presence(item, truth, None, set(syms[:5]), mine)["submodule-acme_bt-lib_fam"][0] == "unknown"
+    assert pres._chip_dirs("components/acme/lib/libx.a") == set()
+
+
 def test_small_library_with_no_symbol_in_the_image_is_no(tmp_path):
     item = _idf_item(tmp_path, {})
     truth = {"family": "esp-idf", "modules": [{"name": "submodule-acme_bt-lib_c5", "version": "", "purl": ""}]}
