@@ -48,8 +48,15 @@ def cortex_m(data: bytes) -> dict | None:
     else:
         return None
     lpc_checksum = w[7] != 0 and sum(w[:8]) & 0xFFFF_FFFF == 0
-    if any(w[8:11]) or (w[7] and not lpc_checksum) or w[13]:
-        return None  # reserved vectors are zero (vector 7: zero or the NXP LPC checksum)
+    # reserved vectors are zero, or hold the image's default handler where a vendor's start-up file fills every
+    # slot (Silicon Labs: 7-10, vector 7 being SecureFault on ARMv8-M): a handler another vector names too
+    filler = {w[i] for i in (2, 3, 4, 5, 6, 11, 12, 14, 15) if _thumb(w[i]) and near(w[i])}
+    reserved = (w[8:11] if lpc_checksum else w[7:11])
+    if any(r and r not in filler for r in reserved):
+        return None  # (vector 7: also the NXP LPC checksum)
+    # vector 13 is reserved too; the Silicon Labs bootloader reads the ApplicationProperties_t address from it
+    if w[13] and w[13] not in filler and not (w[13] % 4 == 0 and near(w[13]) and w[13] >> 24 == reset >> 24):
+        return None
     if not (_thumb(w[11]) and near(w[11])):
         return None  # SVCall
     for i in (12, 14, 15):  # DebugMon, PendSV, SysTick (SysTick and DebugMon may be absent)
