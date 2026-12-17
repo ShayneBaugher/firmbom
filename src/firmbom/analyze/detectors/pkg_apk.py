@@ -1,4 +1,4 @@
-"""Alpine apk database: /lib/apk/db/installed.
+"""Alpine apk database: /lib/apk/db/installed (apk-tools 3: /usr/lib/apk/db/installed).
 
 Single-letter fields per package, blank line between packages: P name, V version, L licence,
 o origin (source package), m maintainer, a architecture. F: opens a directory and each R: line
@@ -17,6 +17,7 @@ from ._util import build_package, detection_roots, node_at, read_text, token_rel
 log = logging.getLogger("firmbom.detect.apk")
 
 DB = "/lib/apk/db/installed"
+DBS = (DB, "/usr/lib/apk/db/installed")  # the second only counts when /lib does not link to /usr/lib
 NAMESPACE = "alpine"
 
 
@@ -24,17 +25,20 @@ def detect_apk(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
         try:
-            node = node_at(root, DB)
-            if node is None or node.kind != "file":
-                continue
-            text = read_text(root, DB)
-            if not text:
-                continue
-            for rec, files in parse_installed(text):
-                try:
-                    out.append(_package(root, rec, files))
-                except Exception:  # noqa: BLE001
-                    log.debug("skipping malformed apk record %r", rec.get("P"), exc_info=True)
+            seen: set[int] = set()
+            for db in DBS:
+                node = node_at(root, db)
+                if node is None or node.kind != "file" or node.id in seen:
+                    continue
+                seen.add(node.id)
+                text = read_text(root, db)
+                if not text:
+                    continue
+                for rec, files in parse_installed(text):
+                    try:
+                        out.append(_package(root, rec, files, db))
+                    except Exception:  # noqa: BLE001
+                        log.debug("skipping malformed apk record %r", rec.get("P"), exc_info=True)
         except Exception:  # noqa: BLE001
             log.exception("apk scan of %s failed", root.label)
     return out
@@ -77,10 +81,10 @@ def parse_installed(text: str) -> list[tuple[dict[str, str], list[str]]]:
     return records
 
 
-def _package(root, rec: dict[str, str], files: list[str]) -> Candidate:
+def _package(root, rec: dict[str, str], files: list[str], db: str = DB) -> Candidate:
     name = rec["P"].strip()
     c = build_package(
-        root, DB,
+        root, db,
         name=name,
         version=rec.get("V") or None,
         purl_type="apk",

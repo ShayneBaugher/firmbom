@@ -26,8 +26,8 @@ VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
 
 
-PKG_STATE_DIR = re.compile(r"^/(usr/lib/opkg|var/lib/opkg|var/lib/dpkg|var/lib/rpm|usr/lib/sysimage/rpm|lib/apk|"
-                           r"var/lib/apk|etc/apk|var/lib/pacman|var/db/pkg|var/cache)/")
+PKG_STATE_DIR = re.compile(r"^/(usr/lib/opkg|var/lib/opkg|usr/share/opkg|var/lib/dpkg|var/lib/rpm|usr/lib/sysimage/rpm|"
+                           r"usr/share/rpm|lib/apk|usr/lib/apk|var/lib/apk|etc/apk|var/lib/pacman|var/db/pkg|var/cache)/")
 
 
 FIRMWARE_DIR = re.compile(r"^/(?:usr/)?lib/firmware/|^/(?:system/)?vendor/firmware(?:_mnt/image)?/|"

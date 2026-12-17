@@ -564,7 +564,8 @@ class ReleaseReaders:
         spaced = re.escape(label).replace(r"\-", r"[\s_-]")
         # ("nm-acme-service (version 1.3.2) starting", and a project named in parentheses the GNU way:
         # "jsvc (Apache Commons Daemon) 1.6.1", "acme_command (ACME) 4.2.0")
-        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version)|\s\((?=version\s)|\s\([A-Za-z][A-Za-z .&+-]{{1,40}}\)\s)"
+        # ("Trick or Treat Daemon (totd) version 1.5.3": the program's short name in parentheses after its long one)
+        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version)|\s\((?=version\s)|\s\([A-Za-z][A-Za-z .&+-]{{1,40}}\)\s|(?<=\({spaced})\)\s(?=version\s))"
                          rf"(?:version:?\s*\"?|v)?"
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
                          rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")
