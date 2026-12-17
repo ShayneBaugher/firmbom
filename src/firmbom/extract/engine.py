@@ -507,7 +507,13 @@ class Extractor:
         # volume). The tail is a recorded gap; carving 1.2 GB for it spent the whole probe budget
         near_whole = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
                       and node.size - m0.length <= min(1 << 20, node.size >> 8))
-        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole):
+        # a volume at offset 0 followed by a large tail (a Chrome OS root partition: an ext2 file system, then its
+        # dm-verity hash tree): the volume is opened in place and only the tail is carved. Carving from byte 0 would
+        # search the whole volume for magics and spend the probe budget before the tail was looked at
+        volume_head = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
+                       and node.size - m0.length > 4096 and not near_whole)
+        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole
+                               or volume_head):
             ok = self._extract_into(node, m0, path, depth, queue)
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
@@ -517,6 +523,8 @@ class Extractor:
                         and any(o + ln > consumed for o, ln in node.meta.get("gaps", []))):
                     # the stream ended before the file did and what follows is not padding: carve it
                     self._carve_children(node, path, depth, queue, start=consumed)
+                elif volume_head:
+                    self._carve_children(node, path, depth, queue, start=m0.length)
                 self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
@@ -1125,7 +1133,9 @@ class Extractor:
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
-            if not entries and not warnings and not empty_volume:
+            # a container that holds nothing by its own layout (a vbmeta image with no signing key): opened, empty
+            opened_empty = meta.get("opened_empty") is True and not warnings
+            if not entries and not warnings and not empty_volume and not opened_empty:
                 # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
                 warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):
