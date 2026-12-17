@@ -42,7 +42,7 @@ class Limits:
     max_depth: int = 16
     max_total_bytes: int = 64 << 30  # all extracted content, whole scan
     max_container_bytes: int = 16 << 30  # one container's output
-    max_file_bytes: int = 8 << 30
+    max_file_bytes: int = 16 << 30  # one file (a disk image decompressed from .wic.xz is 8-16 GiB)
     max_entries_per_container: int = 2_000_000
     max_total_nodes: int = 5_000_000
     container_timeout_s: float = 1800.0

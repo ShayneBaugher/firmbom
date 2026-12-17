@@ -173,3 +173,13 @@ Details per lane are in `docs/lanes/{codec6,fs6,harden6}.md`. The Android Automo
 - **File systems:** HFS+ extended attributes and resource forks as members, LVM2 volume groups across several PV files (linear and striped), ZFS single-vdev pools (labels, uberblock, MOS, ZPL; RAID-Z, encryption and snapshots closed).
 - **Engine (Android Automotive system image):** a volume followed by a large tail opens in place and only the tail is carved; keyless `vbmeta` is reported as opened empty; Android binary XML/resource tables, DER, Java serialization and TrueType collections are named; carve skips hits a handler's header test rejects, so zero-heavy model files no longer spend the probe budget. Re-extraction of the 5.9 GB image: 124,265 nodes, no limits hit.
 - **Hardening:** seeds and hostile-input tests for the round-5 readers; the legacy squashfs LZMA dictionary is sized by the block's output; FMP auth checks the PKCS#7 OID.
+## Added in the seventh unpack round of 2026-12-17
+
+Details per lane are in `docs/lanes/{speed7,auto7,codec7,fs7,harden7}.md`.
+
+- **Codecs:** LZHAM (`LZH0` files, checked against the reference codec), Windows MAM files (`MAM\x04` Prefetch, `MAM\x84` SuperFetch) with multi-block Xpress-Huffman. LZX delta and a verified LZS producer are still missing.
+- **File systems:** bcachefs (one-device clean volumes, format 1.0-1.4; subvolumes, snapshots, reflinks, checksums, lz4/gzip/zstd), ZFS mirror, RAID-Z1/2/3, striped top-levels and gang blocks (`zfs-vdev-set`), LVM2 thin pools, thin snapshots and classic COW snapshots. APFS snapshots are blocked: no tool here writes them.
+- **Automotive:** ARXML with only definitions, empty ARXML/KCD documents are opened (not reported unextracted); small raw Cortex-M images no longer trip the transform pass cap; a full A/B OTA (18 partitions, all hashes verified) opens.
+- **Limits:** `max_file_bytes` defaults to 16 GiB (was 8 GiB) so a decompressed automotive `.wic` is no longer refused.
+- **Speed:** small blobs are hashed in memory and created in one open; ScanView caches small leaf reads. Output is byte-identical.
+- **Hardening:** seeds and hostile tests for round 5-6 readers; ZPAQ bomb fixture.
