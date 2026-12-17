@@ -128,6 +128,12 @@ class Extractor:
         self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
         self._magic_index = self._build_magic_index()
+        # the same magics grouped by (offset, length): one slice and one lookup per group instead of one comparison per
+        # magic when a file is identified (there are hundreds of magics and a scan identifies every leaf)
+        groups: dict[tuple[int, int], dict[bytes, list[int]]] = {}
+        for i, (magic, moff, _h) in enumerate(self._magic_index):
+            groups.setdefault((moff, len(magic)), {}).setdefault(magic, []).append(i)
+        self._magic_groups = sorted(groups.items())
         # the head read to identify a file covers every handler's magic (UFS2 at 0x1055c, btrfs at 0x10040), capped at 1 MiB
         self._head_window = max(max(HEAD, 0x10000), min(1 << 20, max((o + len(m) for m, o, _ in self._magic_index), default=0)))
         self.external_tools, self.unavailable_tools = external.discover() if deep_extract else ({}, {})
@@ -173,38 +179,53 @@ class Extractor:
             return None
         return m
 
-    def identify_at_zero(self, path: Path, size: int) -> Match | None:
-        return self._identify_at(path, 0, size)
+    def identify_at_zero(self, path: Path, size: int, f: Any = None) -> Match | None:
+        return self._identify_at(path, 0, size, f)
 
-    def _identify_at(self, path: Path, offset: int, end: int) -> Match | None:
+    def _identify_at(self, path: Path, offset: int, end: int, f: Any = None) -> Match | None:
+        """The best handler match at ``offset``. ``f`` is the file already open for reading (one open per file: an
+        open costs milliseconds under a virus scanner, and a scan opens every one of its leaves)."""
+        if f is None:
+            with open(path, "rb") as own:
+                return self._identify_open(own, offset, end)
+        return self._identify_open(f, offset, end)
+
+    def _identify_open(self, f: Any, offset: int, end: int) -> Match | None:
         best: Match | None = None
         best_prio = -1
-        with open(path, "rb") as f:
-            f.seek(offset)
-            head = f.read(min(end - offset, self._head_window))
-            for magic, moff, h in self._magic_index:
-                if head[moff:moff + len(magic)] != magic:
-                    continue
-                m = self._probe(h, f, offset, end)
-                if m is None or m.offset != offset:
-                    continue
-                if h.priority > best_prio:
-                    best, best_prio = m, h.priority
-            if offset == 0:  # trailer formats (UDIF .dmg): the magic sits near the end, the start may look like anything
-                for h in self._handlers:
-                    for back, magic in h.tail_magics:
-                        if end >= back:
+        f.seek(offset)
+        head = f.read(min(end - offset, self._head_window))
+        hits: list[int] = []
+        for (moff, n), table in self._magic_groups:
+            found = table.get(head[moff:moff + n])
+            if found:
+                hits.extend(found)
+        for i in sorted(hits):  # in index order, as the one-by-one comparison visited them
+            h = self._magic_index[i][2]
+            m = self._probe(h, f, offset, end)
+            if m is None or m.offset != offset:
+                continue
+            if h.priority > best_prio:
+                best, best_prio = m, h.priority
+        if offset == 0:  # trailer formats (UDIF .dmg): the magic sits near the end, the start may look like anything
+            for h in self._handlers:
+                for back, magic in h.tail_magics:
+                    if end >= back:
+                        if end <= len(head):  # the whole file was read: no seek and read for each tail magic
+                            tail = head[end - back:end - back + len(magic)]
+                        else:
                             f.seek(end - back)
-                            if f.read(len(magic)) == magic:
-                                m = self._probe(h, f, offset, end)
-                                if m is not None and m.offset == offset and h.priority > best_prio:
-                                    best, best_prio = m, h.priority
-            if best is None and offset == 0:  # formats with no magic (v7 tar): their probe checks a checksum instead
-                for h in self._handlers:
-                    if h.zero_probe:
-                        m = self._probe(h, f, offset, end)
-                        if m is not None and m.offset == offset:
-                            return m
+                            tail = f.read(len(magic))
+                        if tail == magic:
+                            m = self._probe(h, f, offset, end)
+                            if m is not None and m.offset == offset and h.priority > best_prio:
+                                best, best_prio = m, h.priority
+        if best is None and offset == 0:  # formats with no magic (v7 tar): their probe checks a checksum instead
+            for h in self._handlers:
+                if h.zero_probe:
+                    m = self._probe(h, f, offset, end)
+                    if m is not None and m.offset == offset:
+                        return m
         return best
 
     def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
@@ -230,10 +251,15 @@ class Extractor:
                     break
                 for magic, moff, h in carvable:
                     i = buf.find(magic)
+                    pre = getattr(h, "carve_prefilter", None)
                     while i != -1:
                         if i < window or pos + window >= scan_len:
                             start = pos + i - moff
-                            if first <= start < size:
+                            # a handler's own cheap header test, applied where the whole header is in the window: a hit
+                            # that cannot pass it would be a probe (and a probe budget unit) spent for nothing
+                            rejected = (pre is not None and i - moff >= 0 and i - moff + 64 <= len(buf)
+                                        and not pre(buf[i - moff:i - moff + 64]))
+                            if first <= start < size and not rejected:
                                 cands.setdefault(start, [])
                                 if h not in cands[start]:
                                     cands[start].append(h)
@@ -464,10 +490,13 @@ class Extractor:
         if node.kind != "file" or not node.sha256 or node.size == 0:
             return
         path = self.tree.blob_path(node)
+        f = None
         try:
-            with open(path, "rb") as f:
-                head = f.read(HEAD)
+            f = open(path, "rb")
+            head = f.read(HEAD)
         except OSError as e:
+            if f is not None:
+                f.close()
             # the stored copy cannot be read back: an antivirus that quarantines or blocks a security tool
             # (aircrack-ng, masscan) as it is written, or a file removed under the scan. The file still ships in
             # the image: keep it, marked, so the SBOM lists it instead of losing it
@@ -476,13 +505,16 @@ class Extractor:
             self.tree.stats.errors.append({"where": node.path, "error": "content unreadable (blocked by an "
                                            f"antivirus or removed during the scan): {type(e).__name__}: {e}"[:500]})
             return
-        m0 = self.identify_at_zero(path, node.size)
+        try:
+            m0 = self.identify_at_zero(path, node.size, f)  # the same open file: one open per leaf
+        finally:
+            f.close()
         if node.id in self._binwalk_candidates:
             if m0 is not None and self.budget.within("depth", used=depth + 1) and self.budget.within("scan", 1):
                 if self._extract_into(node, m0, path, depth, queue):
                     self._deep_extract(node, path, depth, queue)
             return
-        lf = leaf_format(head)
+        lf = leaf_format(head, node.size)
         if m0 is not None:
             node.fmt = m0.fmt
         elif lf:
@@ -507,7 +539,13 @@ class Extractor:
         # volume). The tail is a recorded gap; carving 1.2 GB for it spent the whole probe budget
         near_whole = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
                       and node.size - m0.length <= min(1 << 20, node.size >> 8))
-        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole):
+        # a volume at offset 0 followed by a large tail (a Chrome OS root partition: an ext2 file system, then its
+        # dm-verity hash tree): the volume is opened in place and only the tail is carved. Carving from byte 0 would
+        # search the whole volume for magics and spend the probe budget before the tail was looked at
+        volume_head = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
+                       and node.size - m0.length > 4096 and not near_whole)
+        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole
+                               or volume_head):
             ok = self._extract_into(node, m0, path, depth, queue)
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
@@ -517,6 +555,8 @@ class Extractor:
                         and any(o + ln > consumed for o, ln in node.meta.get("gaps", []))):
                     # the stream ended before the file did and what follows is not padding: carve it
                     self._carve_children(node, path, depth, queue, start=consumed)
+                elif volume_head:
+                    self._carve_children(node, path, depth, queue, start=m0.length)
                 self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
@@ -1099,7 +1139,7 @@ class Extractor:
                     # container found at offset 0 that fails is still reported as an error below.)
                     # A magic found by carving that turned out not to be the format: plain data.
                     # Fold it back: the bytes become an unexplained region of the parent again.
-                    node.fmt = leaf_format(self._head(path)) or "data"
+                    node.fmt = leaf_format(self._head(path), node.size) or "data"
                     node.meta["false_carve"] = msg[:200]
                     self.tree.stats.carve_rejects += 1
                     if not e.weak and node.size >= 4096 and len(self.tree.stats.carve_failures) < 500:
@@ -1125,7 +1165,9 @@ class Extractor:
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
-            if not entries and not warnings and not empty_volume:
+            # a container that holds nothing by its own layout (a vbmeta image with no signing key): opened, empty
+            opened_empty = meta.get("opened_empty") is True and not warnings
+            if not entries and not warnings and not empty_volume and not opened_empty:
                 # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
                 warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):

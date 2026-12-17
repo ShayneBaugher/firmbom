@@ -359,15 +359,23 @@ class LzmaAlone(Handler):
               (0, b"\x5d\x00\x20\x00"), (0, b"\x5d\x00\x10\x00")]
     priority = 20
 
-    def probe(self, f, offset, size):
-        hdr = read_at(f, offset, 13)
+    @staticmethod
+    def header_ok(hdr: bytes) -> bool:
+        """The 13-byte header of a plausible stream: properties, a dictionary of 4 KiB to 1 GiB, an unknown or sane size."""
         if len(hdr) < 13 or hdr[0] >= 225:
-            return None
+            return False
         dict_size = struct.unpack_from("<I", hdr, 1)[0]
         if dict_size < 4096 or dict_size > (1 << 30):
-            return None
+            return False
         usize = struct.unpack_from("<Q", hdr, 5)[0]
-        if usize != 0xFFFFFFFFFFFFFFFF and (usize == 0 or usize > (16 << 30)):
+        return usize == 0xFFFFFFFFFFFFFFFF or 0 < usize <= (16 << 30)
+
+    # carving asks this before it spends a probe on a hit of the 3-byte magics: zeros, which a model or a table is full
+    # of, make hundreds of thousands of hits that this header test rejects (it is the first test of probe())
+    carve_prefilter = header_ok
+
+    def probe(self, f, offset, size):
+        if not self.header_ok(read_at(f, offset, 13)):
             return None
         out = _probe_decompress(f, offset, _lzma_alone, need=4096)
         if out is None:
