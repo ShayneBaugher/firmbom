@@ -64,9 +64,56 @@ Effect on analysis (not measured here, to be seen in the coordinator's gate): a 
 to the detectors that scan `None`/`data` leaves (signature scan, crypto constants). The android manifest reader selects
 members by path and is not affected; the font detector now sees the two `.ttc`.
 
-## 3. Full scan
+## 3. Full scan (`firmbom scan`, analysis included)
 
-See the section "Full scan" below.
+Run on the sources of commit `e3115d69` (all changes above except the PNG/JPEG carve), `-f json tree cyclonedx --timings`,
+isolated handlers on, on the shared machine (other lanes scanning at the same time), no time limit: it finished,
+6,961 s wall (116 min; round 4 stopped it unfinished at 90 min). Exit code 4 (incomplete), reasons below.
+
+| Result | Value |
+|---|---|
+| Nodes / files / containers extracted | 124,265 / 116,734 / 782 |
+| Containers not extracted, errors, limits hit, carve failures, packed executables | 0, 0, 0, 0, 0 |
+| Platforms | android, linux (operating-system components: android, linux_kernel) |
+| Executables identified | 2,108 of 2,151 (97.7 % of the executable bytes); 1,906 confirmed, 200 likely |
+| Not identified (45, "leads") | 23 `.so` (libvulkan_enc, libGoldfishProfiler, libblas, libstd.dylib, ...), 17 ART `.odex` of the apex java libraries (`javalib.odex`), 3 `.ko`, the Widevine HAL service, 1 `.dex`: no component owns them |
+| Components | 1,074 (446 open source, 2 proprietary, 626 unknown origin) plus 76 leads listed separately; 491 applications, 301 libraries, 267 cryptographic assets, 42 firmware (apex modules), 34 frameworks |
+| Warnings | none on nodes; `completeness.complete` is false for two reasons: 19,571,588 bytes of `data` leaves that look compressed or encrypted (the speech and text models above: closed by design) and 6 partial images (below) |
+| Secrets audit | Google API key patterns in `libmonochrome_64.so` (WebView) and others, listed in `scan.json` |
+
+The 6 partial images are `framework-res.apk/assets/geoid_height_map/tile-{1,3,5,7,9,b}.pb` (11-15 KB each, 73,479
+bytes): a protobuf holding a JPEG and then a PNG. The carve found the zlib stream of the PNG and not the pictures, so 91-95 %
+of each file was "unexplained". This was a missing format: PNG and JPEG are now carved from blobs (below), which
+explains them. Extraction-only run on the final sources (2,720 s on the loaded machine): 124,265 nodes, 0 limits, 0 errors,
+0 carve failures, no warnings; the only difference from the run before the carve is that the 12 zlib carves of the six
+tiles became 12 `image` leaves (JPEG + PNG per tile); every other path, format and hash is the same. The full scan was
+not repeated (two hours); the six tiles are expected to leave the partial list, which was not measured in `scan.json`.
+
+Where the 6,961 s go (`scan.json` timings and 15-minute stack dumps with `faulthandler`):
+
+| Stage | Seconds |
+|---|---|
+| Extraction | 2,229 |
+| Detectors, total 2,197 | `signature_scan` (YARA rules over every binary and data leaf) 1,525; `code_match` 156; `fingerprints` 103; `microcode` 61; `build_paths` 52; `crypto_material` 43; `android_meta` 40; `kernel_config` 38; all the others under 30 each |
+| Compose, known-file lookups, the audit overviews (secrets: one open and read per distinct file, 76 k files), output | about 2,500; the overviews alone were seen running for 20 minutes on 100 file operations a second |
+
+The analysis stages are bound by file opens (a fresh open of a blob per detector and per file: `ScanView.read` opens the
+file each time) and by YARA, not by anything extraction can change. That is outside this lane (`analyze/`, `audit/`);
+suggestion for the coordinator: one pass that reads each distinct leaf once (a bounded head and a bounded
+content window) and hands it to the detectors, and no YARA pass over leaves that `leaf_format` already names (the named
+`android-axml`/`android-arsc`/`asn1-der`/`java-serialized` leaves are skipped by it now: 40 k + 5 k small files).
+
+## Images inside blobs (PNG, JPEG)
+
+`handlers/aaos6_images.py`: `png-in-blob` and `jpeg-in-blob`, carve only (they never match at offset 0, so a `.png` file
+keeps its name `image` and is not opened as a container; `extract` is not called by the engine, a carved image is an
+ordinary leaf of its parent, fmt `image`). PNG: signature, IHDR with legal fields, every chunk CRC, IEND; JPEG: SOI,
+segments by length, a frame header with a legal precision and size before the first scan, entropy data to the next
+real marker, EOI. Layouts: ISO/IEC 15948 (PNG), ITU-T T.81 (JPEG). Test on the real tile (JPEG 11,617 bytes at 6, PNG
+618 bytes at 11,626, both byte-exact) and on hostile variants (bad CRC, cut, IEND with data, bad depth, no IHDR first, no
+EOI, no scan, segment past the end, zero width, bad precision). The JPEG has a prefilter on its first marker for the
+carve. Not verified on a second real sample (no other embedded images in this image; the JPEG parser is not checked
+against a progressive or restart-marker file: written from the specification).
 
 ## 4. Where the time goes (extraction only, 2,332 s baseline, 124 k nodes)
 
