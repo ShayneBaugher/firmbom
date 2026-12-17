@@ -70,8 +70,9 @@ def lznt1(data: bytes, out_size: int, *, stop_at_end: bool = True) -> bytes:
                     raise CodecError("LZNT1 match before the start of its chunk")
                 if len(out) + length > out_size:
                     raise OutputLimit(f"LZNT1 output passes {out_size} bytes")
-                for _ in range(length):
-                    out.append(out[-dist])
+                chunk = bytes(out[-dist:])
+                reps, rem = divmod(length, dist)
+                out += chunk * reps + chunk[:rem]
         if len(out) - base > 4096:
             raise CodecError("LZNT1 chunk expands past 4096 bytes")
         if len(out) > out_size:
@@ -142,8 +143,9 @@ def xpress(data: bytes, out_size: int) -> bytes:
         if dist >= length:
             out += out[-dist:len(out) - dist + length]
         else:
-            for _ in range(length):
-                out.append(out[-dist])
+            chunk = bytes(out[-dist:])
+            reps, rem = divmod(length, dist)
+            out += chunk * reps + chunk[:rem]
     return bytes(out)
 
 
@@ -165,8 +167,10 @@ def _table(lens: list[int]) -> list[int]:
     return table
 
 
-def _block(data: bytes, pos: int, out: bytearray, end: int) -> tuple[int, int]:
-    """Decode one block into ``out`` until it holds ``end`` bytes; (input position, unused bits in the window)."""
+def _block(data: bytes, pos: int, out: bytearray, end: int, cross: int = 0) -> tuple[int, int]:
+    """Decode one block into ``out`` until it holds ``end`` bytes; (input position, unused bits in the window).
+
+    With ``cross`` (the total output size) the last match of the block may run past ``end`` (Windows encoders do that in\n    multi-block streams) but never past ``cross``."""
     n = len(data)
     if pos + 256 > n:
         raise CodecError("Xpress-Huffman block header cut short")
@@ -184,6 +188,8 @@ def _block(data: bytes, pos: int, out: bytearray, end: int) -> tuple[int, int]:
     pos += 4
     left = 32
     while len(out) < end:
+        if pos > n + 8:
+            raise CodecError("Xpress-Huffman stream cut short")
         e = table[(bitbuf >> 17) & 0x7FFF]
         ln = e & 15
         if ln == 0:
@@ -227,24 +233,41 @@ def _block(data: bytes, pos: int, out: bytearray, end: int) -> tuple[int, int]:
             left += 16
         if dist > len(out):
             raise CodecError("Xpress-Huffman match before the start of the output")
-        if len(out) + length > end:
+        if len(out) + length > (cross or end):
             raise CodecError("Xpress-Huffman match crosses its block")
         if dist >= length:
             out += out[-dist:len(out) - dist + length]
         else:
-            for _ in range(length):
-                out.append(out[-dist])
+            chunk = bytes(out[-dist:])
+            reps, rem = divmod(length, dist)
+            out += chunk * reps + chunk[:rem]
     return pos, left
 
 
 def xpress_huffman(data: bytes, out_size: int) -> bytes:
-    """One Xpress-Huffman block (``out_size`` at most 65536 bytes, the unit WIM and NTFS-WOF chunks use).
+    """Xpress-Huffman: one block (``out_size`` at most 65536, the unit WIM and NTFS-WOF chunks use) or a Windows
+    multi-block stream (Prefetch, SuperFetch and hibernation data), where each block holds 64 KiB of output.
 
-    A stream of several blocks is refused: where the second block starts after the first is not fixed by anything this
-    decoder could be checked against (wimlib's chunks end with padding that varies from block to block, and no
-    Microsoft-written multi-block stream was available), so a guess there could return wrong bytes."""
-    if out_size > BLOCK:
-        raise CodecError("Xpress-Huffman stream of several blocks: block boundaries are not verified")
-    out = bytearray()
-    _block(data, 0, out, out_size)
-    return bytes(out)
+    In a multi-block stream a block starts at the input position where the previous one stopped (no padding; the
+    prefetched window bits are not rewound) and its last match may run past the 64 KiB mark. Nothing fixes whether the
+    next block then ends 64 KiB after the previous block's real end or at the next multiple of 64 KiB (the only
+    Windows-written sample seen ended before the difference showed), so both are tried and the result is accepted only
+    when it has exactly ``out_size`` bytes and uses exactly all of ``data``."""
+    if out_size <= BLOCK:
+        out = bytearray()
+        _block(data, 0, out, out_size)
+        return bytes(out)
+    last: CodecError | None = None
+    for absolute in (False, True):
+        out, pos = bytearray(), 0
+        try:
+            while len(out) < out_size:
+                base = len(out) // BLOCK * BLOCK if absolute else len(out)
+                pos, _left = _block(data, pos, out, min(out_size, base + BLOCK), cross=out_size)
+        except CodecError as e:
+            last = e
+            continue
+        if len(out) == out_size and pos == len(data):
+            return bytes(out)
+        last = CodecError(f"Xpress-Huffman multi-block stream decodes to {len(out)} bytes using {pos} of {len(data)}")
+    raise last or CodecError("Xpress-Huffman multi-block stream")
