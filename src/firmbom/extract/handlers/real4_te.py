@@ -5,9 +5,10 @@ Layout: UEFI Platform Initialization Specification, volume 1, "Terse Executable 
 ``PeCoffLoaderRelocateImage`` (``MdePkg/Include/Pi/PiFirmwareFile.h``, ``BasePeCoffLib``): a 40-byte header
 {u16 'VZ', u16 machine, u8 sections, u8 subsystem, u16 StrippedSize, u32 entry point, u32 base of code, u64 image base,
 2 data directories (base relocations, debug) as {u32 rva, u32 size}}, then the section table of the original PE, then
-the section data. ``StrippedSize`` is how many bytes of the original headers were removed: the original section table
-sat at ``StrippedSize`` and every ``PointerToRawData`` still names the original file offset, so the data of a
-section is at ``PointerToRawData - StrippedSize + 40`` in the TE file (EDK II ``TeStrippedOffset``). RVAs are unchanged.
+the section data. ``StrippedSize`` is how many bytes of the original headers were removed and every
+``PointerToRawData`` still names the original file offset, so the data of a section is at ``PointerToRawData -
+StrippedSize`` plus a bias of 0 or 40 in the TE file (the PI specification says 40, as EDK2's loader reads it; an
+aarch64 GCC build was seen with 0; ``_data_bias`` picks the one the layout allows, round 5). RVAs are unchanged.
 
 A TE is not a PE, so a PE reader sees data. This handler rebuilds a PE (a DOS header, 'PE\\0\\0', the COFF header, an
 optional header with the fields the TE keeps, the section table at its original offset, the section data at its
@@ -35,6 +36,27 @@ SUBSYSTEMS = {10: "efi-application", 11: "efi-boot-service-driver", 12: "efi-run
 MAX_IMAGE = 1 << 28
 
 
+def _data_bias(secs: list, stripped: int, nsec: int, length: int) -> int | None:
+    """Where a section's data sits in the TE: ``PointerToRawData - StrippedSize + bias``. The PI specification puts it
+    ``TE_HEADER`` bytes later than StrippedSize states (data at ``ptr - (StrippedSize - 40)``, as EDK2's loader reads
+    it); modules built by other tool chains were seen with the data at ``ptr - StrippedSize``. Neither is taken on
+    faith: the one whose data lies after the section table and ends inside the image is used, and when both do, the
+    one that ends exactly at the image's end (a TE ends with its last section)."""
+    table_end = TE_HEADER + nsec * SECTION
+    raw = [s for s in secs if s[3]]
+    fits = []
+    for bias in (0, TE_HEADER):
+        starts = [s[4] - stripped + bias for s in raw]
+        if all(st >= table_end and st + s[3] <= length for st, s in zip(starts, raw)):
+            fits.append((bias, max(st + s[3] for st, s in zip(starts, raw))))
+    if not fits:
+        return None
+    for bias, last in fits:
+        if last == length:
+            return bias
+    return fits[0][0]
+
+
 def _parse(f, offset: int, end: int):
     """(header fields, [(name, vsize, rva, rawsize, ptr, flags)], data offset delta) or None."""
     hdr = read_at(f, offset, TE_HEADER)
@@ -49,7 +71,6 @@ def _parse(f, offset: int, end: int):
     table = read_at(f, offset + TE_HEADER, nsec * SECTION)
     if len(table) < nsec * SECTION:
         return None
-    first_ptr = stripped + nsec * SECTION  # the lowest raw pointer the original table allows
     secs = []
     prev_rva = -1
     covered = 0
@@ -62,15 +83,17 @@ def _parse(f, offset: int, end: int):
             return None
         prev_rva = rva
         if rawsize:
-            if ptr < first_ptr or ptr - stripped + TE_HEADER + rawsize > end - offset:
-                return None
             covered += rawsize
         secs.append((name, vsize, rva, rawsize, ptr, flags))
     if not covered:
         return None
+    bias = _data_bias(secs, stripped, nsec, end - offset)
+    if bias is None:
+        return None
     if not any(s[2] <= entry < s[2] + max(s[1], s[3]) for s in secs) and entry:
         return None
-    fields = {"machine": machine, "subsystem": subsys, "stripped": stripped, "entry": entry, "base_code": base_code,
+    fields = {"machine": machine, "subsystem": subsys, "stripped": stripped, "bias": bias, "entry": entry,
+              "base_code": base_code,
               "image_base": image_base, "reloc": (reloc_rva, reloc_size), "debug": (dbg_rva, dbg_size)}
     return fields, secs
 
@@ -80,8 +103,13 @@ def rebuild_pe(f, offset: int, fields: dict, secs: list) -> bytes:
     machine = fields["machine"]
     plus = machine in PE32PLUS
     stripped = fields["stripped"]
-    table_off = stripped                         # original section table offset
+    table_off = TE_HEADER + stripped            # original section table offset
     fixed = 112 if plus else 96
+    lowest = min((s[4] for s in secs if s[3]), default=0)
+    if table_off + len(secs) * SECTION > lowest:
+        # StrippedSize does not locate the original table in this module (the table cannot run into its own data): the
+        # optional header gets its usual size, 16 data directories, and the table follows it
+        table_off = 0x58 + fixed + 16 * 8
     opt_size = table_off - 0x58                 # the optional header runs from 0x58 to the section table
     if opt_size < fixed:
         raise NotThisFormat("TE stripped size leaves no room for the optional header")
@@ -115,7 +143,7 @@ def rebuild_pe(f, offset: int, fields: dict, secs: list) -> bytes:
     img[table_off:table_off + nsec * SECTION] = table
     for name, vsize, rva, rawsize, ptr, flags in secs:
         if rawsize:
-            data = read_at(f, offset + ptr - stripped + TE_HEADER, rawsize)
+            data = read_at(f, offset + ptr - stripped + fields["bias"], rawsize)
             if len(data) != rawsize:
                 raise NotThisFormat("TE section data is truncated")
             img[ptr:ptr + rawsize] = data
@@ -135,7 +163,8 @@ class UefiTe(Handler):
         got = _parse(f, 0, size)
         if got is None:
             return None
-        end = max([TE_HEADER + len(got[1]) * SECTION] + [s[4] - got[0]["stripped"] + TE_HEADER + s[3] for s in got[1] if s[3]])
+        end = max([TE_HEADER + len(got[1]) * SECTION]
+                  + [s[4] - got[0]["stripped"] + got[0]["bias"] + s[3] for s in got[1] if s[3]])
         return self.match(0, end, machine=MACHINES[got[0]["machine"]], sections=len(got[1]))
 
     def extract(self, src, offset, length, ctx: ExtractContext, m):
