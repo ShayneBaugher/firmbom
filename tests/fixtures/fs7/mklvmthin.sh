@@ -7,7 +7,7 @@ rm -f pv.img; truncate -s 96M pv.img
 LOOP=$(losetup -f --show pv.img)
 cleanup() { umount /mnt/lvt 2>/dev/null || true; vgchange -an vgt >/dev/null 2>&1 || true; losetup -d $LOOP 2>/dev/null || true; }
 trap cleanup EXIT
-export LVM_SUPPRESS_FD_WARNINGS=1
+export DM_DISABLE_UDEV=1 LVM_SUPPRESS_FD_WARNINGS=1
 pvcreate -ff -y $LOOP >/dev/null
 vgcreate vgt $LOOP >/dev/null
 lvcreate -y -L 24M -T vgt/tpool >/dev/null

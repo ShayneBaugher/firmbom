@@ -185,6 +185,8 @@ class Lv:
     segments: list[tuple[int, int]] = field(default_factory=list)  # (byte offset in the PV file, length)
     closed: str = ""                                # why it cannot be read ("" = readable)
     visible: bool = True
+    opener: object = None                           # thin volume / snapshot: callable(f, base, check) -> stream
+    display: str = ""                               # member name when it is not the volume's metadata name
 
 
 def _int(v: object, what: str) -> int:
@@ -218,6 +220,8 @@ def plan_volumes(vg: dict, pv_uuid: str, avail: int) -> list[Lv]:
         except Bad as ex:
             lv.closed = str(ex)
         out.append(lv)
+    from . import fs7_lvmthin  # thin volumes and snapshots, when the volumes they need lie on this physical volume
+    fs7_lvmthin.attach(vg, out, extent)
     return out
 
 
@@ -304,6 +308,15 @@ def open_logical_volumes(f, base: int, avail: int, info: dict, texts: list[dict]
         if lv.closed:
             ctx.add_other(f"{vdir}/{_safe(lv.name)}", "lvm2-logical-volume")
             ctx.warn(f"lvm2: logical volume {lv.name!r} of group {vg_name!r} not read: {lv.closed}")
+        elif lv.opener is not None:
+            try:
+                stream = lv.opener(f, base, ctx.check)
+            except OSError as ex:  # the pool's or the store's metadata is damaged: this volume only is lost
+                ctx.add_other(f"{vdir}/{_safe(lv.name)}", "lvm2-logical-volume")
+                ctx.warn(f"lvm2: logical volume {lv.name!r} of group {vg_name!r} not read: {ex}")
+            else:
+                ctx.add_file(f"{vdir}/{_safe(lv.display or lv.name)}.img", stream, length=lv.size,
+                             meta={"logical_volume": lv.display or lv.name, "volume_group": vg_name})
         else:
             ctx.add_file(f"{vdir}/{_safe(lv.name)}.img", SegmentReader(f, base, lv.segments, ctx.check), length=lv.size,
                          meta={"logical_volume": lv.name, "volume_group": vg_name, "runs": len(lv.segments)})

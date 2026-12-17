@@ -27,3 +27,11 @@ taken from the source, not from firmbom.
 
 Command: `mkbcachefs.sh OUTDIR TREEDIR "<options, comma separated>" [snap]` (needs WSL with the QEMU kernel setup in
 `/root/vmk`), then `xz -9e`.
+
+## LVM2 thin pool and snapshots
+
+`lvmthin.img.xz`: a 96 MiB physical-volume file written by `mklvmthin.sh OUTDIR` (lvm2 2.03.16, kernel device-mapper in
+WSL, loop device): group `vgt` with a thin pool `tpool` (24 MiB), thin volumes `thin1` (ext4), `thin2` (ext2), a thin
+snapshot `thinsnap` of `thin1` taken before further writes, and an ordinary volume `plain` (ext2) with a classic snapshot
+`plainsnap`. `lvmthin_expect.json` was produced by the script mounting each volume read-only through the kernel and hashing
+every file.
