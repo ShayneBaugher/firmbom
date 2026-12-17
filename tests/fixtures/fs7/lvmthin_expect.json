@@ -1,0 +1,23 @@
+{
+ "plain": {
+  "p.txt": "95132746269903de6ebf64e2fee584dd2c3ccff05075daac33d00fa3d939275c",
+  "q.txt": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+ },
+ "plainsnap": {
+  "p.txt": "e21b8789878efa3c6784e42e18f1a70dd24d4a3790981f39e73acd33b3ff6a9c",
+  "t.txt": "aade3be311b333d0fe21ec281fd745423f65bb828c4ee90df75a8fe2562bad07"
+ },
+ "thin1": {
+  "d/text.txt": "aade3be311b333d0fe21ec281fd745423f65bb828c4ee90df75a8fe2562bad07",
+  "new.txt": "0f15384d18789b1ebf3043dc7b6bc27273c8576373fbeb6f3e15854b588141c0",
+  "state.txt": "c9a28d9cf8a7e7fd751489213d3d119b6dfee0526df45dff2d2940e9da01306f"
+ },
+ "thin2": {
+  "two.txt": "1f8ece5ecb5292bb3aa0c5692bcb27cfbb924981ea619e37ca4e1197e26ffa7b"
+ },
+ "thinsnap": {
+  "d/text.txt": "aade3be311b333d0fe21ec281fd745423f65bb828c4ee90df75a8fe2562bad07",
+  "rnd.bin": "9f457af486d631d2eda576c2e47b335da03cfa2311bb7cda0559245bdafe42c4",
+  "state.txt": "ce5bf0e2e07346ff95473d996858ef8a53de5e4cb37b11abd2c676ea56fcf884"
+ }
+}

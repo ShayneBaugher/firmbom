@@ -175,16 +175,59 @@ class _Pool:
             raise _Closed("big-endian block")
         if prop >> 61 & 1:
             raise _Closed("encrypted data set")
-        if d1 >> 63:
-            raise _Closed("gang block")
-        if d0 >> 32 != self.top_id:
-            raise _Closed(f"block on top-level device {d0 >> 32}, which is not this file's")
         lsize = ((prop & 0xFFFF) + 1) << 9
+        comp = prop >> 32 & 0x7F
+        return self._decompress(self.raw_block(bp, 0), comp, lsize)
+
+    def raw_block(self, bp: bytes, depth: int) -> bytes:
+        """The stored (compressed) bytes of a block pointer, checked against its checksum. The block's copies (up to
+        three DVAs) are tried in turn; a gang block is the concatenation of the blocks its header points to."""
+        prop = struct.unpack_from("<Q", bp, 48)[0]
         psize = (((prop >> 16) & 0xFFFF) + 1) << 9
-        comp, ck = prop >> 32 & 0x7F, prop >> 40 & 0xFF
-        raw = self.phys(((d1 & ((1 << 63) - 1)) << 9) + BOOT, psize)
-        self._check(raw, ck, bp[96:128])
-        return self._decompress(raw, comp, lsize)
+        ck = prop >> 40 & 0xFF
+        last: Exception | None = None
+        for i in range(3):
+            d0, d1 = struct.unpack_from("<QQ", bp, 16 * i)
+            if d0 == 0 and d1 == 0:
+                continue
+            try:
+                if d1 >> 63:
+                    cands = [self._gang(d0 >> 32, d1 & ((1 << 63) - 1), psize, depth)]
+                else:
+                    cands = self.dva_copies(d0 >> 32, (d1 & ((1 << 63) - 1)) << 9, psize)
+                for raw in cands:
+                    try:
+                        self._check(raw, ck, bp[96:128])
+                        return raw
+                    except _Bad as ex:
+                        last = ex
+            except (_Bad, struct.error) as ex:
+                last = ex
+        raise _Bad(str(last) if last else "block has no copy")
+
+    def dva_copies(self, vdev: int, off: int, n: int) -> Iterator[bytes]:
+        """Every stored copy a device layout offers for one DVA (a mirror has one per side)."""
+        yield self.dva_read(vdev, off, n)
+
+    def dva_read(self, vdev: int, off: int, n: int) -> bytes:
+        """``n`` bytes at ``off`` of the top-level device ``vdev`` (offset as in a DVA, after the labels)."""
+        if vdev != self.top_id:
+            raise _Closed(f"block on top-level device {vdev}, which is not this file's")
+        return self.phys(off + BOOT, n)
+
+    def _gang(self, vdev: int, off_sectors: int, psize: int, depth: int) -> bytes:
+        if depth > 4:
+            raise _Bad("gang blocks nest too deeply")
+        hdr = self.dva_read(vdev, off_sectors << 9, 512)
+        out = bytearray()
+        for i in range(3):
+            child = hdr[BP * i:BP * (i + 1)]
+            if child[:16] == bytes(16):
+                continue
+            out += self.raw_block(child, depth + 1)
+        if len(out) != psize:
+            raise _Bad("gang block pieces do not add up to the block's size")
+        return bytes(out)
 
     def _embedded(self, bp: bytes, prop: int) -> bytes:
         lsize, psize, comp = (prop & 0x1FFFFFF) + 1, (prop >> 25 & 0x7F) + 1, prop >> 32 & 0x7F

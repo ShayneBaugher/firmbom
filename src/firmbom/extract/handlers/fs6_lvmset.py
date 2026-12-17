@@ -58,6 +58,16 @@ def _group_of(found) -> tuple[str, str] | None:
 
 def join_entries(entries: list[Entry], blob_path: Callable[[str], Path], store, max_bytes: int | None = None,
                  ) -> tuple[list[Entry], list[str]]:
+    """Device sets of one directory: LVM2 volume groups, then (``fs7_zfsset``, the engine has no hook of its own for
+    it) ZFS pools that need several files."""
+    from . import fs7_zfsset
+    new, warns = _join_lvm(entries, blob_path, store, max_bytes)
+    znew, zwarns = fs7_zfsset.join_entries(entries + new, blob_path, store, max_bytes)
+    return new + znew, warns + zwarns
+
+
+def _join_lvm(entries: list[Entry], blob_path: Callable[[str], Path], store, max_bytes: int | None = None,
+              ) -> tuple[list[Entry], list[str]]:
     """One ``<vg>.lvmset`` member for every volume group of which a directory holds two or more physical-volume files."""
     by_dir: dict[str, list[Entry]] = {}
     for e in entries:
