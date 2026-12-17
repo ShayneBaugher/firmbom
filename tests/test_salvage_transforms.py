@@ -156,6 +156,7 @@ def test_xor_candidates_cost_nothing_on_compressed_data():
 def test_transform_pass_cap_is_recorded(tmp_path: Path, monkeypatch):
     from firmbom.extract.salvage import steps
     monkeypatch.setattr(steps, "MAX_VERIFY", 0)
+    monkeypatch.setattr(steps, "CHEAP_SIZE", 0)
     tree = _scan(tmp_path, tf.swap(_img(), 2))
     assert any("transform search stopped" in s for s in tree.stats.limits_hit)
     assert not SQ_FILES <= _hashes(tree)

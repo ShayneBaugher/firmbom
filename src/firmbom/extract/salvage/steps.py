@@ -26,6 +26,7 @@ from .startonly import COMMON_STARTS
 SAMPLE = 40 << 10
 KEY_SAMPLE = 128 << 10  # where repeated blocks (padding) give an XOR key away
 MAX_VERIFY = 6
+CHEAP_SIZE = SAMPLE  # a file this small is transformed in one small write: its attempts do not count as passes
 SPECULATIVE_FLOOR = 64 << 20  # output a header-less stream guess may produce: at least this,
 SPECULATIVE_RATIO = 50  # or this many times the input it reads
 MAX_BYTES = 1 << 30
@@ -130,14 +131,17 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
         t = tf.xor_transform(key)
         attempts.append(("xor", t, t.apply(head, 0)))
     verified = 0
+    cheap = size <= CHEAP_SIZE
     for kind, obj, sample in attempts:
         found = hits(engine, sample)
         if not found:
             continue
-        if verified >= MAX_VERIFY:
-            engine.tree.stats.limits_hit.append(f"{node.path}: transform search stopped after {MAX_VERIFY} full passes")
-            return False
-        verified += 1
+        if not cheap:  # a file no longer than the sample costs one small write per attempt: no pass budget
+            if verified >= MAX_VERIFY:
+                engine.tree.stats.limits_hit.append(
+                    f"{node.path}: transform search stopped after {MAX_VERIFY} full passes")
+                return False
+            verified += 1
         tmp = _tmp(engine)
         try:
             if kind == "deinterleave":
