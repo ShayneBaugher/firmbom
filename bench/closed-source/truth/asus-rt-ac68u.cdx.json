@@ -4585,6 +4585,202 @@
           "value": "md5.js,pajhome-md5,javascript-md5"
         }
       ]
+    },
+    {
+      "type": "library",
+      "name": "chart.js",
+      "version": "1.0.1",
+      "purl": "pkg:npm/chart.js@1.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/Chart.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"Chart.js ... Version: 1.0.1 ... Copyright 2015 Nick Downie\" (line 4 of www/js/Chart.js)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "chart.js",
+      "version": "1.0.1-beta.4",
+      "purl": "pkg:npm/chart.js@1.0.1-beta.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/chart.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"Chart.js ... Version: 1.0.1-beta.4 ... Copyright 2014 Nick Downie\" (line 4 of www/chart.js)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fullcalendar",
+      "version": "1.5.2",
+      "purl": "pkg:npm/fullcalendar@1.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/calendar/fullcalendar.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"FullCalendar v1.5.2 Stylesheet ... Copyright (c) 2011 Adam Shaw\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-file-download",
+      "version": "1.3.0",
+      "purl": "pkg:npm/jquery-file-download@1.3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lighttpd/js/jquery.fileDownload.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery File Download Plugin v1.3.0 ... Copyright (c) 2012 - John Culviner\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-mobile",
+      "version": "1.4.5",
+      "purl": "pkg:npm/jquery-mobile@1.4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/mobile/js/jquery.mobile.js,www/mobile/css/jquery.mobile.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banners \"jQuery Mobile 1.4.5 | Git HEADhash: 68e55e7 <> 2014-10-31T17:33:30Z\" (js), \"jQuery Mobile 1.4.5 / Git HEAD hash: 68e55e78b292634d3991c795f06f5e37a512decc\" (css); a.mobile.extend version:\"1.4.5\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "requirejs",
+      "version": "2.1.14",
+      "purl": "pkg:npm/requirejs@2.1.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/require/require.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"RequireJS 2.1.14 Copyright (c) 2010-2014, The Dojo Foundation\" and g.version=\"2.1.14\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "verge",
+      "version": "1.9.1",
+      "purl": "pkg:npm/verge@1.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/mobile/js/verge.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"verge 1.9.1+201402130803 ... MIT License 2013 Ryan Van Etten\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
     }
   ]
 }
