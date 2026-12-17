@@ -25,3 +25,11 @@ Reference: LZHAM 1.1 (`lzham_codec_devel`, https://github.com/richgel999/lzham_c
 
 The reference compressor's `LZHAM_TABLE_FLUSH` (sync block with flush code 1) writes streams that the reference
 decompressor itself cannot decode (the compressor never resets its own update rates), so none is committed.
+
+## mam/
+
+Windows-written files from the MIT-licensed SysMainView sample set (https://github.com/MathildeVenault/SysMainView,
+`Samples/`, license in `LICENSE.sysmainview`): `notepadpp.pf` is `NOTEPAD++.EXE-72A5A810.pf` (a Prefetch file,
+`MAM\x04`, one block) and `superfetch.mam` is `AgCx_SC4.db` (`MAM\x84`, 592,924 bytes in ten blocks). Both decode
+identically with dissect.util 3.x (`compression.lzxpress_huffman`, installed outside the repository; for the Prefetch
+file its output is cut to the stated size).
