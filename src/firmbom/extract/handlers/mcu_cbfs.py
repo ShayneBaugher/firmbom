@@ -19,12 +19,11 @@ The handler is reached from the first ``LARCHIVE`` it sees, which is the first f
 from __future__ import annotations
 
 import hashlib
-import lzma
 import struct
 from pathlib import Path
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, read_at
-from ..codecs import CodecError, lz4block
+from ..codecs import CodecError, lz4block, lzmaalone
 
 FILE_MAGIC = b"LARCHIVE"
 HEADER_MAGIC = b"ORBC"
@@ -184,14 +183,7 @@ def _lz4_frame(data: bytes, max_out: int) -> bytes:
 
 
 def _lzma(data: bytes, max_out: int) -> bytes:
-    d = lzma.LZMADecompressor(lzma.FORMAT_ALONE)
-    try:
-        out = d.decompress(data, max_out + 1)
-    except lzma.LZMAError as ex:
-        raise CodecError(f"lzma: {ex}") from ex
-    if len(out) > max_out:
-        raise CodecError("lzma: output limit")
-    return out
+    return lzmaalone.decompress(data, max_out)  # a hostile header cannot make the decoder reserve gigabytes
 
 
 def decode(e: _Entry, stored: bytes, max_out: int) -> bytes | None:
