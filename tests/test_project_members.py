@@ -1622,7 +1622,8 @@ def test_a_file_whose_stored_copy_cannot_be_read_is_still_listed(tmp_path: Path,
     import builtins
     import hashlib
     import firmbom.extract.engine as engine
-    blocked = _elf(b"acme port scanner 1.2.3")
+    # larger than a small payload (those are identified from memory and never reopened)
+    blocked = _elf(b"acme port scanner 1.2.3" + bytes(20000))
     digest = hashlib.sha256(blocked).hexdigest()
 
     def fake_open(path, *a, **k):
