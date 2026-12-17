@@ -123,6 +123,21 @@ def _js_libs() -> list[tuple[str, re.Pattern | None, list[re.Pattern], tuple[str
     return out
 
 
+def _constant_matches(text: str) -> dict[str, re.Match]:
+    """Each library's content match in ``text``. One constant is one library's: where a library and its companion
+    (vue, vue-router) both read the same release literal, it is the companion's, whose name is the more specific."""
+    found: dict[str, re.Match] = {}
+    for name, _, pats, requires, _ in _js_libs():
+        if requires and not all(r in text for r in requires):
+            continue
+        m = next(filter(None, (p.search(text) for p in pats)), None)
+        if m:
+            found[name] = m
+    literal = {n: m.span("v") for n, m in found.items() if m.groupdict().get("v")}
+    return {n: m for n, m in found.items()
+            if not any(k.startswith(n + "-") and span == literal.get(n) for k, span in literal.items())}
+
+
 def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, int, str]]:
     """[(npm name, version, basis, offset, quote)]: a library named by a versioned file name or by the release
     constant it defines (jquery-1.8.3.min.js; ``$.fn.jquery = "1.8.3"``). A content pattern without a ``v``
@@ -133,17 +148,15 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, i
     parts = rel.rsplit("/", 2)
     base = parts[-1]
     parent = parts[-2] if len(parts) > 1 else ""
-    for name, fre, pats, requires, dre in _js_libs():
+    found = _constant_matches(text)
+    for name, fre, _, _, dre in _js_libs():
         fm = fre.match(base) if fre is not None else None
         const = None
-        if not (requires and not all(r in text for r in requires)):
-            for p in pats:
-                m = p.search(text)
-                if m:
-                    v = m.groupdict().get("v")
-                    const = (name, v, "version constant" if v else "identifying text", m.start(),
-                             " ".join(m.group(0).split())[:120])
-                    break
+        m = found.get(name)
+        if m:
+            v = m.groupdict().get("v")
+            const = (name, v, "version constant" if v else "identifying text", m.start(),
+                     " ".join(m.group(0).split())[:120])
         dm = dre.match(parent) if dre is not None and const and not const[1] else None
         if dm:  # identified by its text, released as the folder says
             const = (name, dm.group("v"), "identifying text and directory name", const[3], f"{parent}/{base}: {const[4]}")

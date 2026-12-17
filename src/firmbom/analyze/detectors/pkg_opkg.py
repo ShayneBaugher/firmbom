@@ -66,13 +66,20 @@ def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
     out: list[Candidate] = []
     for para in paras:
         name = para.get("Package", "").strip()
-        if not name or "not-installed" in para.get("Status", ""):
+        if not name or "not-installed" in para.get("Status", "") or _stub(root, pre, info_dir, name, para):
             continue
         try:
             out.append(_package(root, sp, pre, info_dir, name, para, ns))
         except Exception:  # noqa: BLE001
             log.debug("skipping malformed opkg record %r in %s", name, sp, exc_info=True)
     return out
+
+
+def _stub(root, pre: str, info_dir: str, name: str, para: dict[str, str]) -> bool:
+    """A package that installs nothing but placeholder files ships no code: OpenWrt's "libiconv" and "libintl"
+    built against the C library's own functions (Version "7", only /tmp/.libiconv-placeholder)."""
+    files = _installed_files(root, pre, info_dir, name, para)
+    return bool(files) and all(f.endswith("-placeholder") for f in files)
 
 
 def _package(root, sp, pre, info_dir, name, para, ns) -> Candidate:

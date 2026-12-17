@@ -677,6 +677,8 @@ def detect_dotnet(view, facts) -> list[Candidate]:
         culture = dn.get("culture")
         base = name[:-len(".resources")] if culture and name.endswith(".resources") else name
         version = _informational_version(vi) or dn.get("version")
+        if version == "1.0.0.0" and dn.get("version") == "1.0.0.0":
+            version = None  # the project template's default: an assembly nobody versioned (plupload's Moxie.dll)
         token = dn.get("public_key_token")
         company = (vi.get("CompanyName") or "").strip()
         legal = (vi.get("LegalCopyright") or "").strip()

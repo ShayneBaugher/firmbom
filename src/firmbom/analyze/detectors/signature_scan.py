@@ -11,10 +11,12 @@ Two sources of sightings:
 
 from __future__ import annotations
 
+import json
 import re
 import struct
 from collections import defaultdict
-from pathlib import PurePosixPath
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
@@ -121,20 +123,24 @@ def _stem_regex(stem: str) -> re.Pattern:
 
 
 _MAGIC_NO = b"\x1c\x04\x1e\xf1"  # libmagic's MAGICNO (0xF11E041C), little-endian
-_MAGIC_ENTRY = 376  # sizeof(struct magic) in compiled databases of file 5.x
+# sizeof(struct magic) over the releases of file 5.x (232 bytes in 5.04, 344 in 5.29..5.32, 432 in 5.45), largest first
+_MAGIC_ENTRIES = (432, 376, 344, 312, 296, 280, 264, 248, 232, 216, 200)
 
 
 def magic_db_span(data: bytes) -> tuple[int, int] | None:
     """(start, end) of a compiled libmagic database embedded in ``data``: the header entry (magic number,
-    format version, the two sets' entry counts) followed by that many fixed-size entries. The magic number as
-    an instruction operand in code has no plausible header."""
+    format version, the two sets' entry counts, the rest of one entry zero) followed by that many fixed-size
+    entries. The entry size is the largest one whose header padding is all zero and whose database fits. The magic
+    number as an instruction operand in code has no plausible header."""
     i = data.find(_MAGIC_NO)
     while i >= 0:
         if i + 16 <= len(data):
             ver, n0, n1 = struct.unpack_from("<III", data, i + 4)
-            end = i + _MAGIC_ENTRY * (1 + n0 + n1)
-            if 2 <= ver <= 64 and 0 < n0 + n1 < 1_000_000 and end <= len(data):
-                return i, end
+            if 2 <= ver <= 64 and 0 < n0 + n1 < 1_000_000:
+                for size in _MAGIC_ENTRIES:
+                    end = i + size * (1 + n0 + n1)
+                    if end <= len(data) and not data[i + 16:i + size].strip(b"\x00"):
+                        return i, end
         i = data.find(_MAGIC_NO, i + 1)
     return None
 
@@ -284,6 +290,10 @@ def _linkage_hits(facts, db, node: Node, regions: list[Region] | None, strings: 
                     kept.append(h)
             hits = kept
         defined = ef.get("defined_symbols") or ()
+        imported = ef.get("imported_sample") or ()
+        if imported:
+            own = [*defined, *(ef.get("exported_sample") or ())]
+            hits = [h for h in hits if not _names_imports(db.signatures[h.sig], h, imported, own)]
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
         found = {h.sig for h in hits}
@@ -339,6 +349,11 @@ def _settle_hits(facts, db, node: Node, regions: list[Region] | None, hits: list
                 and all(_REL_TUPLE.fullmatch(v) for v in vs):
             top = max(vs, key=lambda v: tuple(int(x) for x in v.split(".")))
             hits = [h for h in hits if h.sig != sid or not h.version or h.version == top]
+    hits = [h for h in hits if h.version or not _sibling_code(db, node, h.sig)]
+    hits = _without_release_tables(db, node, hits)
+    # a project stating a tag for its release (iproute2's snapshot date "200602") names the release the tag stands for
+    hits = [Hit(h.sig, db.signatures[h.sig].version_keys[h.version], h.offset, h.text, own=h.own)
+            if h.version in db.signatures[h.sig].version_keys else h for h in hits]
     # an entry that sets own_identity states the file's own identity in its release or, versionless, in its markers
     # (a program's own usage and error texts: "usage: wifitool athX cmd args"), not in a consumer's mention of it
     return [Hit(h.sig, h.version, h.offset, h.text, own=True)
@@ -347,6 +362,62 @@ def _settle_hits(facts, db, node: Node, regions: list[Region] | None, hits: list
 
 
 _ARCHIVE_MEMBER = re.compile(r"(?:^|/)([^/]+\.a)/[^/]+\.o$")
+
+@lru_cache(maxsize=1)
+def _shared_code() -> dict[str, list[str]]:
+    """data/shared_code.json: component name -> the projects whose own files carry its code too."""
+    path = Path(__file__).resolve().parents[2] / "data" / "shared_code.json"
+    return {k: v for k, v in json.loads(path.read_text(encoding="utf-8")).items() if not k.startswith("_")}
+
+
+def _sibling_code(db, node: Node, sid: str) -> bool:
+    """The file is by name another project's own, and that project shares this one's source (wpa_supplicant and
+    hostapd are one tree; PHP carries its own fastcgi.c with libfcgi's constants): a sighting there without a
+    release is the file's own project."""
+    others = _shared_code().get(db.signatures[sid].name, ())
+    base = PurePosixPath(node.path).name.lower()
+    return any(o in db.signatures and _file_of(db.signatures[o], node.path, base) for o in others)
+
+
+TABLE_RELEASES = 3  # releases of one project this close together are rows of a table
+TABLE_GAP = 2048    # bytes from one row's release to the next
+
+
+def _distinct_releases(versions: Iterable[str]) -> int:
+    """How many releases are stated, a release and its own longer form ("5.1", "5.1.5") counting once."""
+    vs = set(versions)
+    return sum(1 for v in vs if not any(w != v and w.startswith(v + ".") for w in vs))
+
+
+def _without_release_tables(db, node: Node, hits: list[Hit]) -> list[Hit]:
+    """Three or more releases of one project stored next to each other are a lookup table or database about that
+    project (an encoder table mapping library builds to releases, file-type descriptions), not builds of it: a
+    file holds at most one or two copies of a library's code. The rows are dropped; a file that is the project's own
+    by name still names it, without a release. Toolchain records (one compiler string per object linked in) and
+    the program's own banners are not rows."""
+    rows: dict[str, list[Hit]] = defaultdict(list)
+    for h in hits:
+        if h.version and h.offset and not h.own and db.signatures[h.sig].category != "toolchain":
+            rows[h.sig].append(h)
+    drop: dict[int, Hit] = {}
+    named: dict[str, Hit] = {}
+    base = PurePosixPath(node.path).name.lower()
+    for sid, found in rows.items():
+        found.sort(key=lambda h: h.offset)
+        run = [found[0]]
+        for h in [*found[1:], None]:
+            if h is not None and h.offset - run[-1].offset <= TABLE_GAP:
+                run.append(h)
+                continue
+            if _distinct_releases(r.version for r in run) >= TABLE_RELEASES:
+                drop.update((id(r), r) for r in run)
+                if _file_of(db.signatures[sid], node.path, base):
+                    named.setdefault(sid, Hit(sid, None, run[0].offset, run[0].text))
+            run = [h]
+    if not drop:
+        return hits
+    kept = [h for h in hits if id(h) not in drop]
+    return kept + [h for sid, h in sorted(named.items()) if not any(k.sig == sid for k in kept)]
 
 
 def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
@@ -511,6 +582,16 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
         return any(hint_in_name(hint, lib) and lib.split(".so", 1)[0] != stem
                                      for hint in own for lib in needed)
     return any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
+
+
+def _names_imports(sig: Signature, h: Hit, imported: Iterable[str], own: Iterable[str]) -> bool:
+    """A sighting by identifiers alone in a program that imports the component's functions and defines none: its
+    messages name what it calls ("mbedtls_ssl_handshake returned %d"), whether or not the file records the library
+    as needed (a plugin taking it from its host program)."""
+    if h.version or not h.text.startswith("markers: ") or not sig.markers:
+        return False
+    prefixes = tuple(sig.markers)
+    return any(s.startswith(prefixes) for s in imported) and not any(s.startswith(prefixes) for s in own)
 
 
 _BARE_FORMAT = re.compile(r"[\w.+-]+ %s")

@@ -67,8 +67,15 @@ def strip_c_comments(text: str) -> str:
     return "".join(out)
 
 
+# a build template's slot no build filled in: "%D" "%C" (OpenWrt), "@VERSION@" (autoconf, CMake), "${VERSION}",
+# "$(VERSION)", "{{version}}"; a value made only of such slots states nothing
+_SLOT = r"(?:%[A-Za-z]|@[A-Za-z_]\w*@|\$\{[^}]*\}|\$\([^)]*\)|\$[A-Za-z_]\w*|\{\{[^}]*\}\})"
+_UNFILLED = re.compile(rf"{_SLOT}(?:[\s._+~-]*{_SLOT})*")
+
+
 def parse_kv(text: str) -> dict[str, str]:
-    """KEY=VALUE lines (os-release, build.prop, openwrt_release). First occurrence wins."""
+    """KEY=VALUE lines (os-release, build.prop, openwrt_release). First occurrence wins. A value that is only
+    unfilled template slots reads as empty."""
     out: dict[str, str] = {}
     for line in text.splitlines():
         s = line.strip()
@@ -79,7 +86,7 @@ def parse_kv(text: str) -> dict[str, str]:
         if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
             v = v[1:-1]
         if k and k not in out:
-            out[k] = v
+            out[k] = "" if _UNFILLED.fullmatch(v) else v
     return out
 
 
