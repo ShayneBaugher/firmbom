@@ -228,6 +228,22 @@ def _image_strings(view) -> tuple[set[bytes], dict[bytes, list[str]]]:
     return strs, where
 
 
+def _file_with_bytes(view, needle: bytes) -> str | None:
+    """"path#0xoffset" of the first file (in the order _image_strings reads them) whose bytes hold ``needle``."""
+    for _sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in SCAN_FMTS or (node.size or 0) < len(needle):
+            continue
+        try:
+            data = view.read(node, SCAN_LIMIT)
+        except OSError:
+            continue
+        pos = data.find(needle)
+        if pos >= 0:
+            return f"{node.path}#0x{pos:x}"
+    return None
+
+
 def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
     """{component: [matched feature values]} for the components named at ``min_features``, and the total matched."""
     named: dict[str, list[tuple[str, str]]] = {}
@@ -275,6 +291,14 @@ ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24
 # "segger") keeps the RTT control block's ID reversed, static const char _aInitStr[] = "\0\0\0\0\0\0TTR REGGES", so that
 # a debugger scanning RAM for "SEGGER RTT" never finds the copy in flash: no other source writes it.
 ZEPHYR_MODULE_CONSTANTS = ((re.compile(rb"^TTR REGGES$"), "segger", "the reversed RTT control block ID of SEGGER_RTT.c"),)
+# A constant table one module's source defines, as raw bytes of the image (not a string). TinyCrypt's ecc.c defines
+# curve_secp256r1 as one struct whose p and n follow each other as little-endian 32-bit words; mbedtls (the other
+# Zephyr crypto module) keeps p, b, gx, gy and n as separate arrays, and micro-ecc (same layout, TinyCrypt's origin)
+# is not a Zephyr module. Corpus D Zephyr 3.7: present in the one image that links tinycrypt's ecc.c, absent in the
+# ten others.
+_P256_P = bytes.fromhex("ffffffff00000001000000000000000000000000ffffffffffffffffffffffff")[::-1]
+_P256_N = bytes.fromhex("ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551")[::-1]
+ZEPHYR_MODULE_TABLES = ((_P256_P + _P256_N, "tinycrypt", "TinyCrypt's secp256r1 curve struct (p then n)"),)
 ZEPHYR_DRIVER_CONFIDENCE = 0.85
 _ELF_MACHINE_ARCH = {94: "xtensa", 243: "riscv"}
 
@@ -524,6 +548,14 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                     method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
                     f"{what}", location=(where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+        for table, module, what in ZEPHYR_MODULE_TABLES:
+            if module not in mods or module in named or module in {c for c, _h, _e in todo}:
+                continue
+            loc = _file_with_bytes(view, table)
+            if loc is not None:
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"{what}", location=loc, quote=table[:16].hex(), confidence=ZEPHYR_DRIVER_CONFIDENCE)))
     for comp, hits, ev in todo:
         # an implied component's evidence location may carry an offset (app.bin#0x20, the application descriptor);
         # its file is the part before it, so the component shares its file with the framework that holds it

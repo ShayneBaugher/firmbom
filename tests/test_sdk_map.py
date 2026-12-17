@@ -533,6 +533,25 @@ def test_a_constant_of_a_modules_own_source_implies_the_module(tmp_path):
     assert "segger" not in {c.name for c in found}
 
 
+def test_a_modules_constant_table_in_the_images_bytes_implies_the_module(tmp_path):
+    """TinyCrypt's secp256r1 struct (p then n, little-endian words): raw bytes, not a string. The same constants as
+    separate arrays in another order (mbedtls: p, b, ..., n) imply nothing."""
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    rel = {"family": "zephyr", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"kernel": [["string", "acme kernel banner one"], ["string", "acme kernel banner two"],
+                                     ["string", "acme kernel banner three"]]},
+           "vendored": {}, "manifest": {}, "modules": {"tinycrypt": {"revision": "def456", "path": "modules/crypto/tinycrypt"}}}
+    pack = smap.load(_pack_file(tmp_path, rel))
+    base = _elf_like("acme kernel banner one", "acme kernel banner two", "acme kernel banner three")
+    found = {c.name: c for c in smap.candidates(StubView({"zephyr.bin": base + b"\x08\x00\x00\x00" + smap._P256_P
+                                                          + smap._P256_N + b"\x01" * 8}), [zephyr], pack)}
+    tc = found["tinycrypt"]
+    assert tc.evidence[0].method == "sdk-map-implied" and tc.files == ["zephyr.bin"]
+    apart = base + smap._P256_P + b"\x5a" * 32 + smap._P256_N
+    assert "tinycrypt" not in {c.name for c in smap.candidates(StubView({"zephyr.bin": apart}), [zephyr], pack)}
+
+
 def test_a_stated_release_with_no_feature_in_the_image_still_implies_but_establishes_nothing(tmp_path):
     # a small sample: the banner states 9.9.9, no feature of any release is in the image; the module the release's
     # own constant implies is named, versionless, with the stated release as its range
