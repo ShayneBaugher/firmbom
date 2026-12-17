@@ -124,6 +124,14 @@ def test_features_are_log_tags_strings_symbols_and_source_paths():
     assert ("source-path", "components/acme_net/src/net.c") in feats
 
 
+def test_a_cpp_sources_c_linkage_definition_is_a_symbol():
+    src = ('extern "C" esp_err_t acme_flash_init(void)\n{\n    return 0;\n}\n'
+           'extern "C" {\n#include "x.h"\n}\nextern "C" int acme_declared_only(void);\n')
+    feats = bs.features_of(src, "components/acme_flash/src/api.cpp")
+    assert ("symbol", "acme_flash_init") in feats
+    assert ("symbol", "acme_declared_only") not in feats
+
+
 def test_index_keeps_only_features_unique_to_one_component(tmp_path):
     tgz = tmp_path / "idf.tar.gz"
     tgz.write_bytes(_tgz(_idf_tree()))
