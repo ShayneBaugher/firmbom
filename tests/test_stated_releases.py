@@ -7,14 +7,14 @@ import json
 import re
 from pathlib import Path
 
-from firmbom.analyze.detectors import pkg_apk, pkg_opkg, web_assets
+from firmbom.analyze.detectors import pkg_apk, pkg_opkg, pkg_rpm, web_assets
 from firmbom.compose.comp import _Comp
 from firmbom.compose.passes.releases import ReleaseReaders
 from firmbom.compose.passes.stated import StatedReleases, _licence_entry
 from firmbom.model import Evidence
 from firmbom.scan import scan
 from test_build_paths import _elf, _tar
-from test_pkgdb import by_name, run, scan_dir
+from test_pkgdb import by_name, make_sqlite, rpm_blob, run, scan_dir
 
 # PTXdist: tabs after the colons, its own URL as every package's Source
 PTX_STATUS = ("Package:\tlibacme\nVersion:\t2.1.0\nSource: \thttp://www.ptxdist.org/\n"
@@ -55,6 +55,12 @@ def test_apk_database_under_usr(tmp_path: Path):
     tree = scan_dir(tmp_path, {"usr/lib/apk/db/installed": "P:acme\nV:1.2-r0\n\n", "bin/sh": b"sh",
                                "etc/hostname": "x"})
     assert [(c.name, c.version) for c in run(pkg_apk, tree)] == [("acme", "1.2-r0")]
+
+
+def test_rpm_database_under_usr_share(tmp_path: Path):
+    blob = make_sqlite(tmp_path / "src.sqlite", [rpm_blob("acmeos", "2.0", "1", files=("/usr/bin/acme",))])
+    tree = scan_dir(tmp_path, {"usr/share/rpm/rpmdb.sqlite": blob, "usr/bin/acme": b"a"})
+    assert [(c.name, c.version) for c in run(pkg_rpm, tree)] == [("acmeos", "2.0-1")]
 
 
 HEADERS = {
