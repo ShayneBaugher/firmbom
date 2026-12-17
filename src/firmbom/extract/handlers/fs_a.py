@@ -358,7 +358,7 @@ def _register_lzma_compressor() -> None:
             data = bytes(src)
             # a complete .lzma stream (13-byte header with the size) ...
             try:
-                d = lzma.LZMADecompressor(lzma.FORMAT_ALONE)
+                d = lzma.LZMADecompressor(lzma.FORMAT_ALONE, memlimit=256 << 20)  # the header names the dictionary
                 out = d.decompress(data)
                 if d.eof or len(out) >= (outsize or 0):
                     return out

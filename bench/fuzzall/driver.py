@@ -30,12 +30,27 @@ from typing import Any
 
 from bench import fuzz as F
 
-from . import seedcache
 from .schedule import schedule
 
-# bench.fuzz.select_seeds calls this module-level name: the incremental, content-keyed index replaces its
-# whole-signature one (a handler whose magic changed no longer rescans every image).
-F.g_magic_index = seedcache.g_magic_index
+
+def _fresh_dir(work: Path) -> None:
+    """An empty ``work`` directory (and its parent) for one execution.
+
+    On a busy Windows machine ``shutil.rmtree(..., ignore_errors=True)`` can leave the directory behind (a scanner
+    holds a handle) and the next ``mkdir`` then raised FileExistsError, or lost a race with the removal and raised
+    FileNotFoundError: round 8's cbfs-payload campaign reported a ``crash`` and a ``hang`` that were this, nothing in
+    the handler. Retry briefly and fall back to a fresh sibling name."""
+    run = work.parent
+    for attempt in range(20):
+        shutil.rmtree(run, ignore_errors=True)
+        try:
+            work.mkdir(parents=True)
+            return
+        except OSError:
+            time.sleep(0.05 * (attempt + 1))
+    work.mkdir(parents=True, exist_ok=True)
+    for old in work.iterdir():
+        shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
 
 
 class StructFuzzer(F.Fuzzer):
@@ -75,9 +90,8 @@ class StructFuzzer(F.Fuzzer):
         if h.name in F.SET_INPUT:
             m.info["siblings"] = F.sibling_names(h.name)
         run = self.scratch / "run"
-        shutil.rmtree(run, ignore_errors=True)
-        (run / "work").mkdir(parents=True)
-        ctx = F._base.ExtractContext(F.NullStore(), self.limits, run / "work",
+        _fresh_dir(run / "work")
+        ctx =F._base.ExtractContext(F.NullStore(), self.limits, run / "work",
                                      deadline=time.monotonic() + self.limits.container_timeout_s,
                                      source_length=len(data))
         length = m.length if m.length is not None else m.info.get("region_len")

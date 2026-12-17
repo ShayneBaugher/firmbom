@@ -16,11 +16,10 @@ BSS segments carry no bytes and are recorded in the metadata. The entry point is
 
 from __future__ import annotations
 
-import lzma
 import struct
 
 from ..base import ExtractContext, Handler, NotThisFormat, read_at
-from ..codecs import CodecError
+from ..codecs import CodecError, lzmaalone
 from .mcu_cbfs import _lz4_frame
 
 SEG = struct.Struct(">4sIIQII")
@@ -115,11 +114,7 @@ class CbPayload(Handler):
         if comp == 0:
             return stored
         if comp == 1:
-            d = lzma.LZMADecompressor(lzma.FORMAT_ALONE)
-            try:
-                out = d.decompress(stored, mem + 1)
-            except lzma.LZMAError as ex:
-                raise CodecError(f"lzma: {ex}") from ex
+            out = lzmaalone.decompress(stored, mem)  # the header's dictionary is bounded by the output (see lzmaalone)
         else:
             out = _lz4_frame(stored, mem + 1)
         if len(out) != mem:
