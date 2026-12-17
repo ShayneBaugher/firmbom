@@ -35,6 +35,7 @@ import re
 from dataclasses import dataclass
 from typing import Iterable
 
+from ..core.clean import utf8
 from . import code_features as cf
 
 FORMAT = "firmbom-patch-pack/1"
@@ -52,7 +53,7 @@ _NUM = re.compile(r"-?(?:0x[0-9a-fA-F]+|\d+)")
 
 
 def _tok_id(text: str) -> int:
-    return int.from_bytes(hashlib.blake2b(text.encode("utf-8"), digest_size=8).digest(), "big") % _M
+    return int.from_bytes(hashlib.blake2b(utf8(text), digest_size=8).digest(), "big") % _M
 
 
 def _seq_hash(ids: Iterable[int]) -> int:
