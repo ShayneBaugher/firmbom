@@ -94,6 +94,7 @@ from .passes.placement import (EXACT_BASES, FACT_PROPS, FINGERPRINT_PROPS, LANG_
                                _variant_names, _yara_marker, _yara_marker_only, file_relates)
 from .passes.placement import PlacementPasses
 from .passes.merges import MergePasses
+from .passes.twins import TwinPasses
 _ANDROID_ABI = re.compile(r"\.(?:apk|aab|xapk|apks|apex)/(?:[^/]+/)*?lib/(arm64-v8a|armeabi-v7a|armeabi|x86_64|x86|"
                           r"mips64|mips|riscv64)/[^/]+\.so$")
 
@@ -137,6 +138,15 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
     # 4. unattributed executables
     ("_proprietary", {}),
     ("_merge_split_projects", {}),  # W4: one project's files sighted apart in one place are one component
+    # one real thing once, under its project's name (passes/twins.py)
+    ("_map_vendor_feed_packages", {}),
+    ("_fold_module_files", {}),
+    ("_fold_statements", {}),
+    ("_fold_unversioned_twins", {}),
+    ("_nest_source_packages", {}),
+    ("_nest_c_library_parts", {}),
+    ("_nest_compiler_runtime", {}),
+    ("_nest_bundled_parts", {}),
     ("_record_compilers", {}),
     # 5. finalize
     ("_finalize_owners", {}),
@@ -158,7 +168,7 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 
 
-class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses):
+class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses, TwinPasses):
     def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts

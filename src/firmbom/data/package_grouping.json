@@ -1,0 +1,27 @@
+{
+  "_comment": "Grouping rules (compose/passes/twins.py). feed_projects: a vendor feed's package name without the vendor prefix -> the project it builds, used only when no signature sighting names the project in the package's own files. c_library_parts: toolchain packages that are parts of the C library package built from the same source. compiler_runtime: toolchain packages that are parts of the compiler of their release series. bundled_parts: a library -> the libraries its release files carry inside them.",
+  "feed_projects": {
+    "dnsmasq": "dnsmasq",
+    "dropbear": "dropbear",
+    "igmpproxy": "igmpproxy",
+    "lighttpd": "lighttpd",
+    "minidlna": "minidlna",
+    "miniupnpd": "miniupnpd",
+    "ndisc": "ndisc6",
+    "openvpn": "openvpn",
+    "proftpd": "proftpd",
+    "radvd": "radvd",
+    "samba": "samba",
+    "vsftpd": "vsftpd",
+    "wide-dhcpv6": "wide-dhcpv6",
+    "wireless-tools": "wireless-tools",
+    "xl2tpd": "xl2tpd"
+  },
+  "c_library_parts": ["ldconfig", "ldd", "libanl", "libcrypt", "libdl", "libnsl", "libpthread", "libresolv", "librt", "libutil"],
+  "compiler_runtime": ["libatomic", "libgcc", "libgomp", "libquadmath", "libstdcpp"],
+  "bundled_parts": {
+    "bootstrap": ["normalize.css"],
+    "ffmpeg": ["libavcodec", "libavdevice", "libavfilter", "libavformat", "libavutil", "libpostproc", "libswresample", "libswscale"],
+    "jquery": ["sizzle"]
+  }
+}
