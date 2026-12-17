@@ -1231,11 +1231,12 @@ class Extractor:
         """Members only the set of a container's members explains: numbered parts of a split archive joined into
         one (arc_split), an OSTree repository's commits checked out (arc_ostree), EWF segments, sparse parts and RAR
         volumes gathered into one member. A failure leaves the members as they are and is recorded on the node."""
-        from .handlers import arc_ostree, arc_split, eng4_sparseset, eng5_rarset, fs3_ewf_set
+        from .handlers import arc_ostree, arc_split, eng4_sparseset, eng5_rarset, fs3_ewf_set, fs6_lvmset
         extra: list[Entry] = []
         for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries),
                          ("ewf set", fs3_ewf_set.join_entries), ("sparse set", eng4_sparseset.join_entries),
-                         ("rar volume set", eng5_rarset.join_entries)):
+                         ("rar volume set", eng5_rarset.join_entries),
+                         ("lvm2 volume group", fs6_lvmset.join_entries)):
             try:
                 new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
             except LimitExceeded:
