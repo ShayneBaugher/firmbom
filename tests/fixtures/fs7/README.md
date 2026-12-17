@@ -1,5 +1,15 @@
 # fs7 fixtures (round 7, lane fs)
 
+## ZFS on several devices
+
+`zfs7_<pool>_dev<N>.img.xz`: 64 MiB device images (xz), written by the Ubuntu 6.8.0-155 kernel's OpenZFS 2.2 module in
+QEMU/TCG with `mkzfs7.sh OUTDIR NDEV TYPE [gang]` (`zpool create -o ashift=12 -O compression=lz4`, populated by `tar -x`,
+exported). `zfs7_tree.json` is the listing of the source tree the script generates (SHA-256, link targets), taken from
+the source. Pools: `zr1` = raidz1 of 3 devices, `zr2` = raidz2 of 4, `zs` = two top-level devices (stripe), `zm` = mirror
+of 2 (only `dev1` is committed: either side holds the whole pool), `zg` = one device with `metaslab_force_ganging=8192`
+and `metaslab_force_ganging_pct=100` so every block over 8 KiB is a gang block. A raidz3 pool of 5 devices was checked
+the same way but is not committed (size).
+
 ## bcachefs
 
 `bcachefs_{a,b,c,d}.img.xz`: 128 MiB images, xz-compressed (each under 50 KB). Written by the Ubuntu 6.8.0-155 kernel's
