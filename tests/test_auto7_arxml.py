@@ -58,9 +58,22 @@ def test_definitions_only_arxml_is_opened_and_matches_an_independent_count(tmp_p
     assert all(ln.split("\t")[1].startswith("/") for ln in lines)
 
 
-def test_arxml_with_a_root_and_nothing_in_it_is_still_not_this_format(tmp_path):
-    t = run(tmp_path, b'<?xml version="1.0"?>\n<AUTOSAR><AR-PACKAGES></AR-PACKAGES></AUTOSAR>\n', "empty.arxml")
+def test_complete_arxml_skeleton_is_opened_empty_and_a_cut_one_is_not_this_format(tmp_path):
+    body = b'<?xml version="1.0"?>\n<AUTOSAR xmlns="http://autosar.org/schema/r4.0"><AR-PACKAGES></AR-PACKAGES></AUTOSAR>\n'
+    t = run(tmp_path / "a", body, "empty.arxml")
+    assert t.nodes[0].fmt == "arxml" and t.nodes[0].meta["format_info"]["opened_empty"] is True
+    assert not t.stats.unextracted_containers and not t.stats.errors
+    t = run(tmp_path / "b", body[:-20], "cut.arxml")
     assert not t.nodes[0].extracted
+
+
+def test_kcd_with_no_message_is_opened_empty(tmp_path):
+    body = (b'<?xml version="1.0"?>\n<NetworkDefinition xmlns="http://kayak.2codeornot2code.org/1.0">' +
+            b'<Document name="x" version="1"/><Bus name="Motor" baudrate="500000"/></NetworkDefinition>\n')
+    t = run(tmp_path, body, "empty.kcd")
+    info = t.nodes[0].meta["format_info"]
+    assert t.nodes[0].fmt == "kcd" and info["opened_empty"] is True and info["kcd_buses"] == ["Motor 500000"]
+    assert not t.stats.unextracted_containers
 
 
 def test_unbalanced_and_truncated_arxml_does_not_raise(tmp_path):

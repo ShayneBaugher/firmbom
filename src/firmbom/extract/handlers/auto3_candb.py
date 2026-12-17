@@ -151,7 +151,13 @@ class Kcd(Handler):
                                                f"{s.get('offset', '0')}|{s.get('length', '1')}",
                                                s.get("endianess", "little"), unit)))
         if not msgs:
-            raise NotThisFormat("no Message elements")
+            # a well-formed NetworkDefinition with no message (a skeleton, or nodes and buses only): opened, empty
+            ctx.meta.update(kcd_messages=0, kcd_signals=0, opened_empty=True)
+            if buses:
+                ctx.meta["kcd_buses"] = buses[:64]
+            if nodes:
+                ctx.meta["kcd_nodes"] = nodes[:64]
+            return
         ctx.meta.update(kcd_messages=len(msgs), kcd_signals=len(sigs))
         if buses:
             ctx.meta["kcd_buses"] = buses[:64]

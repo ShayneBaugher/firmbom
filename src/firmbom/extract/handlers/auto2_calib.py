@@ -225,7 +225,12 @@ class Arxml(Handler):
             # still AUTOSAR XML with a root and packages, so list what its packages hold
             counts, rows = _arxml_definitions(text, ctx)
             if not counts:
-                raise NotThisFormat("no software components, modules or package elements in this ARXML")
+                if "</AUTOSAR>" not in text[-4096:]:
+                    raise NotThisFormat("no software components, modules or package elements in this ARXML")
+                # a complete document with no element in any package (a skeleton): opened, nothing to list
+                ctx.meta["arxml_empty"] = True
+                ctx.meta["opened_empty"] = True
+                return
             ctx.meta["arxml_definitions_only"] = True
         ctx.meta["arxml_items"] = counts
         ctx.add_file("components.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
