@@ -152,8 +152,10 @@ def decompress(kind: int, raw: bytes, out_size: int) -> bytes:
 class Vol:
     """The tables of one volume's file-system B-trees, plus access to the data they point to."""
 
-    def __init__(self, tree: B.Tree, roots: dict[int, tuple[Key, int]], ctx):
-        self.tree, self.ctx = tree, ctx
+    BTREES = (B.BT_SNAPSHOTS, B.BT_SUBVOLUMES, B.BT_INODES, B.BT_DIRENTS, B.BT_XATTRS, B.BT_EXTENTS, B.BT_REFLINK)
+
+    def __init__(self, tree: B.Tree, roots: dict[int, tuple[Key, int]], ctx, extra: dict[int, list[Key]] | None = None):
+        self.tree, self.ctx, self.extra = tree, ctx, extra or {}
         self.dev = tree.sb["dev_idx"]
         self.inodes: dict[int, list[Key]] = defaultdict(list)
         self.dirents: dict[int, dict[int, list[Key]]] = defaultdict(lambda: defaultdict(list))
@@ -170,16 +172,22 @@ class Vol:
     # ------------------------------------------------------------------ loading
     def _load(self, roots: dict[int, tuple[Key, int]]) -> None:
         n = 0
-        for bid in (B.BT_SNAPSHOTS, B.BT_SUBVOLUMES, B.BT_INODES, B.BT_DIRENTS, B.BT_XATTRS, B.BT_EXTENTS,
-                    B.BT_REFLINK):
-            if bid not in roots:
-                continue
-            root, level = roots[bid]
-            for k in self.tree.leaves(root, bid, level, 200_000, self.ctx.check):
+        for bid in self.BTREES:
+            leaves = ()
+            if bid in roots:
+                root, level = roots[bid]
+                leaves = self.tree.leaves(root, bid, level, 200_000, self.ctx.check)
+            for k in leaves:
                 n += 1
                 if n > MAX_KEYS:
                     raise Bad("too many keys")
                 self._add(bid, k)
+            for k in self.extra.get(bid, []):  # journal keys: newer than every key read from a node, in journal order
+                n += 1
+                if n > MAX_KEYS:
+                    raise Bad("too many keys")
+                self.tree.seq += 1
+                self._add(bid, k._replace(seq=self.tree.seq))
 
     def _add(self, bid: int, k: Key) -> None:
         if bid == B.BT_SNAPSHOTS:

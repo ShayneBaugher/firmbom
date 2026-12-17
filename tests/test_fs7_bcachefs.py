@@ -6,6 +6,7 @@ The images were written by the Ubuntu 6.8 kernel's bcachefs module; ``bcachefs_t
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import lzma
 import random
@@ -16,6 +17,7 @@ import pytest
 from firmbom.extract.engine import Extractor
 from firmbom.extract.handlers import fs7_bcachefs_btree as B
 from firmbom.extract.handlers import fs7_bcachefs_vol as V
+from firmbom.extract.handlers import fs8_bcachefs_journal as J
 
 FIX = Path(__file__).parent / "fixtures" / "fs7"
 # image -> what it tests
@@ -101,7 +103,8 @@ def test_unclean_encrypted_and_noise(tmp_path):
     img = bytearray(_img("a"))
     sb = B.parse_sb(bytes(img[4096:4096 + 4560]))
     assert sb["clean"] == 1
-    # drop the clean section by renaming its type: the volume is named closed, nothing is guessed
+    # drop the clean section by renaming its type: the roots then come from the journal (fs8_bcachefs_journal), which a
+    # clean shutdown leaves valid, so the tree is the same
     off = 4096 + B.SB_FIXED
     while True:
         n, typ = int.from_bytes(img[off:off + 4], "little"), int.from_bytes(img[off + 4:off + 8], "little")
@@ -114,6 +117,15 @@ def test_unclean_encrypted_and_noise(tmp_path):
     tree, _ = _scan(tmp_path / "u", bytes(img))
     warns = " ".join(str(w) for n in tree.nodes for w in n.meta.get("warnings", []))
     assert "not shut down cleanly" in warns
+    assert [n for n in tree.nodes if n.path.endswith("hello.txt")]
+    # with the journal gone too, nothing is guessed: the volume is named closed
+    sbd = B.find_sb(io.BytesIO(bytes(img)), 0, len(img))
+    bs = J.bucket_sectors(sbd) * 512
+    for b in J.journal_buckets(sbd):
+        img[b * bs:(b + 1) * bs] = bytes(bs)
+    tree, _ = _scan(tmp_path / "nojournal", bytes(img))
+    warns = " ".join(str(w) for n in tree.nodes for w in n.meta.get("warnings", []))
+    assert "flushed journal entry" in warns
     assert not [n for n in tree.nodes if n.path.endswith("hello.txt")]
     noise = bytes(random.Random(3).getrandbits(8) for _ in range(300000))
     tree, _ = _scan(tmp_path / "noise", noise)

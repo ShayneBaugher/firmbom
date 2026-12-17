@@ -12,8 +12,11 @@ too) as a directory at the entry's path. Extents are read through their checksum
 decompressed (lz4, gzip, zstd); a block that fails its checksum is zeros and a warning says so. Extended attributes
 become members ``<path>#xattr/<name>``.
 
-Named closed, with the reason in a warning: encrypted volumes, volumes of several devices, volumes that were not shut
-down cleanly (the roots are then only in the journal), format versions outside 1.0..1.4, big-endian volumes, inode
+A volume that was not shut down cleanly has no ``clean`` section: its roots and newest updates are read from the
+journal (``fs8_bcachefs_journal.py``).
+
+Named closed, with the reason in a warning: encrypted volumes, volumes of several devices, journals the replay cannot
+follow (blacklist, interior-node updates), format versions outside 1.0..1.4, big-endian volumes, inode
 records older than ``inode_v3``.
 """
 
@@ -23,6 +26,7 @@ import struct
 
 from ..base import Handler, NotThisFormat, read_at
 from . import fs7_bcachefs_btree as B
+from . import fs8_bcachefs_journal as J
 from ._fsio import MAX_DEPTH, add_stream
 from .fs7_bcachefs_btree import Bad, Closed
 from .fs7_bcachefs_vol import Vol
@@ -73,8 +77,17 @@ class Bcachefs(Handler):
             if why:
                 return self._closed(ctx, why, info)
             try:
-                roots = B.clean_roots(sb)
-                vol = Vol(B.Tree(f, offset, avail, sb), roots, ctx)
+                tree = B.Tree(f, offset, avail, sb)
+                extra = None
+                if sb["clean"] and 6 in sb["fields"]:
+                    roots = B.clean_roots(sb)
+                else:  # not shut down cleanly: the roots and the newest updates are in the journal
+                    roots, extra = J.replay(tree, sb, ctx.warn, frozenset(Vol.BTREES))
+                    info["replayed_journal"] = True
+                    ctx.warn("bcachefs: the volume was not shut down cleanly; the journal was replayed in memory")
+                vol = Vol(tree, roots, ctx, extra)
+                if tree.torn:
+                    ctx.warn(f"bcachefs: {tree.torn} B-tree write(s) newer than the journal were ignored")
                 self._walk(vol, ctx)
             except Closed as ex:
                 self._closed(ctx, str(ex), info)
