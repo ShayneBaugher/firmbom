@@ -287,6 +287,12 @@ ESP_CHIP_ARCH = {0: "xtensa", 2: "xtensa", 9: "xtensa", 5: "riscv", 12: "riscv",
 # spi_nrfx_spim), so an image carrying such a device name was linked with that HAL's module. The module must be one of
 # the stated release's west projects.
 ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24}$"), "hal_nordic"),)
+# Devices that only a SoC family's own drivers instantiate, by their devicetree node names (node@unit-address, the
+# device name when the node has no label): every name must be a whole string of the image. nRF51/nRF52 put CLOCK at
+# 0x40000000 and GPIO P0 at 0x50000000; Zephyr's clock_control_nrf.c and gpio_nrfx.c drive them through nrfx
+# (nrfx_clock, nrfx_gpiote), so the image links hal_nordic even with no "_nrfx_" device name (logging off).
+ZEPHYR_DEVICE_SETS = (((b"clock@40000000", b"gpio@50000000"), "hal_nordic",
+                       "the nRF5 CLOCK and GPIO devices (clock@40000000, gpio@50000000), driven through nrfx"),)
 # A constant that one module's own source defines, as a NUL-delimited string of the image. SEGGER_RTT.c (module
 # "segger") keeps the RTT control block's ID reversed, static const char _aInitStr[] = "\0\0\0\0\0\0TTR REGGES", so that
 # a debugger scanning RAM for "SEGGER RTT" never finds the copy in flash: no other source writes it.
@@ -540,6 +546,13 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                     method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
                     f"the device name {names[0].decode('ascii')} of a driver built on it", location=(
                         where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
+                    confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+        for devices, module, what in ZEPHYR_DEVICE_SETS:
+            if (all(d in strs for d in devices) and module in mods and module not in named
+                    and module not in {c for c, _h, _e in todo}):
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"{what}", location=(where.get(devices[0]) or [""])[0], quote=devices[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
         for pattern, module, what in ZEPHYR_MODULE_CONSTANTS:
             names = sorted(s for s in strs if pattern.match(s))

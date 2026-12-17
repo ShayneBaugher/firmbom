@@ -513,6 +513,18 @@ def test_driver_device_name_implies_its_hal_module(tmp_path, monkeypatch):
     assert "hal_acme" not in {c.name for c in none}
 
 
+def test_a_soc_familys_device_set_implies_its_hal_module(tmp_path, monkeypatch):
+    monkeypatch.setattr(smap, "ZEPHYR_DEVICE_SETS", (((b"clock@4000", b"gpio@5000"), "hal_acme", "acme devices"),))
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("clock@4000", "gpio@5000"), [zephyr], _zephyr_pack(tmp_path))
+    mod = [c for c in found if c.name == "hal_acme"]
+    assert len(mod) == 1 and mod[0].evidence[0].quote == "clock@4000"
+    # one device of the set is not enough (another SoC can put a GPIO at the same address)
+    one = smap.candidates(_zephyr_image("gpio@5000"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_acme" not in {c.name for c in one}
+
+
 def test_driver_name_of_a_module_the_release_lacks_names_nothing(tmp_path):
     zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
                        owns_files=False)
