@@ -91,6 +91,28 @@ def test_routeros_package_files_outside_the_squashfs(tmp_path: Path):
     assert any("npk-files/boot/kernel/" in f for f in found[("linux_kernel", "5.6.3")])
 
 
+def test_a_kernel_loader_with_a_load_segment_is_carved_not_laid_out_as_flash(tmp_path: Path):
+    """RouterOS 7's mipsbe boot/kernel is an ET_EXEC loader with one small PT_LOAD and no kernel sections; its
+    image follows xz-compressed. It is a kernel (carved for that image), not bare-metal firmware whose load
+    segments make a flash image (which would leave the compressed kernel and initramfs unread)."""
+    import lzma
+    stub = b"\x24\x02\x00\x01" * 64
+    ehdr = (b"\x7fELF\x01\x02\x01" + bytes(9)
+            + struct.pack(">HHIIIIIHHHHHH", 2, 8, 1, 0x80000000, 52, 0, 0, 52, 32, 1, 40, 0, 0))
+    phdr = struct.pack(">8I", 1, 0x100, 0x80000000, 0x80000000, len(stub), len(stub), 5, 0x10)
+    kernel = (ehdr + phdr).ljust(0x100, b"\0") + stub
+    kernel += bytes(0x2000) + lzma.compress(b"\0Linux version 5.6.3 (agent@ci) (gcc version 11.1.0 (GCC)) #2 "
+                                            b"Tue Nov 26 12:44:39 UTC 2024\0" + bytes(4096), format=lzma.FORMAT_XZ)
+    kernel += bytes((1 << 20) - len(kernel) + 16)
+    rootfs = tmp_path / "rootfs.tar"
+    _tar(rootfs, {"/etc/os-release": b"ID=routeros\nVERSION_ID=7.16.2\n"})
+    p = tmp_path / "routeros-7.16.2-mipsbe.npk"
+    p.write_bytes(_npk({"boot/kernel": kernel}, rootfs.read_bytes()))
+    r = scan(p, tmp_path / "w", isolate=False)
+    found = {(c.name, c.version): c.files for c in r.components}
+    assert any("npk-files/boot/kernel/" in f for f in found.get(("linux_kernel", "5.6.3"), [])), sorted(found)
+
+
 def test_rockchip_update_img(tmp_path: Path):
     rootfs_tar = tmp_path / "inner.tar"
     _tar(rootfs_tar, {"/etc/os-release": b"ID=acmeos\nVERSION_ID=4.2\n", "/usr/bin/tool": b"#!/bin/sh\n"})

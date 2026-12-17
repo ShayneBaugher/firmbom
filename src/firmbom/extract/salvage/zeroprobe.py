@@ -22,7 +22,7 @@ MAX_PROBES = 1024
 
 
 def find(engine: Any, path: Any, size: int, matches: list[Match], start: int = 0) -> list[Match]:
-    hs = [h for h in engine._handlers if getattr(h, "zero_probe", False)]
+    hs = [h for h in engine._handlers if h.zero_probe]
     if not hs:
         return []
     found: list[Match] = []

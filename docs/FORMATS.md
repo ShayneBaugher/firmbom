@@ -156,3 +156,12 @@ Details and open items per lane are in `docs/lanes/{engine4,codec4,fs4,harden4,r
 - **File systems:** NILFS2, JFS, UDF virtual (VAT) partitions, WIM LZMS and solid/ESD resources. ext4 fscrypt directories and ReFS are named. bcachefs and ZFS stay closed.
 - **Real images:** U-Boot script images give the script, UEFI TE images become PE, UEFI NVRAM variable stores list variables and Secure Boot certificates, ext fast symlinks with an xattr block, large first zstd blocks in initramfs.
 - **Hardening:** lzop, ELF-appended zip, WinCE over-allocation, `ar` behind a pad; fuzz fixtures in `tests/fixtures/hard/found/`.
+## Added in the fifth unpack round of 2026-12-16
+
+Details and open items per lane are in `docs/lanes/{codec5,fs5,engine5,harden5,real5}.md`.
+
+- **Codecs:** zip PPMd var. I (method 98; freeze restore named), aPLib stream and `AP32` container.
+- **File systems:** squashfs 2.x/3.x little-endian `zlqs` variant, LVM2 logical volumes lying on one physical volume, raw wear-levelled FAT dumps.
+- **Sets:** RAR volume sets that are members of a container (`rar-volume-set`); split files and EWF use the engine's sibling list.
+- **Firmware:** UEFI module facts (`pe_module`), TE data offset by layout, gzip GUID sections, FMP authenticated capsule payloads, Intel ME flash and code partitions (Huffman modules named closed), Chromium `.pak`, ChromeOS firmware vblocks, FAT volumes that end short of their partition.
+- **Hardening:** fuzz seeds for round-4 readers, set-handler fuzz inputs, flash XML cut-off warning, `ar` with a bad first header is carved.

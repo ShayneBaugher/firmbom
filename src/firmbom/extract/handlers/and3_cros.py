@@ -78,6 +78,25 @@ def parse_preamble(raw: bytes) -> dict[str, Any] | None:
     return out
 
 
+def firmware_preamble(raw: bytes) -> dict[str, Any] | None:
+    """The fields of a vboot firmware preamble (``vb2_fw_preamble``: size, signature, version, firmware version, the
+    kernel subkey packed key, the firmware body signature, flags), or None when ``raw`` reads as a kernel preamble.
+    A kernel preamble has a 64-bit load address where the firmware one has the subkey's offset and size, so it is the
+    subkey that tells them apart: it sits inside the preamble, its reserved words are zero and its algorithm is one
+    of the vboot algorithms."""
+    if len(raw) < 108:
+        return None
+    key_off, r0, key_size, r1, alg, r2, key_ver, r3 = struct.unpack_from("<8I", raw, 48)
+    if r0 or r1 or r2 or r3 or alg not in ALGS or key_off < 56 or key_size < 8:
+        return None
+    if 48 + key_off + key_size > len(raw) or key_size != 8 + (ALGS[alg][0] // 32) * 8:
+        return None
+    body = _sig(raw, 80)
+    return {"firmware_version": struct.unpack_from("<I", raw, 40)[0], "subkey_algorithm":
+            f"RSA{ALGS[alg][0]}-{ALGS[alg][1]}", "subkey_version": key_ver, "firmware_body_size": body["data_size"],
+            "preamble_flags": struct.unpack_from("<I", raw, 104)[0]}
+
+
 def _total(f, offset: int, end: int) -> tuple[dict[str, Any], dict[str, Any]] | None:
     kb = parse_keyblock(read_at(f, offset, KEYBLOCK_FIXED))
     if kb is None or offset + kb["size"] >= end:
@@ -204,6 +223,19 @@ class ChromeosKernel(Handler):
                 info["data_key_sha1"] = hashlib.sha1(key).hexdigest()
             copy_region(ctx, f, offset, kb["size"], "keyblock.bin", end)
             copy_region(ctx, f, offset + kb["size"], pre["size"], "preamble.bin", end)
+            fw = firmware_preamble(read_at(f, offset + kb["size"], pre["size"]))
+            if fw is not None:
+                # a firmware verification block (VBLOCK_A/B of a coreboot image): the same keyblock, then a firmware
+                # preamble that signs a body kept elsewhere in the flash; nothing of it follows here
+                info.update(kind="firmware vblock", **fw)
+                for key in ("kernel_version", "body_load_address", "body_size", "kernel_type"):
+                    info.pop(key, None)
+                info["preamble_version"] = f"{pre['major']}.{pre['minor']}"
+                info["checks"] = {"keyblock_signature": "not checked (root key not in the image)",
+                                  "body_signature": "not checked (the firmware body is not in this block)"}
+                ctx.meta["chromeos_kernel"] = info
+                ctx.consumed = kb["size"] + pre["size"]
+                return
             self._body(f, body_at, blen, pre, ctx, info, end)
             info["checks"] = _checks(f, offset, kb, pre, ctx)
             for what, res in info["checks"].items():

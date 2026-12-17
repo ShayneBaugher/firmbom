@@ -35,7 +35,8 @@ def test_lvm2_pv_names_group_and_logical_volumes(tmp_path):
     assert tree.nodes[0].fmt == "lvm2"
     assert info["vg"] == "vgacme" and info["logical_volumes"] == ["root", "data"]
     assert info["device_bytes"] == 24 << 20 and info["data_start"] == 1 << 20
-    assert any("not assembled" in str(w) for w in tree.nodes[0].meta.get("warnings", []))
+    # round 5: the logical volumes lie wholly on this PV, so they are members now (tests/test_fs5_lvm.py)
+    assert {n.path.split("/", 1)[1] for n in tree.nodes[1:] if n.kind == "file"} >= {"vgacme/root.img", "vgacme/data.img"}
 
 
 @pytest.mark.parametrize("name,number", [("m1.img", 0), ("m2.img", 1)])

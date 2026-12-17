@@ -18,6 +18,8 @@ is never joined: it is reported.
 Two ways in:
 
 * ``ArcSplit`` (handler): the first part is read from disk under its real name, as ``firmbom scan x.7z.001`` does.
+  The probe looks at the directory once to decide; the join itself uses the names the engine lists
+  (``sibling_pattern``: plain files beside the input, no links, bounded), so a link in the directory is never read.
   It emits the joined archive as one member and the engine recurses into it.
 * ``join_entries``: the engine's hook for a container whose members include parts (an unpacked vendor release, a
   scanned directory), where the files are blobs without their names on disk.
@@ -316,12 +318,30 @@ def _first_part_set(path: Path, siblings: Iterable[str] | None = None) -> PartSe
     return None
 
 
+def _sibling_pattern(name: str) -> str | None:
+    """Names beside the first part of a set that can belong to it (the handler's ``sibling_pattern``)."""
+    if not _first_part_name(name):
+        return None
+    m = _NUM.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.\d{3,}"
+    m = _ALPHA_PART.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.part[-_][a-z]{2,3}"
+    m = _ALPHA_EXT.match(name)
+    if m:
+        return re.escape(m["stem"]) + r"\.[a-z]{2}"
+    m = _ZIPPART.match(name)
+    return re.escape(m["stem"]) + r"\.(?:z\d{2,}|zip)" if m else None
+
+
 class ArcSplit(Handler):
     name = "arc_split"
     fmt = "split-archive"
     uses_source_name = True
     carvable = False
     priority = 75
+    sibling_pattern = staticmethod(_sibling_pattern)
     magics = [(0, b"PK\x03\x04"), (0, b"PK\x07\x08"), (0, b"7z\xbc\xaf\x27\x1c"), (0, b"\x1f\x8b\x08"),
               (0, b"BZh"), (0, b"\xfd7zXZ\x00"), (0, b"\x28\xb5\x2f\xfd"), (257, b"ustar")]
 
@@ -342,7 +362,8 @@ class ArcSplit(Handler):
 
     def extract(self, src: Path, offset: int, length, ctx: ExtractContext, m: Match):
         src = Path(src)
-        ps = _first_part_set(src, m.info.get("siblings"))
+        listed = m.info.get("siblings")  # the engine's list (plain files beside the input, never links), minus the input
+        ps = _first_part_set(src, None if listed is None else [*(n for n in listed if isinstance(n, str)), src.name])
         if ps is None:
             raise NotThisFormat("not the first part of a complete part set")
         paths = [src.parent / n for n in ps.parts]

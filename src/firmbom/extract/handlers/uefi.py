@@ -17,6 +17,7 @@ from __future__ import annotations
 import lzma
 import struct
 import uuid
+import zlib
 from typing import Any
 
 from ..base import ExtractContext, Handler, NotThisFormat, read_at
@@ -46,6 +47,7 @@ GUID_TIANO = "A31280AD-481E-41B6-95E8-127F4C984779"
 GUID_CRC32 = "FC1BCDB0-7D31-49AA-936A-A4600D9DD083"
 GUID_SIGNED = "0F9D89E8-9259-4F76-A5AF-0C89E34023DF"
 GUID_BROTLI = "3D532050-5CDA-4FD0-879E-0F7F630D5AFB"
+GUID_GZIP = "1D301FE9-BE79-4353-91C2-D23BC959AE0C"  # a gzip member (Qualcomm XBL's firmware volume)
 GUIDED_PROCESSING_REQUIRED = 0x01
 
 
@@ -368,6 +370,20 @@ def _lzma_alone(data: bytes, x86: bool, cap: int = MAX_OUT) -> bytes:
 MAX_SECTION_BYTES = 128 << 20  # all bytes one file's section tree may decompress or copy, at every depth
 
 
+def _gzip_section(data: bytes, cap: int = MAX_OUT) -> bytes:
+    """A gzip GUID-defined section: one gzip member, its CRC and length checked, within `cap`."""
+    d = zlib.decompressobj(31)
+    try:
+        out = d.decompress(data, cap + 1)
+    except zlib.error as e:
+        raise UefiError(f"gzip section: {e}") from None
+    if len(out) > cap:
+        raise UefiError("gzip output exceeds the decompression budget")
+    if not d.eof:
+        raise UefiError("truncated gzip section")
+    return out
+
+
 def _brotli_section(data: bytes, cap: int = MAX_OUT) -> bytes:
     """EDK2 Brotli GUID-defined section: u64 decoded size, optionally a u8 scratch size, then one Brotli stream.
     Needs the optional ``brotli`` (or ``brotlicffi``) module; the output must match the declared size."""
@@ -491,6 +507,8 @@ def parse_sections(data: bytes, depth: int = 0, warn=None, budget: _Budget | Non
                 out += sub(lzh_decompress(payload, tiano=True, cap=budget.left))
             elif g == GUID_BROTLI:
                 out += sub(_brotli_section(payload, cap=budget.left))
+            elif g == GUID_GZIP:
+                out += sub(_gzip_section(payload, cap=budget.left))
             elif g in (GUID_CRC32, GUID_SIGNED) or not attrs & GUIDED_PROCESSING_REQUIRED:
                 out += sub(payload)
             else:

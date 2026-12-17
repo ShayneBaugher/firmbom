@@ -272,6 +272,27 @@ def test_bootloader_is_headline_bytes_and_elf_no(tmp_path):
     assert out["component-bootloader"][0] == "no"
 
 
+def test_an_embedded_module_is_decided_by_its_symbols_and_the_bootloaders_bytes(tmp_path):
+    """micro-ecc has no directory or archive of its own in the manifest (a bootloader-subproject component): uECC_*
+    functions defined in the ELF make it present unless tinycrypt's ecc.c defines them, none makes it absent from the
+    ELF; the headline adds the bootloader, present there only when its curve table is in bootloader.bin."""
+    item = _idf_item(tmp_path, {})
+    truth = {"family": "esp-idf", "modules": [{"name": "micro-ecc", "version": "1.1",
+                                               "purl": "pkg:github/acme/micro-ecc@abc"}]}
+    cus = [f"{IDF}/components/acme_net/net.c"]
+    assert pres._idf_presence(item, truth, cus, {"uECC_verify", "acme_x"}, {})["micro-ecc"][0] == "yes"
+    assert pres._idf_presence(item, truth, cus, {"acme_x"}, {})["micro-ecc"][0] == "no"
+    # tinycrypt (derived from micro-ecc) defines the same uECC_* names: its ecc.c compile unit says whose they are
+    twin = cus + [f"{IDF}/components/acme_bt/common/tinycrypt/src/ecc.c"]
+    assert pres._idf_presence(item, truth, twin, {"uECC_verify"}, {})["micro-ecc"][0] == "no"
+    assert pres._idf_presence(item, truth, None, {"uECC_verify"}, {})["micro-ecc"][0] == "unknown"
+    sig = pres.EMBEDDED["micro-ecc"][1]
+    (item / "bootloader.bin").write_bytes(b"\x01boot" + sig[:40])
+    assert pres._embedded_in_bootloader(item, sig)[0] == "no"
+    (item / "bootloader.bin").write_bytes(b"\x01boot" + sig + b"\x00")
+    assert pres._embedded_in_bootloader(item, sig)[0] == "yes"
+
+
 # ---------------------------------------------------------------- Zephyr presence
 
 def test_zephyr_listed_source_in_cu_makes_module_present(tmp_path):

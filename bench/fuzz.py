@@ -150,6 +150,37 @@ def classify(exc: BaseException) -> str:
     return "untyped"
 
 
+# ---- set-input handlers ------------------------------------------------------------------------------------
+
+# Handlers that match only a file with a set-like name and join the parts beside it (the engine's sibling hook).
+# name of the fuzzed file -> {sibling name: fixture path under tests/fixtures}; the fuzzed file is part 0 / the XML.
+SET_INPUT: dict[str, tuple[str, dict[str, str]]] = {
+    "android-sparse-set": ("system.img_sparsechunk.0",
+                           {f"system.img_sparsechunk.{i}": f"eng4/acme_sparsechunk.{i}" for i in (1, 2)}),
+    "qcom-flash-set": ("rawprogram0.xml",
+                       {f"system_{i + 1}.img": f"eng4/acme_sparsechunk.{i}" for i in range(3)}),
+}
+
+
+def current_file(out: Path, handler: str) -> Path:
+    """The file holding the input being run: ``.current``, or the set-like name a set handler needs (with its
+    sibling parts written beside it, from committed fixtures)."""
+    spec = SET_INPUT.get(handler)
+    if spec is None:
+        return out / ".current"
+    d = out / "set"
+    d.mkdir(parents=True, exist_ok=True)
+    for name, fx in spec[1].items():
+        if not (d / name).exists():
+            (d / name).write_bytes((FIXTURES / fx).read_bytes())
+    return d / spec[0]
+
+
+def sibling_names(handler: str) -> list[str]:
+    spec = SET_INPUT.get(handler)
+    return sorted(spec[1]) if spec else []
+
+
 # ---- handlers, scope, frames -------------------------------------------------------------------------------
 
 def resolve_handler(spec: str) -> Any:
@@ -602,7 +633,7 @@ class Fuzzer:
         self.scratch = self.out / ".scratch"
         shutil.rmtree(self.scratch, ignore_errors=True)
         self.scratch.mkdir(parents=True)
-        self.current = self.out / ".current"
+        self.current = current_file(self.out, self.h.name)
         # one handle for the input: each open costs milliseconds on Windows (on-access scanning), so the probe reuses
         # it, and only the handler's own open of its source path is left per execution
         self.cur_fh = open(self.current, "w+b")
@@ -742,6 +773,8 @@ class Fuzzer:
             return self._exc_finding(e, "probe"), False
         if m is None or m.offset != 0 or (m.length is not None and m.length <= 0):
             return found, False
+        if h.name in SET_INPUT:
+            m.info["siblings"] = sibling_names(h.name)
         run = self.scratch / "run"
         shutil.rmtree(run, ignore_errors=True)
         (run / "work").mkdir(parents=True)
@@ -861,7 +894,8 @@ def campaign(spec: str, *, seconds: float, seed: int, out_root: Path, hang_secon
         if status == "hang" or p.exitcode != 0:
             if status == "exit" and not (out / f".started-{gen}").exists():
                 raise RuntimeError(f"fuzz child for {h.name} failed before its first input: {_read_trace(out)[:2000]}")
-            data = (out / ".current").read_bytes() if (out / ".current").exists() else b""
+            cur = current_file(out, h.name)
+            data = cur.read_bytes() if cur.exists() else b""
             trace = _read_trace(out)
             kind = "hang" if status == "hang" else "crash"
             detail = (f"input ran longer than {hang_seconds:g}s" if kind == "hang"

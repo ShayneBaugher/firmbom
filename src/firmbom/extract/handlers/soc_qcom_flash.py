@@ -92,6 +92,9 @@ class QcomFlashXml(Handler):
         if patches:
             rows = ["\t".join(PATCH_KEYS)] + ["\t".join(p.get(k, "") for k in PATCH_KEYS) for p in patches]
             ctx.add_file("patches.tsv", ("\n".join(rows) + "\n").encode(), meta={"rows": len(patches)})
+        if not re.search(r"</data\s*>\s*\Z", text):
+            ctx.warn("qcom-flash-xml: the document does not end with </data> (cut short?): elements after the cut are "
+                     "not listed")
         if len(progs) >= MAX_ROWS or len(patches) >= MAX_ROWS:
             ctx.warn(f"qcom-flash-xml: more than {MAX_ROWS} elements, the rest are not listed")
 

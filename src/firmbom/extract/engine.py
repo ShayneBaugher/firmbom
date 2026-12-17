@@ -44,7 +44,8 @@ MAX_SIBLING_DIR = 200_000  # directory entries looked at when a handler asks for
 MAX_SIBLINGS = 4096  # names offered
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
-CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
+FS_TAIL_FORMATS = frozenset({"fat", "exfat", "ntfs", "ext2", "ext3", "ext4"})  # volumes that a partition rounds up
+CARVE_LEAVES ={None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
 
 class Tree:
@@ -136,6 +137,7 @@ class Extractor:
         self._salvage_idx: list[tuple[bytes, int, Any]] | None = None  # magics of the not-carvable handlers
         self._salvage_magics: dict[bytes, list[tuple[int, Any]]] | None = None  # magics of 4 bytes and more
         self._pairs_done: set[int] = set()  # nodes already tried as one chip of an interleaved ROM pair
+        self._pe_facts: dict[str, dict | None] = {}  # sha256 of a UEFI module image -> its header facts
 
     def close(self) -> None:
         """End the isolated handler process; scan() and scan_dir() do this when they return."""
@@ -199,7 +201,7 @@ class Extractor:
                                     best, best_prio = m, h.priority
             if best is None and offset == 0:  # formats with no magic (v7 tar): their probe checks a checksum instead
                 for h in self._handlers:
-                    if getattr(h, "zero_probe", False):
+                    if h.zero_probe:
                         m = self._probe(h, f, offset, end)
                         if m is not None and m.offset == offset:
                             return m
@@ -485,6 +487,11 @@ class Extractor:
             node.fmt = m0.fmt
         elif lf:
             node.fmt = lf
+        if m0 is not None and node.meta.get("set_member_of"):
+            # one volume of a set a member hook joined (RAR volumes): the joined member is opened once, with all its
+            # volumes; this one is named, and not opened on its own (that would report the other volumes as missing)
+            node.meta["opened_through"] = node.meta["set_member_of"]
+            return
         if not self.budget.within("depth", used=depth + 1):
             if m0 is not None:
                 self.tree.stats.limits_hit.append(f"max_depth {self.limits.max_depth} reached at {node.path}")
@@ -495,7 +502,12 @@ class Extractor:
                 self._unextracted(node, m0.fmt, f"max_total_bytes {self.limits.max_total_bytes} exhausted")
             return
 
-        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole")):
+        # a format at 0 that stops a little short of the file is the whole file: a partition is rounded up to the next
+        # alignment, so a file system ends some KiB before it (a 1.2 GB FAT seed partition 16 KiB longer than its
+        # volume). The tail is a recorded gap; carving 1.2 GB for it spent the whole probe budget
+        near_whole = (m0 is not None and m0.length is not None and m0.fmt in FS_TAIL_FORMATS
+                      and node.size - m0.length <= min(1 << 20, node.size >> 8))
+        if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole") or near_whole):
             ok = self._extract_into(node, m0, path, depth, queue)
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
@@ -508,7 +520,11 @@ class Extractor:
                 self._salvage_damaged_fs(node, path, depth, queue)
                 self._deep_extract(node, path, depth, queue)
                 return
-        if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
+        # a kernel ELF is carved for its payload (below): the appended-archive hosts (a bare-metal ELF's flash
+        # image among them) would leave a RouterOS loader's xz-compressed kernel and initramfs unread
+        kernel_elf = m0 is None and lf == "elf" and self._is_kernel_elf(path, node.path)
+        if (m0 is None and lf in APPENDED_ARCHIVE_HOSTS and not kernel_elf
+                and self._appended_archive(node, path, depth, queue)):
             return
         if m0 is None and lf is None and "carved_from" not in node.meta and node.size >= 32:
             # a stream with no magic (Brotli, a bare LZ4 block): a handler that opted in decodes it and accepts only on an
@@ -528,7 +544,9 @@ class Extractor:
                 return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
-        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
+        elif (lf not in CARVE_LEAVES and not (kernel_elf or (m0 is not None and lf == "elf"
+                                                             and self._is_kernel_elf(path, node.path)))
+              and not (lf == "ar" and m0 is None)):  # an "!<arch>" string whose first header is no ar header: carve
             if m0 is not None:
                 self._deep_extract(node, path, depth, queue)
             return
@@ -556,7 +574,7 @@ class Extractor:
         # PyInstaller first, then the handlers that declare ``appended`` (installer and self-extractor formats
         # that sit in the executable's overlay, an IOS loader ELF's zip of the real image, a UPX-packed
         # executable), strongest first
-        hosts = [h for h in self._handlers if h.name == "pyinstaller" or getattr(h, "appended", False)]
+        hosts = [h for h in self._handlers if h.name == "pyinstaller" or h.appended]
         for h in sorted(hosts, key=lambda h: (h.name != "pyinstaller", -h.priority)):
             try:
                 with open(path, "rb") as f:
@@ -1068,7 +1086,7 @@ class Extractor:
             if m.length is None and "region_len" not in m.info:
                 m.info["region_len"] = node.size - m.offset
             m.info.setdefault("src_name", src_name)
-            if node.parent is None and getattr(h, "sibling_pattern", None) is not None:
+            if node.parent is None and h.sibling_pattern is not None:
                 m.info["siblings"] = self._siblings(path, src_name, h.sibling_pattern)
             try:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
@@ -1096,17 +1114,18 @@ class Extractor:
                 self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
                 return False
+            empty_volume = h.is_filesystem and meta.get("empty_volume") is True and not warnings
             if not entries and warnings:
                 if warnings:
                     node.meta["warnings"] = warnings[:20]
                 self._unextracted(node, m.fmt, "handler produced no entries")
                 return False
-            if not entries and h.is_filesystem:
+            if not entries and h.is_filesystem and not empty_volume:
                 # a file system the reader accepted but could not list: an empty tree would otherwise read as a
                 # complete extraction (the reason class of an unread layout is unknown format)
                 self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
-            if not entries and not warnings:
+            if not entries and not warnings and not empty_volume:
                 # an empty result is never silent: a cut or damaged archive that lists nothing reads like an empty one
                 warnings = [f"{m.fmt} container yielded no members"]
             if not any(w.startswith("limit:") for w in warnings):
@@ -1160,6 +1179,7 @@ class Extractor:
 
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
         entries = entries + self._sibling_entries(node, entries)
+        self._module_facts(entries)
         if is_fs:
             # The node keeps its own membership (node.root/rel) in any outer filesystem;
             # its children form a new tree rooted at it.
@@ -1193,14 +1213,29 @@ class Extractor:
                 queue.append((child.id, depth + 1))
 
 
+    def _module_facts(self, entries: list[Entry]) -> None:
+        """What the PE or TE image of each UEFI module states about itself (machine, subsystem, module type, debug
+        path), as ``meta["pe_module"]`` of the member (handlers/eng5_pefacts.py). Bounded header reads; one result per
+        distinct image."""
+        from .handlers import eng5_pefacts
+        for e in entries:
+            if e.kind != "file" or not e.sha256 or "uefi_guid" not in e.meta or not e.rel.endswith((".efi", ".te")):
+                continue
+            if e.sha256 not in self._pe_facts:
+                self._pe_facts[e.sha256] = eng5_pefacts.module_facts(self.tree.blob_path(e.sha256))
+            facts = self._pe_facts[e.sha256]
+            if facts:
+                e.meta["pe_module"] = dict(facts)
+
     def _sibling_entries(self, node: Node, entries: list[Entry]) -> list[Entry]:
         """Members only the set of a container's members explains: numbered parts of a split archive joined into
-        one (arc_split), an OSTree repository's commits checked out (arc_ostree). A failure leaves the members as
-        they are and is recorded on the node."""
-        from .handlers import arc_ostree, arc_split, eng4_sparseset, fs3_ewf_set
+        one (arc_split), an OSTree repository's commits checked out (arc_ostree), EWF segments, sparse parts and RAR
+        volumes gathered into one member. A failure leaves the members as they are and is recorded on the node."""
+        from .handlers import arc_ostree, arc_split, eng4_sparseset, eng5_rarset, fs3_ewf_set
         extra: list[Entry] = []
         for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries),
-                         ("ewf set", fs3_ewf_set.join_entries), ("sparse set", eng4_sparseset.join_entries)):
+                         ("ewf set", fs3_ewf_set.join_entries), ("sparse set", eng4_sparseset.join_entries),
+                         ("rar volume set", eng5_rarset.join_entries)):
             try:
                 new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
             except LimitExceeded:

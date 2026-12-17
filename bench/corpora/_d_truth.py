@@ -152,8 +152,8 @@ PREBUILT_MARKERS: list[tuple[str, tuple[str, ...] | None, tuple[str, ...]]] = [
     (r"esp-phy-lib", None, ("register_chipv7_phy", "phy_wakeup_init*")),
     (r"esp-coex-lib", None, ("coex_init", "coex_pre_init*")),
     (r"openthread-lib", None, ("otInstance*",)),
-    # the esp32 Bluetooth controller library carries micro-ecc without debug information (uECC_* symbols, no
-    # compile unit under micro-ecc/)
+    # micro-ecc's uECC_* names (beware: tinycrypt, which NimBLE links, defines the same names; _d_presence.EMBEDDED
+    # tells them apart by tinycrypt's ecc.c compile unit, and its presence is what the scorer reads)
     (r"micro-ecc", None, ("uECC_*",)),
 ]
 ALWAYS_LINKED = {"esp-idf"}  # the framework itself (its version is what the whole image is built from)
