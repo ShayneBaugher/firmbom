@@ -109,6 +109,9 @@ _HEADER_NAME_ONLY = re.compile(r"^(?P<title>[A-Za-z][\w.]{2,40})(?:\s+-\s+.*)?$"
 _HEADER_VERSION_ONLY = re.compile(r"^(?:@version\s+|version:?\s+|v)" + _HEADER_RELEASE + r"$", re.I)
 _STEM_SUFFIXES = re.compile(r"(?:[.-](?:min|slim|full|bundle|pkgd|pack|debug|all))+$")
 _TITLE_FILLER = frozenset({"core", "plugin", "library"})
+_JQUERY_UI_MODULE = re.compile(r"jquery-ui-(?:widget|mouse|position|draggable|droppable|resizable|selectable|sortable|"
+                               r"accordion|autocomplete|button|datepicker|dialog|menu|progressbar|slider|spinner|"
+                               r"tabs|tooltip|effects?(?:-\w+)?)$")
 # file names any application gives its own scripts and sheets: a header agreeing with one names no library
 _GENERIC_STEMS = frozenset({"app", "admin", "api", "base", "bundle", "chunk", "common", "config", "custom", "global",
                             "index", "init", "login", "main", "runtime", "script", "scripts", "site", "style",
@@ -163,6 +166,8 @@ def header_banner(rel: str, text: str) -> tuple[str, str, str | None, int, str] 
             continue
         name = "-".join(words).lower()
         name = NPM_NAMES.get(" ".join(words).lower(), NPM_NAMES.get(name, name))
+        if _JQUERY_UI_MODULE.match(name):  # jQuery UI's own files are its release, not packages of their own
+            name = "jquery-ui"
         lic = _SPDX.search(body)
         return name, version, lic.group("lic") if lic else None, lead.end() - 2, " ".join(line.split())[:160]
     return None

@@ -76,6 +76,11 @@ def test_header_naming_its_own_file_states_the_release(tmp_path: Path):
     assert {(c.name, c.version) for c in found} == set(got.items())
 
 
+def test_a_module_of_jquery_ui_is_jquery_ui():
+    text = "/*!\n * jQuery UI Widget 1.8.14\n * Licensed MIT license\n */\n"
+    assert web_assets.header_banner("js/jquery.ui.widget.js", text)[:2] == ("jquery-ui", "1.8.14")
+
+
 def test_a_header_about_something_else_states_nothing():
     for rel, text in (
             # a vendor's own script: no kept comment, no open-source licence
