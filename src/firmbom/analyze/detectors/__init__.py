@@ -37,6 +37,11 @@ def detectors() -> list[tuple[str, Callable]]:
 
 
 def run_all(view, facts, errors: list[dict], timings: dict[str, float] | None = None) -> list[Candidate]:
+    """Every detector's candidates, each made safe for the documents (``_util.well_formed``). A detector records
+    the files and records it could not read itself (``_util.item``); what still gets out costs that detector's
+    results only."""
+    from ._util import record_failure, well_formed
+
     cands: list[Candidate] = []
     found = detectors()  # imports the modules first, so their import failures are known below
     for name, err in sorted(IMPORT_ERRORS.items()):
@@ -44,11 +49,17 @@ def run_all(view, facts, errors: list[dict], timings: dict[str, float] | None = 
     for name, fn in found:
         t0 = time.monotonic()
         try:
-            res = fn(view, facts) or []
-            cands.extend(c for c in res if isinstance(c, Candidate) and c.name)
+            res = [c for c in fn(view, facts) or [] if isinstance(c, Candidate) and c.name]
         except Exception as e:  # noqa: BLE001
             log.exception("detector %s failed", name)
             errors.append({"where": f"detector {name}", "error": f"{type(e).__name__}: {e}"[:500]})
+            res = []
+        for c in res:
+            try:
+                if well_formed(c) is not None:
+                    cands.append(c)
+            except Exception as e:  # noqa: BLE001 - one malformed candidate, not the detector's others
+                record_failure(facts, f"detector {name}: candidate", e)
         if timings is not None:
             timings[name] = round(time.monotonic() - t0, 3)
     return cands

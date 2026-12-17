@@ -21,8 +21,10 @@ import re
 import time
 import warnings
 
+from ...core.clean import utf8
 from ...model import Candidate, Evidence
 from ..keyformats import pgp_armored, whole_file_keys
+from ._util import item
 
 try:  # optional at import time: without it the detector reports nothing
     from cryptography import x509
@@ -35,9 +37,11 @@ MAX_FILE = 64 << 20
 WHOLE_FILE_KEY_MAX = 16 << 20
 MAX_BLOCKS = 400
 BUNDLE = 10
-PEM_RE = re.compile(rb"-----BEGIN ([A-Z0-9 ]{3,40})-----\r?\n([A-Za-z0-9+/=\r\n:,\- ]{40,65536}?)-----END \1-----")
-PGP_ARMOR_RE = re.compile(rb"-----BEGIN PGP PRIVATE KEY BLOCK-----\r?\n(.{1,65536}?)-----END PGP PRIVATE KEY BLOCK-----",
-                          re.S)
+# (a body never holds "-----": without that, every unterminated BEGIN line scans the next 64 KiB again)
+PEM_RE = re.compile(rb"-----BEGIN ([A-Z0-9 ]{3,40})-----\r?\n"
+                    rb"((?:(?!-----)[A-Za-z0-9+/=\r\n:,\- ]){40,65536}?)-----END \1-----")
+PGP_ARMOR_RE = re.compile(rb"-----BEGIN PGP PRIVATE KEY BLOCK-----\r?\n((?:(?!-----).){1,65536}?)"
+                          rb"-----END PGP PRIVATE KEY BLOCK-----", re.S)
 DER_EXT = re.compile(r"\.(?:der|cer|crt|cert)$", re.I)
 KEY_LABELS = {"PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "DSA PRIVATE KEY", "ENCRYPTED PRIVATE KEY",
               "OPENSSH PRIVATE KEY", "TSS2 PRIVATE KEY"}
@@ -79,7 +83,10 @@ def _cert(der: bytes) -> dict | None:
     # warns on every access to them. They are reported as they are, without the noise.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return _cert_fields(der)
+        try:
+            return _cert_fields(der)
+        except Exception:  # noqa: BLE001 - a certificate whose fields do not decode costs that certificate only
+            return None
 
 
 def _cert_fields(der: bytes) -> dict | None:
@@ -216,7 +223,7 @@ def _cert_candidate(c: dict, files: list[str]) -> Candidate:
 
 
 def _key_candidate(k: dict, files: list[str]) -> Candidate:
-    ident = k.get("public_fingerprint") or hashlib.sha256((files[0] + k["label"]).encode()).hexdigest()
+    ident = k.get("public_fingerprint") or hashlib.sha256(utf8(files[0] + k["label"])).hexdigest()
     crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": {
         "type": "private-key", "format": k.get("format", "PEM")}}
     if k["encrypted"]:  # CycloneDX 1.6 securedBy; an unencrypted key has none (firmbom:key_encrypted says so)
@@ -295,27 +302,28 @@ def detect_crypto_material(view, facts) -> list[Candidate]:
         node = nodes[0]
         if SKIP_EXT.search(node.path):
             continue
-        paths = sorted(n.path for n in nodes)
-        cs, ks = scan_blob(view.blob_path(node), node.path.rsplit("/", 1)[-1])
-        if len(cs) > BUNDLE:
-            expiry = sorted(c["not_after"] for c in cs)
-            weak = sum(1 for c in cs if c["sig_hash"] in ("md5", "sha1"))
-            props = {"firmbom:bundle_certificates": str(len(cs)), "firmbom:bundle_earliest_expiry": expiry[0],
-                     "firmbom:bundle_latest_expiry": expiry[-1],
-                     "firmbom:crypto_properties": json.dumps({"assetType": "certificate"}, sort_keys=True)}
-            if weak:
-                props["firmbom:bundle_weak_signatures"] = str(weak)
-            bundles.append(Candidate(
-                name=f"certificate-bundle:{paths[0].rsplit('/', 1)[-1]}", type="cryptographic-asset", origin="unknown", files=paths,
-                group_key=f"certbundle:{sha}", owns_files=False, properties=props,
-                description=f"certificate bundle ({len(cs)} certificates)",
-                evidence=[Evidence("crypto:certificate-bundle", f"{len(cs)} PEM certificates", paths[0], None, 0.9)]))
-            cs = []
-        for c in cs:
-            certs.setdefault(c["fingerprint"], (c, set()))[1].update(paths)
-        for k in ks:
-            ident = k.get("public_fingerprint") or f"{sha}:{k['label']}"
-            keys.setdefault(ident, (k, set()))[1].update(paths)
+        with item(facts, node.path):
+            paths = sorted(n.path for n in nodes)
+            cs, ks = scan_blob(view.blob_path(node), node.path.rsplit("/", 1)[-1])
+            if len(cs) > BUNDLE:
+                expiry = sorted(c["not_after"] for c in cs)
+                weak = sum(1 for c in cs if c["sig_hash"] in ("md5", "sha1"))
+                props = {"firmbom:bundle_certificates": str(len(cs)), "firmbom:bundle_earliest_expiry": expiry[0],
+                         "firmbom:bundle_latest_expiry": expiry[-1],
+                         "firmbom:crypto_properties": json.dumps({"assetType": "certificate"}, sort_keys=True)}
+                if weak:
+                    props["firmbom:bundle_weak_signatures"] = str(weak)
+                bundles.append(Candidate(
+                    name=f"certificate-bundle:{paths[0].rsplit('/', 1)[-1]}", type="cryptographic-asset", origin="unknown", files=paths,
+                    group_key=f"certbundle:{sha}", owns_files=False, properties=props,
+                    description=f"certificate bundle ({len(cs)} certificates)",
+                    evidence=[Evidence("crypto:certificate-bundle", f"{len(cs)} PEM certificates", paths[0], None, 0.9)]))
+                cs = []
+            for c in cs:
+                certs.setdefault(c["fingerprint"], (c, set()))[1].update(paths)
+            for k in ks:
+                ident = k.get("public_fingerprint") or f"{sha}:{k['label']}"
+                keys.setdefault(ident, (k, set()))[1].update(paths)
     # a private key whose public key is a certificate's in the image: shipped beside it (same directory) or elsewhere
     cert_paths: dict[str, set[str]] = {}
     for c, files in certs.values():

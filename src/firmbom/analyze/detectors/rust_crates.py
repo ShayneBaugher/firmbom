@@ -19,6 +19,7 @@ import mmap
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
+from ._util import item
 
 MAX_FILE = 512 << 20
 MIN_FILE = 1024
@@ -59,14 +60,15 @@ def crate_paths(buf) -> dict:
 
 def _candidate_files(view, facts):
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        size = node.size or 0
-        if not MIN_FILE <= size <= MAX_FILE:
-            continue
-        if node.fmt in EXEC_FORMATS or (node.fmt in (None, "data") and node.root is None):
-            if node.fmt == "elf" and ((facts.elf(node) or {}).get("rust_deps")):
-                continue  # cargo-auditable list is authoritative
-            yield node, sorted(n.path for n in nodes)
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            size = node.size or 0
+            if not MIN_FILE <= size <= MAX_FILE:
+                continue
+            if node.fmt in EXEC_FORMATS or (node.fmt in (None, "data") and node.root is None):
+                if node.fmt == "elf" and ((facts.elf(node) or {}).get("rust_deps")):
+                    continue  # cargo-auditable list is authoritative
+                yield node, sorted(n.path for n in nodes)
 
 
 def detect_rust_crates(view, facts) -> list[Candidate]:

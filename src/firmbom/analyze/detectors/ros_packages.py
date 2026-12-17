@@ -21,15 +21,12 @@ flagged ``firmbom:only_if_unowned`` so the package database keeps ownership. The
 
 from __future__ import annotations
 
-import logging
 import re
 import xml.etree.ElementTree as ET
 
 from ...model import Candidate, Node
-from ._util import SMALL_LIMIT, declared_relations
+from ._util import declared_relations, item, SMALL_LIMIT
 from .pkg_lang import _candidate
-
-log = logging.getLogger("firmbom.detect.ros")
 
 MAX_PACKAGES = 20000
 MAX_FIELD = 512
@@ -102,7 +99,7 @@ def detect_ros(view, facts) -> list[Candidate]:
     manifests: dict[tuple[str, str], Node] = {}  # (prefix, package) -> package.xml
     markers: dict[tuple[str, str], Node] = {}  # (prefix, package) -> ament index marker
     for n in view.leaf_files():
-        try:
+        with item(facts, n.path):
             m = _MANIFEST.match(n.path)
             if m and _prefix_distro(m.group("prefix"))[0]:
                 manifests[(m.group("prefix"), m.group("pkg"))] = n
@@ -110,26 +107,19 @@ def detect_ros(view, facts) -> list[Candidate]:
             m = _AMENT.match(n.path)
             if m and _prefix_distro(m.group("prefix"))[0] and _NAME.match(m.group("pkg")):
                 markers[(m.group("prefix"), m.group("pkg"))] = n
-        except Exception:  # noqa: BLE001
-            log.debug("ros path check failed for %s", n.path, exc_info=True)
 
     out: list[Candidate] = []
     for (prefix, pkg), node in sorted(manifests.items())[:MAX_PACKAGES]:
-        try:
+        with item(facts, node.path):
             marker = markers.get((prefix, pkg))
             c = _package(view, node, pkg, prefix, marker.path if marker is not None else None)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed ROS manifest %s", node.path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     for (prefix, pkg), node in sorted(markers.items())[:MAX_PACKAGES]:
         if (prefix, pkg) in manifests:
             continue  # the manifest names the version; the marker is its evidence
-        try:
+        with item(facts, node.path):
             out.append(_marker_only(node, pkg, _prefix_distro(prefix)[1]))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping ament marker %s", node.path, exc_info=True)
     return out
 
 

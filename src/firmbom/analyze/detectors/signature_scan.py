@@ -20,6 +20,7 @@ from typing import Iterable
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ..rules.yara import MatchTimeout
 from ..rules.index import RELEASE_FORMAT, YARA_DETAIL, YARA_TEXT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
+from ._util import item
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -617,70 +618,71 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
                        by_sha: dict[str, list[Node]]) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in leaves.items():
-        if not sha or sha in matched or not nodes:
-            continue
-        node = nodes[0]
-        if node.fmt != "elf":
-            continue
-        info = facts.elf(node)
-        soname = info.get("soname") if isinstance(info, dict) else None
-        if not isinstance(soname, str):
-            continue
-        stem = soname_stem(soname)
-        if stem is None or (_signature_named(stem) and not soname.startswith("lib")):
-            # a plugin module named after a project the signatures know (PHP's openssl.so extension): its
-            # banner here is the linked library's, which the signature scan has already judged. The project's
-            # own library (libcups.so.2 with "CUPS/2.4.10", libisl.so.23 with "isl-0.27") states its release.
-            continue
-        rx = _stem_regex(stem)
-        found: dict[str, list[tuple[int, str]]] = defaultdict(list)
-        stated: set[str] = set()  # every number after the name, series included
-        for off, text in facts.strings(node):
-            for m in rx.finditer(text):
-                before = text[m.start() - 1:m.start()]
-                after = text[m.end():m.end() + 1]
-                if before in ("/", ".", "@", "\\") or after == "/":
-                    continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
-                if _reference(text, m.start(), m.end()):
-                    continue  # compatibility prose ("relative to the startup directory since apk 2.12.0_rc2")
-                v = m.group("version")
-                stated.add(v)
-                if re.fullmatch(r"\d+\.0", v) or ("." not in v[v.index(".") + 1:] and "-" in m.group(0)):
-                    continue  # an API, protocol or spec series ("ODBC 3.0", "UPnP/1.0", "EXIF-2.1")
-                found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
-        if len(found) > 1 or (found and len(stated) > 1 and all(len(v.split(".")) == 2 for v in stated)):
-            # a library states its own release once: two different numbers after its name ("Vulkan 1.0",
-            # "Vulkan 1.1") are the interface/API versions it speaks, even when one is a ".0" series
-            continue
-        paths = sorted({n.path for n in by_sha.get(sha, nodes)})
-        ambiguous = len(found) > 1
-        for version in sorted(found):
-            occurrences = found[version]
-            evidence = [
-                Evidence(
-                    method="elf:soname-version",
-                    detail=f"'{stem}' followed by a version, soname {soname}",
-                    location=f"{node.path}#0x{off:x}",
-                    quote=quote,
-                    confidence=0.4,
-                )
-                for off, quote in occurrences[:MAX_EVIDENCE]
-            ]
-            props = {"firmbom:soname": soname}
-            if ambiguous:
-                props["firmbom:version_ambiguous"] = "true"
-            out.append(Candidate(
-                name=stem,
-                version=version,
-                type="library",
-                origin=ORIGIN_UNKNOWN,
-                purl_type="generic",
-                files=list(paths),
-                evidence=evidence,
-                properties=props,
-                group_key=f"soname:{stem}",
-                owns_files=False,
-            ))
+        with item(facts, nodes[0].path if nodes else sha):
+            if not sha or sha in matched or not nodes:
+                continue
+            node = nodes[0]
+            if node.fmt != "elf":
+                continue
+            info = facts.elf(node)
+            soname = info.get("soname") if isinstance(info, dict) else None
+            if not isinstance(soname, str):
+                continue
+            stem = soname_stem(soname)
+            if stem is None or (_signature_named(stem) and not soname.startswith("lib")):
+                # a plugin module named after a project the signatures know (PHP's openssl.so extension): its
+                # banner here is the linked library's, which the signature scan has already judged. The project's
+                # own library (libcups.so.2 with "CUPS/2.4.10", libisl.so.23 with "isl-0.27") states its release.
+                continue
+            rx = _stem_regex(stem)
+            found: dict[str, list[tuple[int, str]]] = defaultdict(list)
+            stated: set[str] = set()  # every number after the name, series included
+            for off, text in facts.strings(node):
+                for m in rx.finditer(text):
+                    before = text[m.start() - 1:m.start()]
+                    after = text[m.end():m.end() + 1]
+                    if before in ("/", ".", "@", "\\") or after == "/":
+                        continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
+                    if _reference(text, m.start(), m.end()):
+                        continue  # compatibility prose ("relative to the startup directory since apk 2.12.0_rc2")
+                    v = m.group("version")
+                    stated.add(v)
+                    if re.fullmatch(r"\d+\.0", v) or ("." not in v[v.index(".") + 1:] and "-" in m.group(0)):
+                        continue  # an API, protocol or spec series ("ODBC 3.0", "UPnP/1.0", "EXIF-2.1")
+                    found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
+            if len(found) > 1 or (found and len(stated) > 1 and all(len(v.split(".")) == 2 for v in stated)):
+                # a library states its own release once: two different numbers after its name ("Vulkan 1.0",
+                # "Vulkan 1.1") are the interface/API versions it speaks, even when one is a ".0" series
+                continue
+            paths = sorted({n.path for n in by_sha.get(sha, nodes)})
+            ambiguous = len(found) > 1
+            for version in sorted(found):
+                occurrences = found[version]
+                evidence = [
+                    Evidence(
+                        method="elf:soname-version",
+                        detail=f"'{stem}' followed by a version, soname {soname}",
+                        location=f"{node.path}#0x{off:x}",
+                        quote=quote,
+                        confidence=0.4,
+                    )
+                    for off, quote in occurrences[:MAX_EVIDENCE]
+                ]
+                props = {"firmbom:soname": soname}
+                if ambiguous:
+                    props["firmbom:version_ambiguous"] = "true"
+                out.append(Candidate(
+                    name=stem,
+                    version=version,
+                    type="library",
+                    origin=ORIGIN_UNKNOWN,
+                    purl_type="generic",
+                    files=list(paths),
+                    evidence=evidence,
+                    properties=props,
+                    group_key=f"soname:{stem}",
+                    owns_files=False,
+                ))
     return out
 
 
@@ -696,17 +698,18 @@ def detect_signatures(view, facts) -> list[Candidate]:
     gap_regions: dict[str, list[Region]] = defaultdict(list)
     gap_node: dict[str, Node] = {}
     for sha, nodes in by_sha.items():
-        if sha in targets:
-            continue
-        for n in nodes:
-            if MEDIA_EXT.search(n.path):  # media containers (mp4 boxes): encoder tags, not software
+        with item(facts, nodes[0].path):
+            if sha in targets:
                 continue
-            if _app_resources(n.path):
-                continue
-            regions = _gaps(n)
-            if regions:
-                gap_node.setdefault(sha, n)
-                gap_regions[sha].extend(regions)
+            for n in nodes:
+                if MEDIA_EXT.search(n.path):  # media containers (mp4 boxes): encoder tags, not software
+                    continue
+                if _app_resources(n.path):
+                    continue
+                regions = _gaps(n)
+                if regions:
+                    gap_node.setdefault(sha, n)
+                    gap_regions[sha].extend(regions)
     for sha, regions in gap_regions.items():
         targets.setdefault(sha, (gap_node[sha], regions))
 
@@ -724,17 +727,18 @@ def detect_signatures(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     matched: set[str] = set()
     for sha, (node, regions) in targets.items():
-        hits = _hits_for(facts, db, node, regions) + (named.pop(sha, []) if regions is None else [])
-        if not hits:
-            continue
-        if regions is None:
-            # the same bytes under other names: the development link libfoo.so may be the one scanned while
-            # libfoo.so.1.3.6 carries the release
-            for other in by_sha.get(sha) or ():
-                if other is not node and other.path.rsplit("/", 1)[-1] != node.path.rsplit("/", 1)[-1]:
-                    hits += _realname_releases(db, other, hits)
-        matched.add(sha)
-        out.extend(_signature_candidates(db, sha, by_sha.get(sha) or [node], hits))
+        with item(facts, node.path):
+            hits = _hits_for(facts, db, node, regions) + (named.pop(sha, []) if regions is None else [])
+            if not hits:
+                continue
+            if regions is None:
+                # the same bytes under other names: the development link libfoo.so may be the one scanned while
+                # libfoo.so.1.3.6 carries the release
+                for other in by_sha.get(sha) or ():
+                    if other is not node and other.path.rsplit("/", 1)[-1] != node.path.rsplit("/", 1)[-1]:
+                        hits += _realname_releases(db, other, hits)
+            matched.add(sha)
+            out.extend(_signature_candidates(db, sha, by_sha.get(sha) or [node], hits))
     for sha, hs in sorted(named.items()):
         matched.add(sha)
         out.extend(_signature_candidates(db, sha, by_sha.get(sha) or leaves[sha], hs))
@@ -762,11 +766,10 @@ def detect_version_files(view, facts) -> list[Candidate]:
             for n in nodes:
                 if not path_rx.fullmatch("/".join(n.path.split("/")[-depth:])) or (n.size or 0) > 4096:
                     continue
-                try:
+                text = None
+                with item(facts, n.path):
                     text = view.read(n, 4096).decode("utf-8", "replace")
-                except OSError:
-                    continue
-                m = content_rx.search(text)
+                m = content_rx.search(text) if text is not None else None
                 if not m or not m.group("version"):
                     continue
                 out.append(Candidate(

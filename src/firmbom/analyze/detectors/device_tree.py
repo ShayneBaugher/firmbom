@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ...model import Candidate, Evidence
 from .secure_boot import _read_fdt
+from ._util import item
 
 MAX_MODELS = 40
 
@@ -36,22 +37,23 @@ def detect_device_tree(view, facts) -> list[Candidate]:
     socs: dict[str, dict] = {}
     seen: set[str] = set()
     for n in view.leaf_files():
-        if not n.sha256 or n.sha256 in seen or not (40 <= (n.size or 0) <= 4 << 20):
-            continue
-        if n.fmt not in (None, "data", "fdt", "fdt-fit", "dtb") and not n.path.endswith((".dtb", ".dtbo")):
-            continue
-        seen.add(n.sha256)
-        root = _read_fdt(view.blob_path(n), n.size or 0)
-        ident = board_identity(root) if root is not None else None
-        if ident is None:
-            continue
-        model, compatible = ident
-        soc = compatible[-1]
-        g = socs.setdefault(soc, {"models": set(), "files": [], "compatible": set(), "first": n.path})
-        if model:
-            g["models"].add(model)
-        g["compatible"].update(compatible)
-        g["files"].append(n.path)
+        with item(facts, n.path):
+            if not n.sha256 or n.sha256 in seen or not (40 <= (n.size or 0) <= 4 << 20):
+                continue
+            if n.fmt not in (None, "data", "fdt", "fdt-fit", "dtb") and not n.path.endswith((".dtb", ".dtbo")):
+                continue
+            seen.add(n.sha256)
+            root = _read_fdt(view.blob_path(n), n.size or 0)
+            ident = board_identity(root) if root is not None else None
+            if ident is None:
+                continue
+            model, compatible = ident
+            soc = compatible[-1]
+            g = socs.setdefault(soc, {"models": set(), "files": [], "compatible": set(), "first": n.path})
+            if model:
+                g["models"].add(model)
+            g["compatible"].update(compatible)
+            g["files"].append(n.path)
     out: list[Candidate] = []
     for soc in sorted(socs):
         g = socs[soc]

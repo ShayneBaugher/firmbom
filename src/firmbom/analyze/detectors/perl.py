@@ -18,7 +18,7 @@ import posixpath
 import re
 
 from ...model import Candidate, Evidence
-from ._util import classify_origin
+from ._util import classify_origin, item
 
 log = logging.getLogger(__name__)
 
@@ -26,9 +26,11 @@ MAX_TEXT = 1 << 20
 MAX_PACKLIST = 20000
 _PACKLIST = re.compile(r"/auto/(?P<mod>[A-Za-z_]\w*(?:/\w+)*)/\.packlist$")
 _INSTALL_JSON = re.compile(r"/\.meta/(?P<dist>[^/]+)/install\.json$")
-_VERSION = re.compile(r"""^\s*(?:our\s+)?\$(?:[\w:]*::)?VERSION\s*=\s*(?:qv\(\s*)?['"]?v?(\d[\w.]*?)['"]?\s*\)?\s*;""",
-                      re.M)
-_PACKAGE_VERSION = re.compile(r"^\s*package\s+([\w:]+)\s+v?(\d[\d._]*)\s*[;{]", re.M)
+# (indentation is [^\S\n]*, not \s*: from every line of a run of blank lines \s* reaches its end again)
+_VERSION = re.compile(r"""^[^\S\n]*(?:our\s+)?\$(?:[\w:]*::)?VERSION\s*=\s*(?:qv\(\s*)?['"]?v?(\d[\w.]*?)['"]?\s*"""
+                      r"""(?:\)\s*)?;""", re.M)
+_PACKAGE_VERSION = re.compile(r"^[^\S\n]*package\s+([\w:]+)\s+v?(\d[\d._]*)\s*[;{]", re.M)
+MAX_BASES = 64  # directory prefixes of a .packlist's own path tried as the root its absolute paths are under
 # CPAN::Meta::Spec license strings -> SPDX
 META_LICENSES = {
     "perl_5": "Artistic-1.0-Perl OR GPL-1.0-or-later", "apache_1_1": "Apache-1.1", "apache_2_0": "Apache-2.0",
@@ -55,7 +57,9 @@ def _base(node_path: str, targets: list[str], index) -> str:
     sample = targets[:50]
     best, hits = "", -1
     i = node_path.find("/")
-    while i >= 0:
+    for _ in range(MAX_BASES):
+        if i < 0:
+            break
         base = node_path[:i]
         h = sum(posixpath.normpath(base + p) in index for p in sample)
         if h > hits:
@@ -82,22 +86,19 @@ def detect_perl(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for node in view.leaf_files():
         path = node.path
-        m = _PACKLIST.search(path)
+        m = _PACKLIST.search(path) if path.endswith("/.packlist") else None
         j = None if m else _INSTALL_JSON.search(path)
         if not m and not j:
             continue
         if index is None:
             index = {n.path: n for n in view.tree.nodes if n.kind in ("file", "symlink")}
-        try:
+        with item(facts, path, expected=ValueError):
             if m:
                 c = _packlist(view, node, m.group("mod").replace("/", "::"), index)
             else:
                 c = _install_json(view, node, index)
-        except (OSError, ValueError, UnicodeError):
-            log.debug("skipping %s", path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 
@@ -139,9 +140,9 @@ def _install_json(view, node, index) -> Candidate | None:
                 spdx = META_LICENSES.get(str(x).lower())
                 if spdx:
                     licenses.append(spdx)
-        except ValueError:
-            pass
-    files = [node.path] + ([mm.path] if mm is not None else [])
+        except (ValueError, RecursionError) as e:  # the module stays, without the licence this file states
+            log.debug("%s: %s", mm.path, e)
+    files =[node.path] + ([mm.path] if mm is not None else [])
     return _cand(dist, version, licenses, sorted(files), "package-metadata:cpanm", node.path,
                  f"{data.get('name') or dist} {version or ''}".strip(), str(data.get("name") or "") or None)
 

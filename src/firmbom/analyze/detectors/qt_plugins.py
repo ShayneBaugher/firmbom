@@ -16,6 +16,7 @@ import re
 import struct
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 MAX_READ = 64 << 20
 _PLUGIN_PATH = re.compile(r"(?i)/(?:plugins|qml|imports)/|plugin[^/]*\.(?:so|dll|dylib)(?:\.[\d.]+)?$")
@@ -134,30 +135,31 @@ def detect_qt_plugins(view, facts) -> list[Candidate]:
     sig = get_database().signatures.get("qt")
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt not in ("elf", "pe", "macho") or not any(_PLUGIN_PATH.search(n.path) for n in nodes):
-            continue
-        if (node.size or 0) > MAX_READ:
-            continue
-        try:
-            data = view.read(node, MAX_READ)
-        except OSError:
-            continue
-        md = plugin_metadata(data)
-        if not md:
-            continue
-        iid, cls, ver = str(md.get("IID") or ""), str(md.get("className") or ""), str(md["qt_version"])
-        files = [n.path for n in nodes]
-        quote = f"IID={iid} className={cls} QT_VERSION={ver}"
-        own = _QT_CLASS.match(cls) or any(_QT_FILE.search(n.path) or _QT_QML_DIR.search(n.path) for n in nodes)
-        if iid.startswith("org.qt-project.") and own:
-            out.append(Candidate(
-                name=sig.name if sig else "qt", version=ver, type="framework",
-                supplier=sig.supplier if sig else "The Qt Company", origin=sig.origin if sig else "open-source",
-                licenses=[sig.license] if sig and sig.license else [], purl_type=(sig.purl_type if sig else None) or "generic",
-                cpe=sig.cpe if sig else "qt:qt", files=files, owns_files=True, group_key="sig:qt",
-                evidence=[Evidence("binary:qt-plugin-metadata", f"Qt's own plugin {cls}", node.path, quote, 0.9)],
-                properties={"firmbom:qt_plugins": cls}))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in ("elf", "pe", "macho") or not any(_PLUGIN_PATH.search(n.path) for n in nodes):
+                continue
+            if (node.size or 0) > MAX_READ:
+                continue
+            try:
+                data = view.read(node, MAX_READ)
+            except OSError:
+                continue
+            md = plugin_metadata(data)
+            if not md:
+                continue
+            iid, cls, ver = str(md.get("IID") or ""), str(md.get("className") or ""), str(md["qt_version"])
+            files = [n.path for n in nodes]
+            quote = f"IID={iid} className={cls} QT_VERSION={ver}"
+            own = _QT_CLASS.match(cls) or any(_QT_FILE.search(n.path) or _QT_QML_DIR.search(n.path) for n in nodes)
+            if iid.startswith("org.qt-project.") and own:
+                out.append(Candidate(
+                    name=sig.name if sig else "qt", version=ver, type="framework",
+                    supplier=sig.supplier if sig else "The Qt Company", origin=sig.origin if sig else "open-source",
+                    licenses=[sig.license] if sig and sig.license else [], purl_type=(sig.purl_type if sig else None) or "generic",
+                    cpe=sig.cpe if sig else "qt:qt", files=files, owns_files=True, group_key="sig:qt",
+                    evidence=[Evidence("binary:qt-plugin-metadata", f"Qt's own plugin {cls}", node.path, quote, 0.9)],
+                    properties={"firmbom:qt_plugins": cls}))
     return out
 
 

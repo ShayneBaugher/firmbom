@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
+from ._util import item
 
 ASSET = re.compile(r"\.(?:m?js|cjs|css)$|\.(?:m?js|css)\.LICENSE(?:\.txt)?$", re.I)
 MAX_READ = 4 << 20
@@ -181,65 +182,66 @@ def detect_web_assets(view, facts) -> list[Candidate]:
     # (all files, not only leaves: a decompressed RTOS image whose embedded zlib streams were carved out is not a
     # leaf, and its pages and scripts are raw bytes of its own)
     for node in view.files():
-        rel = node.rel or node.path
-        if "/node_modules/" in rel or node.meta.get("false_carve"):
-            continue
-        if ASSET.search(rel) or (rel.lower().endswith(".jar") and getattr(node, "fmt", None) == "text"):
-            # (a ".jar" that is text, not a zip, is a renamed script: DrayTek serves "jit-yc.jar", the
-            # YUI-compressed JavaScript InfoVis Toolkit, under that name)
-            if node.extracted:
+        with item(facts, node.path):
+            rel = node.rel or node.path
+            if "/node_modules/" in rel or node.meta.get("false_carve"):
                 continue
-            try:
-                text = view.read(node, MAX_READ).decode("utf-8", "replace")
-            except OSError:
-                continue
-        else:
-            text = _blob_web_text(view, node)
-            if text is None:
-                continue
-            rel = ""  # (no file name to read a release from)
-        seen_here = {(n, v) for n, v, *_ in banners(text)}
-        for name, version, basis, off, quote in library_constants(rel, text):
-            if any(n == name and (v == version or (v and version and v.startswith(version + ".")))
-                   for n, v in seen_here):
-                continue  # the banner of the same file already said it (or said it more fully)
-            key = (name, version)
-            ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
-                          f"{node.path}#0x{off:x}", quote,
-                          {"version constant": 0.8, "identifying text and directory name": 0.8,
-                           "identifying text": 0.7}.get(basis, 0.6))
-            c = found.get(key)
-            if c is None:
-                found[key] = Candidate(
-                    name=name, version=version, type="library", origin=ORIGIN_OSS, licenses=[],
-                    purl_type=_purl_type(name),
-                    files=[node.path], evidence=[ev], group_key=f"npm-asset:{name}", owns_files=False,
-                    properties={"firmbom:embedded": "true", "firmbom:category": "web"})
+            if ASSET.search(rel) or (rel.lower().endswith(".jar") and getattr(node, "fmt", None) == "text"):
+                # (a ".jar" that is text, not a zip, is a renamed script: DrayTek serves "jit-yc.jar", the
+                # YUI-compressed JavaScript InfoVis Toolkit, under that name)
+                if node.extracted:
+                    continue
+                try:
+                    text = view.read(node, MAX_READ).decode("utf-8", "replace")
+                except OSError:
+                    continue
             else:
-                if node.path not in c.files:
-                    c.files.append(node.path)
-                if len(c.evidence) < 5:
-                    c.evidence.append(ev)
-        for name, version, lic, off, quote in banners(text):
-            if not rel and not lic and not _RIGHTS.search(quote):
-                # in a firmware blob, only a banner that states a licence or copyright: a third-party library carries
-                # one, the vendor's own scripts in the same blob (Tenda's "REasy UI") need not
-                continue
-            key = (name, version)
-            c = found.get(key)
-            ev = Evidence("web-asset:banner", "licence banner preserved in a bundled web asset",
-                          f"{node.path}#0x{off:x}", quote, 0.7 if version else 0.5)
-            if c is None:
-                found[key] = Candidate(
-                    name=name, version=version, type="library", origin=ORIGIN_OSS,
-                    licenses=[lic] if lic else [], purl_type="npm", files=[node.path], evidence=[ev],
-                    group_key=f"npm-asset:{name}", owns_files=False,
-                    properties={"firmbom:embedded": "true", "firmbom:category": "web"})
-            else:
-                if node.path not in c.files:
-                    c.files.append(node.path)
-                if len(c.evidence) < 5:
-                    c.evidence.append(ev)
+                text = _blob_web_text(view, node)
+                if text is None:
+                    continue
+                rel = ""  # (no file name to read a release from)
+            seen_here = {(n, v) for n, v, *_ in banners(text)}
+            for name, version, basis, off, quote in library_constants(rel, text):
+                if any(n == name and (v == version or (v and version and v.startswith(version + ".")))
+                       for n, v in seen_here):
+                    continue  # the banner of the same file already said it (or said it more fully)
+                key = (name, version)
+                ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
+                              f"{node.path}#0x{off:x}", quote,
+                              {"version constant": 0.8, "identifying text and directory name": 0.8,
+                               "identifying text": 0.7}.get(basis, 0.6))
+                c = found.get(key)
+                if c is None:
+                    found[key] = Candidate(
+                        name=name, version=version, type="library", origin=ORIGIN_OSS, licenses=[],
+                        purl_type=_purl_type(name),
+                        files=[node.path], evidence=[ev], group_key=f"npm-asset:{name}", owns_files=False,
+                        properties={"firmbom:embedded": "true", "firmbom:category": "web"})
+                else:
+                    if node.path not in c.files:
+                        c.files.append(node.path)
+                    if len(c.evidence) < 5:
+                        c.evidence.append(ev)
+            for name, version, lic, off, quote in banners(text):
+                if not rel and not lic and not _RIGHTS.search(quote):
+                    # in a firmware blob, only a banner that states a licence or copyright: a third-party library carries
+                    # one, the vendor's own scripts in the same blob (Tenda's "REasy UI") need not
+                    continue
+                key = (name, version)
+                c = found.get(key)
+                ev = Evidence("web-asset:banner", "licence banner preserved in a bundled web asset",
+                              f"{node.path}#0x{off:x}", quote, 0.7 if version else 0.5)
+                if c is None:
+                    found[key] = Candidate(
+                        name=name, version=version, type="library", origin=ORIGIN_OSS,
+                        licenses=[lic] if lic else [], purl_type="npm", files=[node.path], evidence=[ev],
+                        group_key=f"npm-asset:{name}", owns_files=False,
+                        properties={"firmbom:embedded": "true", "firmbom:category": "web"})
+                else:
+                    if node.path not in c.files:
+                        c.files.append(node.path)
+                    if len(c.evidence) < 5:
+                        c.evidence.append(ev)
     return [found[k] for k in sorted(found, key=lambda k: (k[0], k[1] or ""))]
 
 

@@ -16,6 +16,7 @@ import re
 import zlib
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 SIZES = (0x1000, 0x2000, 0x4000, 0x8000, 0x10000, 0x20000, 0x40000)
 HEAD = 0x200000
@@ -109,38 +110,39 @@ def find_envs(buf: bytes) -> list[tuple[int, int, bool, list[tuple[str, str]]]]:
 def detect_uboot_env(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
-        if node.fmt not in SCAN_FMTS or not 0x1000 <= (node.size or 0):
-            continue
-        try:
-            buf = view.read(node, HEAD)
-        except OSError:
-            continue
-        if not any(a in buf for a in _ANCHORS):
-            continue
-        for off, size, redundant, pairs in find_envs(buf):
-            env = dict(pairs)
-            props = {"firmbom:uboot_env_size": f"{size:#x}", "firmbom:uboot_env_redundant": str(redundant).lower(),
-                     "firmbom:uboot_env_variables": ", ".join(sorted(env)[:80])}
-            for k in SECURITY_VARS:
-                if k in env:
-                    props[f"firmbom:uboot_env_{k}"] = env[k][:200]
-            notes = []
-            delay = env.get("bootdelay")
-            if delay is not None and re.fullmatch(r"\s*\d+\s*", delay) and not any(
-                    k in env for k in ("bootstopkey", "bootstopkeysha256", "bootdelaykey")):
-                notes.append("autoboot can be interrupted without a key (bootdelay >= 0)")
-            if env.get("verify", "").lower() in ("n", "no", "0"):
-                notes.append("image checksum verification disabled (verify=n)")
-            if notes:
-                props["firmbom:uboot_env_findings"] = "; ".join(notes)
-            whole = off == 0 and size >= (node.size or 0)
-            out.append(Candidate(
-                name="u-boot-env", version=None, type="data", origin="unknown", purl_type="generic",
-                files=[n.path for n in nodes], owns_files=whole, group_key=f"uboot-env:{node.path}:{off}",
-                evidence=[Evidence("uboot-env", "U-Boot environment block (CRC-32 verified)",
-                                   f"{node.path}#0x{off:x}", f"{len(env)} variables", 0.9)],
-                properties=props))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if node.fmt not in SCAN_FMTS or not 0x1000 <= (node.size or 0):
+                continue
+            try:
+                buf = view.read(node, HEAD)
+            except OSError:
+                continue
+            if not any(a in buf for a in _ANCHORS):
+                continue
+            for off, size, redundant, pairs in find_envs(buf):
+                env = dict(pairs)
+                props = {"firmbom:uboot_env_size": f"{size:#x}", "firmbom:uboot_env_redundant": str(redundant).lower(),
+                         "firmbom:uboot_env_variables": ", ".join(sorted(env)[:80])}
+                for k in SECURITY_VARS:
+                    if k in env:
+                        props[f"firmbom:uboot_env_{k}"] = env[k][:200]
+                notes = []
+                delay = env.get("bootdelay")
+                if delay is not None and re.fullmatch(r"\s*\d+\s*", delay) and not any(
+                        k in env for k in ("bootstopkey", "bootstopkeysha256", "bootdelaykey")):
+                    notes.append("autoboot can be interrupted without a key (bootdelay >= 0)")
+                if env.get("verify", "").lower() in ("n", "no", "0"):
+                    notes.append("image checksum verification disabled (verify=n)")
+                if notes:
+                    props["firmbom:uboot_env_findings"] = "; ".join(notes)
+                whole = off == 0 and size >= (node.size or 0)
+                out.append(Candidate(
+                    name="u-boot-env", version=None, type="data", origin="unknown", purl_type="generic",
+                    files=[n.path for n in nodes], owns_files=whole, group_key=f"uboot-env:{node.path}:{off}",
+                    evidence=[Evidence("uboot-env", "U-Boot environment block (CRC-32 verified)",
+                                       f"{node.path}#0x{off:x}", f"{len(env)} variables", 0.9)],
+                    properties=props))
     return out
 
 

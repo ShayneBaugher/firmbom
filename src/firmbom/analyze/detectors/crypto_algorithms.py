@@ -16,6 +16,7 @@ import mmap
 import struct
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 MAX_FILE = 64 << 20
 MAX_FILES_LISTED = 500
@@ -89,20 +90,21 @@ def find_algorithms(buf) -> dict[str, int]:
 def detect_crypto_algorithms(view, facts) -> list[Candidate]:
     found: dict[str, list[tuple[str, int]]] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        n = nodes[0]
-        size = n.size or 0
-        if n.fmt not in SCAN_FORMATS or not 64 <= size <= MAX_FILE:
-            continue
-        if n.fmt in (None, "data") and (size < 4096 or n.root is not None):
-            continue  # data files: only raw firmware blobs, not every asset inside a filesystem
-        try:
-            with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                hits = find_algorithms(mm)
-        except (OSError, ValueError):
-            continue
-        for alg, off in hits.items():
-            for node in nodes:
-                found.setdefault(alg, []).append((node.path, off))
+        with item(facts, nodes[0].path):
+            n = nodes[0]
+            size = n.size or 0
+            if n.fmt not in SCAN_FORMATS or not 64 <= size <= MAX_FILE:
+                continue
+            if n.fmt in (None, "data") and (size < 4096 or n.root is not None):
+                continue  # data files: only raw firmware blobs, not every asset inside a filesystem
+            try:
+                with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    hits = find_algorithms(mm)
+            except (OSError, ValueError):
+                continue
+            for alg, off in hits.items():
+                for node in nodes:
+                    found.setdefault(alg, []).append((node.path, off))
     out: list[Candidate] = []
     for alg in sorted(found):
         pats, primitive, oid, extra, weak = ALGORITHMS[alg]

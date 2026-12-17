@@ -18,19 +18,18 @@ from __future__ import annotations
 
 import configparser
 import json
-import logging
 import posixpath
 import re
 
 from ...model import Candidate, Evidence
-
-log = logging.getLogger(__name__)
+from ._util import item
 
 MAX_TEXT = 1 << 20
-_IMAGE_BLOCK = re.compile(r"\{([^{}]*\bfilename\s*=[^{}]*)\}")
+_IMAGE_BLOCK = re.compile(r"\{([^{}]*)\}")  # an image entry when it names a file
+_FILENAME_KEY = re.compile(r"\bfilename\s*=")
 _STR_FIELD = r'\b{}\s*=\s*"([^"]*)"'
-_HW = re.compile(r"hardware-compatibility\s*[:=]\s*\[([^\]]*)\]")
-_SNAP_KEY = re.compile(r"^([a-z][\w-]*):\s*(.*?)\s*$")
+_HW = re.compile(r"hardware-compatibility\s*[:=]\s*\[([^\[\]]*)\]")
+_SNAP_KEY = re.compile(r"^([a-z][\w-]*):(.*)$")
 _STAGE_PKG = re.compile(r"^\s*-\s*([a-z0-9][a-z0-9+.-]*)(?::[\w-]+)?=(\S+)\s*$")
 _SNAP_BASES = {"core": "16.04", "core18": "18.04", "core20": "20.04", "core22": "22.04", "core24": "24.04"}
 
@@ -60,8 +59,9 @@ def swupdate(text: str, path: str) -> Candidate | None:
     images = []
     for m in _IMAGE_BLOCK.finditer(text):
         blk = m.group(1)
-        images.append((_field(blk, "name"), _field(blk, "version"), _field(blk, "filename")))
-    rest = _IMAGE_BLOCK.sub("", text)
+        if _FILENAME_KEY.search(blk):
+            images.append((_field(blk, "name"), _field(blk, "version"), _field(blk, "filename")))
+    rest = _IMAGE_BLOCK.sub(lambda m: "" if _FILENAME_KEY.search(m.group(1)) else m.group(0), text)
     version = _field(rest, "version")
     hw = _HW.search(text)
     hw_list = ", ".join(re.findall(r'"([^"]+)"', hw.group(1))) if hw else ""
@@ -94,20 +94,24 @@ def rauc(text: str, path: str) -> Candidate | None:
 
 def mender(data: dict, path: str) -> Candidate | None:
     provides = data.get("artifact_provides") or {}
+    if not isinstance(provides, dict):
+        raise ValueError("artifact_provides is not an object")
     name = provides.get("artifact_name") or data.get("artifact_name")
     if not isinstance(name, str) or not name:
         return None
-    depends = data.get("artifact_depends") or {}
-    devices = depends.get("device_type") or data.get("device_types_compatible") or []
-    payloads = [p.get("type") for p in (data.get("payloads") or data.get("updates") or []) if isinstance(p, dict)]
+    depends = data.get("artifact_depends")
+    devices = (depends.get("device_type") if isinstance(depends, dict) else None) or data.get("device_types_compatible")
+    devices = devices if isinstance(devices, list) else []
+    listed = data.get("payloads") or data.get("updates")
+    payloads = [p.get("type") for p in (listed if isinstance(listed, list) else []) if isinstance(p, dict)]
     version = provides.get("rootfs-image.version")
     return _cand(name, version if isinstance(version, str) else None, path, "update:mender", "Mender artifact header-info",
                  f"artifact_name={name}",
-                 {"firmbom:update_format": "mender", "firmbom:update_images": ", ".join(p for p in payloads if p),
+                 {"firmbom:update_format": "mender", "firmbom:update_images": ", ".join(p for p in payloads if isinstance(p, str) and p),
                   "firmbom:hardware_compatibility": ", ".join(d for d in devices if isinstance(d, str))})
 
 
-_FWUP_META = re.compile(r'^\s*meta-([a-z-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$', re.M)
+_FWUP_META = re.compile(r'^[^\S\n]*meta-([a-z-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$', re.M)
 
 
 def fwup(text: str, path: str) -> Candidate | None:
@@ -128,8 +132,9 @@ def _snap_yaml(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for line in text.splitlines():
         m = _SNAP_KEY.match(line)
-        if m and m.group(2) and not m.group(2).startswith(("|", ">")):
-            out.setdefault(m.group(1), m.group(2).strip("'\""))
+        value = m.group(2).strip() if m else ""
+        if value and not value.startswith(("|", ">")):
+            out.setdefault(m.group(1), value.strip("'\""))
     return out
 
 
@@ -181,7 +186,7 @@ def descriptor(data: bytes, path: str, by_sha: dict[str, list[str]]) -> Candidat
     kv: dict[str, str] = {}
     keys: dict[str, str] = {}
     for raw in data.decode("latin-1").replace("\r", "").split("\n"):
-        m = _DESC_LINE.search(raw)
+        m = _DESC_LINE.search(raw) if len(raw) <= 512 else None  # (a longer line is no "key = value")
         if m:
             k = m.group(1).strip()
             kv.setdefault(k.lower(), m.group(2))
@@ -229,17 +234,16 @@ def detect_update_bundles(view, facts) -> list[Candidate]:
                 for n in view.files():
                     if n.sha256:
                         by_sha.setdefault(n.sha256, []).append(n.path)
-            try:
+            with item(facts, path):
                 c = descriptor(view.read(node, MAX_DESC), path, by_sha)
-            except OSError:
-                continue
-            if c is not None:
-                c.properties["firmbom:only_if_unowned"] = "true"
-                out.append(c)
+                if c is not None:
+                    c.properties["firmbom:only_if_unowned"] = "true"
+                    out.append(c)
             continue
         if base not in ("sw-description", "manifest.raucm", "header-info", "snap.yaml", "meta.conf"):
             continue
-        try:
+        # ("header-info" is also a name other formats use: one that is not JSON is not a Mender artifact)
+        with item(facts, path, expected=ValueError if base == "header-info" else ()):
             if base == "snap.yaml":
                 if not path.endswith("/meta/snap.yaml"):
                     continue
@@ -257,11 +261,8 @@ def detect_update_bundles(view, facts) -> list[Candidate]:
             else:
                 data = json.loads(text)
                 c = mender(data, path) if isinstance(data, dict) else None
-        except (OSError, ValueError, configparser.Error, AttributeError, TypeError, RecursionError):
-            log.debug("skipping %s", path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     return out
 
 

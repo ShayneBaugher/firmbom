@@ -15,6 +15,7 @@ import struct
 
 from ...model import Candidate, Evidence
 from ..rules.index import get_database, scan_strings
+from ._util import item
 
 MAX_FILE = 64 << 20
 MIN_FILE = 2048
@@ -156,37 +157,38 @@ def detect_inline_strings(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     by_key: dict[tuple[str, str], Candidate] = {}
     for _sha, nodes in sorted(view.unique_leaf_files().items()):
-        n = nodes[0]
-        if n.fmt != "elf" or not MIN_FILE <= (n.size or 0) <= MAX_FILE:
-            continue
-        try:
-            with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                if not _is_x86_64_elf(mm):
+        with item(facts, nodes[0].path):
+            n = nodes[0]
+            if n.fmt != "elf" or not MIN_FILE <= (n.size or 0) <= MAX_FILE:
+                continue
+            try:
+                with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                    if not _is_x86_64_elf(mm):
+                        continue
+                    rebuilt = inline_strings(mm)
+            except (OSError, ValueError, struct.error):
+                continue
+            hits = [h for h in scan_strings(rebuilt) if h.version] if rebuilt else []
+            paths = sorted({x.path for x in nodes})
+            for h in hits:
+                sig = db.signatures.get(h.sig)
+                if sig is None:
                     continue
-                rebuilt = inline_strings(mm)
-        except (OSError, ValueError, struct.error):
-            continue
-        hits = [h for h in scan_strings(rebuilt) if h.version] if rebuilt else []
-        paths = sorted({x.path for x in nodes})
-        for h in hits:
-            sig = db.signatures.get(h.sig)
-            if sig is None:
-                continue
-            ev = Evidence(method=f"binary:inline-string:{h.sig}",
-                          detail="a release string the compiler wrote as immediate stores",
-                          location=f"{paths[0]}#0x{h.offset:x}", quote=h.text[:200], confidence=0.75)
-            key = (h.sig, h.version)
-            if key in by_key:
-                by_key[key].files = sorted(set(by_key[key].files) | set(paths))
-                by_key[key].evidence.append(ev)
-                continue
-            cand = Candidate(name=sig.name, version=h.version, type=sig.type or "library", supplier=sig.supplier,
-                             origin=sig.origin or "open-source", licenses=[sig.license] if sig.license else [],
-                             purl_type=sig.purl_type or "generic", cpe=sig.cpe, files=paths, evidence=[ev],
-                             properties={"firmbom:version_basis": "inline-string"},
-                             group_key=f"sig:{h.sig}", description=None)
-            by_key[key] = cand
-            out.append(cand)
+                ev = Evidence(method=f"binary:inline-string:{h.sig}",
+                              detail="a release string the compiler wrote as immediate stores",
+                              location=f"{paths[0]}#0x{h.offset:x}", quote=h.text[:200], confidence=0.75)
+                key = (h.sig, h.version)
+                if key in by_key:
+                    by_key[key].files = sorted(set(by_key[key].files) | set(paths))
+                    by_key[key].evidence.append(ev)
+                    continue
+                cand = Candidate(name=sig.name, version=h.version, type=sig.type or "library", supplier=sig.supplier,
+                                 origin=sig.origin or "open-source", licenses=[sig.license] if sig.license else [],
+                                 purl_type=sig.purl_type or "generic", cpe=sig.cpe, files=paths, evidence=[ev],
+                                 properties={"firmbom:version_basis": "inline-string"},
+                                 group_key=f"sig:{h.sig}", description=None)
+                by_key[key] = cand
+                out.append(cand)
     return out
 
 

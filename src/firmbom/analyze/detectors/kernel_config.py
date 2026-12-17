@@ -21,6 +21,7 @@ import re
 import zlib
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
+from ._util import item
 
 IKCFG = b"IKCFG_ST\x1f\x8b"
 MAX_CONFIG = 4 << 20
@@ -165,42 +166,37 @@ def detect_kernel_config(view, facts) -> list[Candidate]:
         if n.sha256:
             by_sha.setdefault(n.sha256, []).append(n)
     for sha in sorted(by_sha):
-        nodes = by_sha[sha]
-        node = nodes[0]
-        size = node.size or 0
-        paths = sorted(n.path for n in nodes)
-        if 0 < size <= MAX_TEXT and node.fmt not in ("elf", "pe", "mz"):
-            try:
+        with item(facts, by_sha[sha][0].path):
+            nodes = by_sha[sha]
+            node = nodes[0]
+            size = node.size or 0
+            paths = sorted(n.path for n in nodes)
+            if 0 < size <= MAX_TEXT and node.fmt not in ("elf", "pe", "mz"):
                 with open(view.blob_path(node), "rb") as f:
                     head = f.read(4096)
-            except OSError:
-                continue
-            # a config file by name, or config text by content (e.g. the unpacked IKCONFIG stream)
-            if (TEXT_NAMES.search(node.path) and b"CONFIG_" in head) or (
-                    b"# Linux/" in head and b"Kernel Configuration" in head):
-                try:
+                # a config file by name, or config text by content (e.g. the unpacked IKCONFIG stream)
+                if (TEXT_NAMES.search(node.path) and b"CONFIG_" in head) or (
+                        b"# Linux/" in head and b"Kernel Configuration" in head):
                     data = view.blob_path(node).read_bytes()
-                except OSError:
+                    key = hashlib.sha256(data).hexdigest()
+                    if key not in seen:
+                        c = _candidate(data, node.path, paths, "kernel configuration file")
+                        if c is not None:
+                            seen.add(key)
+                            out.append(c)
+                            _keep(facts, data, node.path)
                     continue
-                key = hashlib.sha256(data).hexdigest()
-                if key not in seen:
-                    c = _candidate(data, node.path, paths, "kernel configuration file")
-                    if c is not None:
-                        seen.add(key)
-                        out.append(c)
-                        _keep(facts, data, node.path)
+            if node.fmt not in (None, "data", "elf") or not MIN_KERNEL <= size <= MAX_KERNEL:
                 continue
-        if node.fmt not in (None, "data", "elf") or not MIN_KERNEL <= size <= MAX_KERNEL:
-            continue
-        for off, text, intact in find_ikconfig(view.blob_path(node)):
-            key = hashlib.sha256(text).hexdigest()
-            if key in seen:
-                continue
-            seen.add(key)
-            c = _candidate(text, f"{node.path}#0x{off:x}", paths, "configuration embedded in the kernel (IKCONFIG)")
-            if c is not None:
-                out.append(c)
-                _keep(facts, text, f"{node.path}#0x{off:x}", intact)
+            for off, text, intact in find_ikconfig(view.blob_path(node)):
+                key = hashlib.sha256(text).hexdigest()
+                if key in seen:
+                    continue
+                seen.add(key)
+                c = _candidate(text, f"{node.path}#0x{off:x}", paths, "configuration embedded in the kernel (IKCONFIG)")
+                if c is not None:
+                    out.append(c)
+                    _keep(facts, text, f"{node.path}#0x{off:x}", intact)
     return out
 
 

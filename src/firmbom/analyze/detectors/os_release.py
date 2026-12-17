@@ -8,21 +8,18 @@ the root (low confidence). Versions are taken only from text that states them.
 
 from __future__ import annotations
 
-import logging
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
-from ._util import SMALL_LIMIT, detection_roots, is_file, location, node_at, parse_kv, read_text
+from ._util import SMALL_LIMIT, detection_roots, is_file, item, location, node_at, parse_kv, read_text
 
-_LAYER_LINE = re.compile(r"^\s*(meta[\w.-]*|[\w.-]+-layer|poky|openembedded-core)\s*=\s*(\S+:\S+)(?:\s+--\s*(modified))?",
+_LAYER_LINE = re.compile(r"^[^\S\n]*(meta[\w.-]*|[\w.-]+-layer|poky|openembedded-core)\s*=\s*(\S+:\S+)(?:\s+--\s*(modified))?",
                          re.M)
 
 
 def yocto_layers(text: str) -> list[tuple[str, str]]:
     """Layer Revisions of a Yocto buildinfo: 'meta-poky = kirkstone:4f2b... -- modified'."""
     return [(m.group(1), m.group(2) + (" (modified)" if m.group(3) else "")) for m in _LAYER_LINE.finditer(text)]
-
-log = logging.getLogger("firmbom.detect.os")
 
 OS_RELEASE_PATHS = ("/etc/os-release", "/usr/lib/os-release")
 ANDROID_PROP_FILES = ("/system/build.prop", "/build.prop", "/vendor/build.prop",
@@ -47,10 +44,8 @@ def detect_os(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
         for fn in (_os_root, _android, _qnx):
-            try:
+            with item(facts, f"{root.label} ({fn.__name__})"):
                 out.extend(fn(root))
-            except Exception:  # noqa: BLE001
-                log.exception("%s failed on %s", fn.__name__, root.label)
     return out
 
 
@@ -169,7 +164,7 @@ def _os_root(root) -> list[Candidate]:
     m = re.match(r"^(.*?)\s+release\s+(\d[\d.]*)", text or "")
     if m:
         name = m.group(1).strip()
-        ident = "rhel" if "red hat" in name.lower() else name.split()[0].lower()
+        ident = "rhel" if "red hat" in name.lower() else next(iter(name.split()), "").lower()
         add(ident, name=name, version=m.group(2),
             ev=_ev(root, "fs:redhat-release", "/etc/redhat-release", text.strip().splitlines()[0],
                    text.strip().splitlines()[0], 0.8))

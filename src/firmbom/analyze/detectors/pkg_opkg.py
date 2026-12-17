@@ -11,7 +11,7 @@ import logging
 import posixpath
 
 from ...model import Candidate
-from ._util import (build_package, deb_relations, detection_roots, is_file, node_at, os_namespace, parse_paragraphs,
+from ._util import (build_package, deb_relations, detection_roots, is_file, item, node_at, os_namespace, parse_paragraphs,
                     read_records, read_text)
 
 log = logging.getLogger("firmbom.detect.opkg")
@@ -49,11 +49,11 @@ def _scan_root(root, facts=None) -> list[Candidate]:
             text = read_records(root, sp, facts)
             if not text:
                 continue
-            out.extend(_scan_status(root, sp, pre, text))
+            out.extend(_scan_status(root, sp, pre, text, facts))
     return out
 
 
-def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
+def _scan_status(root, sp: str, pre: str, text: str, facts=None) -> list[Candidate]:
     info_dir = posixpath.dirname(sp) + "/info"
     paras = parse_paragraphs(text)
     # with no os-release: OpenEmbedded records the recipe ("Source: openssh_9.6p1.bb"), OpenWrt a feed path
@@ -68,10 +68,8 @@ def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
         name = para.get("Package", "").strip()
         if not name or "not-installed" in para.get("Status", ""):
             continue
-        try:
+        with item(facts, f"{root.label}{sp} ({name})"):
             out.append(_package(root, sp, pre, info_dir, name, para, ns))
-        except Exception:  # noqa: BLE001
-            log.debug("skipping malformed opkg record %r in %s", name, sp, exc_info=True)
     return out
 
 

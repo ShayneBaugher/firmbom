@@ -25,6 +25,7 @@ from __future__ import annotations
 import struct
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 HEAD = 0x10400
 OFFSETS = (0, 0x400, 0x1000, 0x2000, 0x8000, 0x8400, 0x10000)
@@ -205,25 +206,26 @@ def detect_soc_boot(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     seen: set[str] = set()
     for n in view.tree.nodes:
-        if n.kind != "file" or not n.sha256 or n.sha256 in seen or n.fmt not in SCAN_FMTS:
-            continue
-        if not 32 <= (n.size or 0) <= MAX_FILE and n.fmt not in ("mbr", "gpt"):
-            continue
-        seen.add(n.sha256)
-        try:
-            buf = view.read(n, HEAD)
-        except OSError:
-            continue
-        for off, info in find_boot_headers(buf):
-            fmt = info.pop("format")
-            scheme = info.pop("scheme")
-            props = {"firmbom:secure_boot": scheme, **{f"firmbom:boot_{k}": v for k, v in info.items()}}
-            out.append(Candidate(
-                name=NAMES[fmt], version=None, type="firmware", origin="unknown", purl_type="generic",
-                files=[n.path], owns_files=False, group_key=f"soc-boot:{n.path}:{off}",
-                evidence=[Evidence("secure-boot:" + fmt, scheme, f"{n.path}#0x{off:x}", f"{fmt} header at {off:#x}",
-                                   0.85)],
-                properties=props))
+        with item(facts, n.path):
+            if n.kind != "file" or not n.sha256 or n.sha256 in seen or n.fmt not in SCAN_FMTS:
+                continue
+            if not 32 <= (n.size or 0) <= MAX_FILE and n.fmt not in ("mbr", "gpt"):
+                continue
+            seen.add(n.sha256)
+            try:
+                buf = view.read(n, HEAD)
+            except OSError:
+                continue
+            for off, info in find_boot_headers(buf):
+                fmt = info.pop("format")
+                scheme = info.pop("scheme")
+                props = {"firmbom:secure_boot": scheme, **{f"firmbom:boot_{k}": v for k, v in info.items()}}
+                out.append(Candidate(
+                    name=NAMES[fmt], version=None, type="firmware", origin="unknown", purl_type="generic",
+                    files=[n.path], owns_files=False, group_key=f"soc-boot:{n.path}:{off}",
+                    evidence=[Evidence("secure-boot:" + fmt, scheme, f"{n.path}#0x{off:x}", f"{fmt} header at {off:#x}",
+                                       0.85)],
+                    properties=props))
     return out
 
 

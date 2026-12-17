@@ -8,12 +8,9 @@ installed paths (relative, directories end in '/') under %FILES%.
 
 from __future__ import annotations
 
-import logging
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, os_namespace, read_text, token_relations
-
-log = logging.getLogger("firmbom.detect.alpm")
+from ._util import build_package, detection_roots, item, node_at, os_namespace, read_text, token_relations
 
 DB = "/var/lib/pacman/local"
 MAX_PACKAGES = 20000
@@ -36,23 +33,18 @@ def parse_sections(text: str) -> dict[str, list[str]]:
 def detect_alpm(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
-        try:
+        with item(facts, f"{root.label}: pacman database"):
             if node_at(root, DB) is None:
                 continue
             ns = os_namespace(root, "arch")
             for d in sorted(root.listdir(DB))[:MAX_PACKAGES]:
-                desc = read_text(root, f"{DB}/{d}/desc")
-                if not desc:
-                    continue
-                try:
+                with item(facts, f"{root.label}{DB}/{d}"):
+                    desc = read_text(root, f"{DB}/{d}/desc")
+                    if not desc:
+                        continue
                     c = _package(root, d, parse_sections(desc), read_text(root, f"{DB}/{d}/files") or "", ns)
-                except Exception:  # noqa: BLE001
-                    log.debug("skipping malformed pacman record %s", d, exc_info=True)
-                    continue
-                if c is not None:
-                    out.append(c)
-        except Exception:  # noqa: BLE001
-            log.exception("pacman scan of %s failed", root.label)
+                    if c is not None:
+                        out.append(c)
     return out
 
 

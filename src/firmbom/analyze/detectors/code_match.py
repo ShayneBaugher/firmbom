@@ -71,6 +71,7 @@ from .. import code_features as cf
 from ...core import elf as elfmap
 from ..rules.index import get_database
 from .signature_scan import _wanted
+from ._util import item
 
 log = logging.getLogger("firmbom.code_match")
 
@@ -375,20 +376,21 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
     bytes, the first 10 in sweep order), not as a scan error."""
     pending = []  # (code bytes, first path, node, all paths)
     for sha, nodes in view.unique_leaf_files().items():
-        node = nodes[0]
-        if not sha or node.size < MIN_FILE or not _wanted(node) or node.fmt != "elf":
-            continue
-        try:
-            with open(view.blob_path(node), "rb") as f:
-                data = f.read()
-        except OSError:
-            continue
-        elf = elfmap.parse(data)
-        if elf is None:
-            continue
-        code = sum(s.size for s in elf.sections if s.executable)
-        paths = sorted({n.path for n in nodes})
-        pending.append((code, paths[0], node, paths))
+        with item(facts, nodes[0].path):
+            node = nodes[0]
+            if not sha or node.size < MIN_FILE or not _wanted(node) or node.fmt != "elf":
+                continue
+            try:
+                with open(view.blob_path(node), "rb") as f:
+                    data = f.read()
+            except OSError:
+                continue
+            elf = elfmap.parse(data)
+            if elf is None:
+                continue
+            code = sum(s.size for s in elf.sections if s.executable)
+            paths = sorted({n.path for n in nodes})
+            pending.append((code, paths[0], node, paths))
     pending.sort(key=lambda t: (t[0], t[1]))
     used = 0
     skipped = []  # (code, path) in sweep order

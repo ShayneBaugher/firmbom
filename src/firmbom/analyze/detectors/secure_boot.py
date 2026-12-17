@@ -17,6 +17,7 @@ import hashlib
 import struct
 
 from ...model import Candidate, Evidence
+from ._util import item
 
 HDR = 256
 FOOTER = 64
@@ -168,51 +169,52 @@ def detect_secure_boot(view, facts) -> list[Candidate]:
     seen: set[str] = set()
     footed = {n.id for n in view.tree.nodes if n.fmt == "avb-footer"}  # the footer reader lists the vbmeta it found
     for n in view.files():  # partition images are usually containers, so not only leaves
-        if not n.sha256 or n.sha256 in seen or (n.size or 0) < 40:
-            continue
-        if n.parent in footed and n.path.endswith("/vbmeta.img"):  # reported with its image (below), not twice
-            continue
-        seen.add(n.sha256)
-        root = _read_fdt(view.blob_path(n), n.size or 0)
-        if root is not None:
-            info = fit_signing(root)
-            if info:
-                out.append(_fit_candidate(n, info))
-            continue
-        if (n.size or 0) < HDR:
-            continue
-        found = _read_vbmeta(view.blob_path(n), n.size or 0)
-        if not found:
-            continue
-        off, info = found
-        flags = info["flags"]
-        props = {"firmbom:avb_algorithm": info["algorithm"], "firmbom:avb_rollback_index": str(info["rollback_index"]),
-                 "firmbom:avb_rollback_location": str(info["rollback_location"]),
-                 "firmbom:avb_verification": "disabled" if flags & FLAG_VERIFICATION_DISABLED else "enabled",
-                 "firmbom:avb_hashtree": "disabled" if flags & FLAG_HASHTREE_DISABLED else "enabled",
-                 "firmbom:avb_libavb": info["libavb"]}
-        if info.get("public_key_sha256"):
-            props["firmbom:avb_public_key_sha256"] = info["public_key_sha256"]
-        weak = []
-        if not info["signed"]:
-            weak.append("vbmeta not signed")
-        if flags & FLAG_VERIFICATION_DISABLED:
-            weak.append("verification disabled")
-        if flags & FLAG_HASHTREE_DISABLED:
-            weak.append("hashtree disabled")
-        if weak:
-            props["firmbom:secure_boot_weakness"] = ", ".join(weak)
-        part = n.path.rsplit("/", 1)[-1]
-        if part == "apex_payload.img":  # every APEX has one: name it after its APEX
-            apex = [s for s in n.path.split("/") if s.endswith((".apex", ".capex"))]
-            part = f"{apex[-1]}/{part}" if apex else part
-        out.append(Candidate(
-            name=f"avb-vbmeta:{part}", version=info["release"] or None, type="firmware", origin="unknown",
-            files=[n.path], group_key=f"avb:{n.sha256}", owns_files=False, properties=props,
-            description="Android Verified Boot metadata",
-            evidence=[Evidence("secure-boot:avb", "AVB vbmeta header" + (" (partition footer)" if off else ""),
-                               f"{n.path}#0x{off:x}", f"{info['algorithm']}, rollback {info['rollback_index']}, "
-                               f"flags {flags}", 0.95)]))
+        with item(facts, n.path):
+            if not n.sha256 or n.sha256 in seen or (n.size or 0) < 40:
+                continue
+            if n.parent in footed and n.path.endswith("/vbmeta.img"):  # reported with its image (below), not twice
+                continue
+            seen.add(n.sha256)
+            root = _read_fdt(view.blob_path(n), n.size or 0)
+            if root is not None:
+                info = fit_signing(root)
+                if info:
+                    out.append(_fit_candidate(n, info))
+                continue
+            if (n.size or 0) < HDR:
+                continue
+            found = _read_vbmeta(view.blob_path(n), n.size or 0)
+            if not found:
+                continue
+            off, info = found
+            flags = info["flags"]
+            props = {"firmbom:avb_algorithm": info["algorithm"], "firmbom:avb_rollback_index": str(info["rollback_index"]),
+                     "firmbom:avb_rollback_location": str(info["rollback_location"]),
+                     "firmbom:avb_verification": "disabled" if flags & FLAG_VERIFICATION_DISABLED else "enabled",
+                     "firmbom:avb_hashtree": "disabled" if flags & FLAG_HASHTREE_DISABLED else "enabled",
+                     "firmbom:avb_libavb": info["libavb"]}
+            if info.get("public_key_sha256"):
+                props["firmbom:avb_public_key_sha256"] = info["public_key_sha256"]
+            weak = []
+            if not info["signed"]:
+                weak.append("vbmeta not signed")
+            if flags & FLAG_VERIFICATION_DISABLED:
+                weak.append("verification disabled")
+            if flags & FLAG_HASHTREE_DISABLED:
+                weak.append("hashtree disabled")
+            if weak:
+                props["firmbom:secure_boot_weakness"] = ", ".join(weak)
+            part = n.path.rsplit("/", 1)[-1]
+            if part == "apex_payload.img":  # every APEX has one: name it after its APEX
+                apex = [s for s in n.path.split("/") if s.endswith((".apex", ".capex"))]
+                part = f"{apex[-1]}/{part}" if apex else part
+            out.append(Candidate(
+                name=f"avb-vbmeta:{part}", version=info["release"] or None, type="firmware", origin="unknown",
+                files=[n.path], group_key=f"avb:{n.sha256}", owns_files=False, properties=props,
+                description="Android Verified Boot metadata",
+                evidence=[Evidence("secure-boot:avb", "AVB vbmeta header" + (" (partition footer)" if off else ""),
+                                   f"{n.path}#0x{off:x}", f"{info['algorithm']}, rollback {info['rollback_index']}, "
+                                   f"flags {flags}", 0.95)]))
     return out
 
 

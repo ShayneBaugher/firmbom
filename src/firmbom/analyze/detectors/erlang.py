@@ -9,21 +9,18 @@ everything else is a Hex package. ``applications`` become dependency edges withi
 
 from __future__ import annotations
 
-import logging
 import posixpath
 import re
 
 from ...model import ORIGIN_OSS, Candidate, Evidence, Node
-from ._util import declared_relations
-
-log = logging.getLogger("firmbom.detect.erlang")
+from ._util import declared_relations, item
 
 MAX_APP = 1 << 20
 _APP_FILE = re.compile(r"^(?P<lib>.*/lib)/(?P<dir>[^/]+)/ebin/(?P<app>[^/]+)\.app$")
 _APP_HEAD = re.compile(r"\{\s*application\s*,\s*'?(?P<name>[a-z][\w@]*)'?\s*,", re.S)
 _VSN = re.compile(r"\{\s*vsn\s*,\s*\"(?P<v>[^\"]+)\"\s*\}")
 _DESC = re.compile(r"\{\s*description\s*,\s*\"(?P<d>(?:[^\"\\]|\\.)*)\"\s*\}")
-_APPS = re.compile(r"\{\s*applications\s*,\s*\[(?P<l>[^\]]*)\]\s*\}", re.S)
+_APPS = re.compile(r"\{\s*applications\s*,\s*\[(?P<l>[^\]\[{}]*)\]\s*\}", re.S)  # a list of atoms
 _ERTS = re.compile(r"^(?P<dir>.*/erts-(?P<v>\d+(?:\.\d+)*))/bin/[^/]+$")
 
 # applications shipped with Erlang/OTP itself (OTP 21-27)
@@ -69,13 +66,10 @@ def detect_erlang(view, facts) -> list[Candidate]:
             by_dir.setdefault(best, []).append(p)
     out: list[Candidate] = []
     for m, node in sorted(apps, key=lambda x: x[1].path):
-        try:
+        with item(facts, node.path):
             c = _app(view, m, node, by_dir)
-        except Exception:  # noqa: BLE001
-            log.debug("skipping %s", node.path, exc_info=True)
-            continue
-        if c is not None:
-            out.append(c)
+            if c is not None:
+                out.append(c)
     for d, v in sorted(erts.items()):
         files = sorted(f for f in by_dir.get(d, []))
         out.append(Candidate(
@@ -100,8 +94,8 @@ def _app(view, m: re.Match, node: Node, by_dir: dict[str, list[str]]) -> Candida
     if version is None and d.startswith(name + "-"):
         version = d[len(name) + 1:] or None
     desc = _DESC.search(text)
-    deps = [[a.strip().strip("'")] for a in (_APPS.search(text).group("l").split(",") if _APPS.search(text) else [])
-            if a.strip()]
+    listed = _APPS.search(text)
+    deps = [[a.strip().strip("'")] for a in (listed.group("l").split(",") if listed else []) if a.strip()]
     app_dir = f"{m.group('lib')}/{d}"
     files = sorted(by_dir.get(app_dir, []))
     if name in OTP_APPS:
