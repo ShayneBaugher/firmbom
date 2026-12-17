@@ -203,10 +203,7 @@ rule fb_l122_libdiscid {
 }
 rule fb_l122_libelf {
   meta:
-    id = "yara:fb_l122_libelf"
-    name = "elfutils libelf"
-    license = "GPL-3.0"
-    origin = "open-source"
+    extends = "elfutils"  // libelf is elfutils' library, not a project of its own
     nameless = "true"
   strings:
     $s1 = "invalid `Elf' handle" ascii

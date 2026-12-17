@@ -1,5 +1,5 @@
 {
-  "_comment": "Out-of-tree kernel module projects named by their module files. A versioned out-of-tree module whose modinfo name fully matches `module` and whose modinfo fields fully match every regex in `modinfo` is reported under `name` ({module} is the module's own name), with its modinfo release (a leading 'v' dropped), instead of as kmod-<module>. Read by analyze/detectors/binary_meta.py only.",
+  "_comment": "Out-of-tree kernel module projects named by their module files. A versioned out-of-tree module whose modinfo name fully matches `module` and whose modinfo fields fully match every regex in `modinfo` is reported under `name` ({module} is the module's own name; {tree} the lower-cased first group of `source_tree`, searched in the module's bytes, without which the row does not apply), with its modinfo release (a leading 'v' dropped), instead of as kmod-<module>. Read by analyze/detectors/binary_meta.py only.",
   "projects": [
     {
       "id": "realtek-wlan",
@@ -8,6 +8,15 @@
       "name": "rtl{module}",
       "supplier": "Realtek Semiconductor Corp.",
       "note": "Realtek's out-of-tree Wi-Fi drivers (rtl8188eu, rtl8812au, rtl88x2bu ...) build <chip><bus>.ko; the projects are named rtl<chip><bus>"
+    },
+    {
+      "id": "realtek-wlan-tree",
+      "module": "(?!8[0-9]).+",
+      "modinfo": {"author": "Realtek Semiconductor Corp\\.?", "description": "Realtek Wireless Lan Driver"},
+      "source_tree": "(rtl8[0-9x]{3}[A-Za-z]{1,2})(?:_WiFi)?_linux_v\\d",
+      "name": "{tree}",
+      "supplier": "Realtek Semiconductor Corp.",
+      "note": "the same drivers built under a generic module name (wlan.ko): the source tree their build paths name says which one"
     },
     {
       "id": "scst",

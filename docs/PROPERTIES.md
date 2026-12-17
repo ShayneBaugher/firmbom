@@ -10,6 +10,7 @@ no longer used, or when this page is out of date.
 
 | Property | Meaning |
 |---|---|
+| `firmbom:also_in_images` | comma-separated nested images that hold the same component, folded into this entry |
 | `firmbom:also_seen_as` | comma-separated other names the component was seen under |
 | `firmbom:arch` | the package's architecture as its database states it |
 | `firmbom:build_recipe` | the build recipe a binary's build paths name; labeling uses it and removes it |

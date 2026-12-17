@@ -184,6 +184,17 @@ def identify(data: bytes, path: str) -> dict | None:
     return info
 
 
+def _firmware_name(family: str, target: str | None) -> str:
+    """MediaTek's files are named for their role, not their product ("wifi_ram_code_mt7663"): the chip is the
+    product, with what tells its images apart (Bluetooth, ROM patch)."""
+    chip = re.search(r"mt[67]\d{3}[a-z]?(?![a-z0-9])", target or "") if family == "mediatek" else None
+    if chip:
+        role = "-bt" if re.search(r"(?:^|_)bt(?:_|$)", target) else ""
+        role += "-patch" if "patch" in target else ""
+        return f"{chip.group(0)}{role}-firmware"
+    return f"{family}-{target}-firmware" if target else f"{family}-firmware"
+
+
 def detect_peripheral_firmware(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):
@@ -207,8 +218,10 @@ def detect_peripheral_firmware(view, facts) -> list[Candidate]:
         if not info:
             continue
         family = info["family"]
-        name = f"{family}-{info['target']}-firmware" if info.get("target") else f"{family}-firmware"
+        name = _firmware_name(family, info.get("target"))
         props = {"firmbom:firmware_family": family, "firmbom:only_if_unowned": "true", "firmbom:nested_if_owned": "true"}
+        if info.get("target"):
+            props["firmbom:firmware_file"] = info["target"]
         for k in ("build", "build_time", "build_date", "api", "format", "kind"):
             if info.get(k):
                 props[f"firmbom:firmware_{k}"] = str(info[k])

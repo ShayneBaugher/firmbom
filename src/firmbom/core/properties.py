@@ -37,6 +37,7 @@ SHARED: dict[str, str] = {
     "firmbom:os_id": "operating-system id (os-release ID, or an SBOM's operating-system component name)",
     "firmbom:tier": "confirmed or lead (firmbom/tiers.py); a lead gets no vulnerability findings",
     "firmbom:image": "the image (or nested image) the component was found in",
+    "firmbom:also_in_images": "comma-separated nested images that hold the same component, folded into this entry",
     # --- placement: how labeling should place a sighting ----------------------------------------------------------
     "firmbom:embedded": "\"true\": the sighting is a copy compiled into another program, not a package of its own",
     "firmbom:only_if_unowned": "\"true\": report the sighting only when no package owns the file",
