@@ -104,7 +104,7 @@ def _sweep(addr: int, data: bytes, mode: str) -> list[Row]:
     off = 0
     while off < len(data):
         end = min(len(data), off + cf.SWEEP_CHUNK)
-        for insn in md.disasm(data[off:end], addr + off):
+        for insn in cf.disasm_chunk(md, data[off:end], addr + off):
             off = insn.address - addr + insn.size
             text = insn.mnemonic + " " + _NUM.sub("#", insn.op_str)
             out.append(Row(insn.address, insn.size, _tok_id(text)))

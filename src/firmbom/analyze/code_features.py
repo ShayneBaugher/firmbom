@@ -135,6 +135,63 @@ def _sext(value: int, bits: int) -> int:
     return value - (1 << bits) if value >> (bits - 1) else value
 
 
+def _make_viewer():
+    """A ``disasm`` that yields Capstone's own ``CsInsn`` objects over the decoder's result array instead of over a
+    copy of each record (``CsInsn.__init__`` copies the record and its detail, about half of the time of a sweep).
+    Every attribute is Capstone's own code reading the same bytes, so the values are the same; an instruction is only
+    valid until its chunk is released, so a caller must not keep one past its loop iteration. None when this Capstone
+    lacks the pieces (then ``Cs.disasm`` is used)."""
+    try:
+        import ctypes
+        lib, record = _cs._cs, _cs._cs_insn
+        insn_cls, ok, error = _cs.CsInsn, _cs.CS_ERR_OK, _cs.CsError
+    except AttributeError:  # pragma: no cover - a Capstone without these names
+        return None
+    _OPERAND_FIELD = {CS_ARCH_ARM: "arm", CS_ARCH_ARM64: "arm64", CS_ARCH_MIPS: "mips", CS_ARCH_RISCV: "riscv",
+                      CS_ARCH_X86: "x86"}
+
+    class _View(insn_cls):
+        def __init__(self, cs, raw):  # (not calling super().__init__: that is the copy this class avoids)
+            self._raw = raw
+            self._cs = cs
+
+        @property
+        def operands(self):
+            # the operand records themselves, not copies of them (``get_arch_info`` copies each one)
+            name = _OPERAND_FIELD.get(self._cs.arch)
+            if name is None:
+                return insn_cls.__getattr__(self, "operands")
+            a = getattr(self._raw.detail.contents.arch, name)
+            return a.operands[:a.op_count]
+
+    def disasm(md, code: bytes, offset: int):
+        found = ctypes.POINTER(record)()
+        res = lib.cs_disasm(md.csh, code, len(code), offset, 0, ctypes.byref(found))
+        if res > 0:
+            try:
+                for i in range(res):
+                    yield _View(md, found[i])
+            finally:
+                lib.cs_free(found, res)
+        else:
+            status = lib.cs_errno(md.csh)
+            if status != ok:
+                raise error(status)
+
+    return disasm
+
+
+_VIEW_DISASM = _make_viewer() if HAVE_CAPSTONE else None
+
+
+def disasm_chunk(md, code: bytes, offset: int):
+    """The instructions Capstone decodes from ``code`` (stopping at the first it cannot decode), valid only while
+    the caller is inside the loop that receives them."""
+    if _VIEW_DISASM is not None and type(code) is bytes:
+        return _VIEW_DISASM(md, code, offset)
+    return md.disasm(code, offset)
+
+
 def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
     """(address, value) for every constant the section's linear sweep loads, in address order and without the
     filter (see :func:`keep_value`). Addresses are the section's addresses plus the offset of the instruction."""
@@ -159,13 +216,14 @@ def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
         # after it, one minimum instruction length later. The slice is decoded in chunks; an instruction cut by the
         # chunk's end is decoded again from its own start.
         end = min(len(data), off + SWEEP_CHUNK)
-        for insn in md.disasm(data[off:end], sec.addr + off):
+        for insn in disasm_chunk(md, data[off:end], sec.addr + off):
             off = insn.address - sec.addr + insn.size
             index += 1
+            groups = insn.groups
+            if CS_GRP_JUMP in groups or CS_GRP_CALL in groups:
+                continue
             ops = insn.operands
             mn = insn.mnemonic
-            if insn.group(CS_GRP_JUMP) or insn.group(CS_GRP_CALL):
-                continue
             if arch == "arm" or arch == "thumb":
                 _arm_constants(insn, ops, mn, index, pending, add, sec, pc_bias, mask)
             elif arch == "aarch64":
