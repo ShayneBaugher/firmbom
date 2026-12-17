@@ -51,8 +51,9 @@ from .. import common
 CORPUS = "D"
 BENCH = Path(__file__).resolve().parent.parent
 IDF_ROOT = "/opt/esp/idf"
-PRESENCE_VERSION = 3  # 2: EMBEDDED modules (micro-ecc) decided by their symbols and the bootloader's bytes;
-# 3: a prebuilt library whose archives all lie in other chips' directories is not in the build's link
+PRESENCE_VERSION = 4  # 2: EMBEDDED modules (micro-ecc) decided by their symbols and the bootloader's bytes;
+# 3: a prebuilt library whose archives all lie in other chips' directories is not in the build's link;
+# 4: an archive symbol whose definition lies in a DWARF compile unit of the build's own source is not the archive's
 # An archive module needs at least this many of its archives' defined global function symbols defined in the ELF symbol
 # table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
 # one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
@@ -150,6 +151,39 @@ def elf_defined_symbols(elf: Path) -> set[str]:
         if sec is None:
             return set()
         return {s.name for s in sec.iter_symbols() if s.name and s["st_shndx"] not in ("SHN_UNDEF", "SHN_ABS")}
+
+
+def elf_source_defined(elf: Path, roots: list[str]) -> set[str]:
+    """Names of the ELF's defined symbols whose address lies in a DWARF compile unit compiled from a source under one
+    of ``roots`` (the build's component directories): their definition is the build's own source, not a prebuilt
+    archive's (lwip's lwip_default_hooks.c defines lwip_hook_ip6_input, which openthread's library defines too).
+    Empty when the ELF has no DWARF or no address ranges."""
+    from elftools.elf.elffile import ELFFile
+
+    roots = [r.rstrip("/") + "/" for r in roots if r]
+    with elf.open("rb") as f:
+        e = ELFFile(f)
+        if not e.has_dwarf_info() or not roots:
+            return set()
+        dw = e.get_dwarf_info()
+        aranges = dw.get_aranges()
+        if aranges is None:
+            return set()
+        mine: dict[int, bool] = {}
+        for cu in dw.iter_CUs():
+            top = cu.get_top_DIE()
+            name, cdir = _attr(top, "DW_AT_name"), _attr(top, "DW_AT_comp_dir")
+            full = name if name.startswith("/") or not cdir else cdir.rstrip("/") + "/" + name
+            mine[cu.cu_offset] = any(full.startswith(r) for r in roots)
+        sec = e.get_section_by_name(".symtab")
+        out: set[str] = set()
+        for s in sec.iter_symbols() if sec is not None else ():
+            if not s.name or s["st_shndx"] in ("SHN_UNDEF", "SHN_ABS"):
+                continue
+            off = aranges.cu_offset_at_addr(s["st_value"] & ~1)  # Thumb/RISC-V compressed bit, harmless elsewhere
+            if off is not None and mine.get(off):
+                out.add(s.name)
+        return out
 
 
 # ---------------------------------------------------------------- prebuilt archive symbols
@@ -318,7 +352,8 @@ def unique_symbols(owners: dict[str, str], archives: dict[str, list[str]]) -> di
 
 
 def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
-                  elf_defs: set[str], archives: dict[str, list[str]]) -> dict[str, tuple[str, str]]:
+                  elf_defs: set[str], archives: dict[str, list[str]],
+                  src_defs: set[str] = frozenset()) -> dict[str, tuple[str, str]]:
     """{module name: (state, basis)} for the ELF view (headline is set by the caller).
 
     Prebuilt archives: a module's evidence is its UNIQUE symbols (defined in its own archives and in no other module's
@@ -361,7 +396,7 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
         if owned:
             u = uniq.get(name, set())
             t = len(u)
-            m = len(u & elf_defs)
+            m = len((u & elf_defs) - src_defs)  # a name the build's own source defines is not the archive's
             where = f"{m} of {t} unique archive symbols defined in ELF ({len(owned)} archives; K_YES={K_YES}; " \
                     f"release v5.4.5 archive)"
             if t == 0:
@@ -500,7 +535,9 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
     if truth["family"] == "esp-idf":
         archives = load_prebuilt(truth["version"]) if truth.get("version") else {}
         elf_defs = elf_defined_symbols(elf) if elf else set()
-        view = _idf_presence(item_dir, truth, cus, elf_defs, archives)
+        roots = [c.get("dir") or "" for c in _idf_info(item_dir).values()]
+        src_defs = elf_source_defined(elf, roots) if elf else set()
+        view = _idf_presence(item_dir, truth, cus, elf_defs, archives, src_defs)
     else:
         view = _zephyr_presence(item_dir, truth, cus)
     boot_head = _bootloader_in_headline(item_dir, truth) if truth["family"] == "esp-idf" else None

@@ -190,6 +190,18 @@ def test_a_library_built_only_for_other_chips_is_no_whatever_names_it_shares(tmp
     assert pres._chip_dirs("components/acme/lib/libx.a") == set()
 
 
+def test_an_archive_symbol_the_builds_own_source_defines_is_not_the_archives(tmp_path):
+    """lwip's lwip_default_hooks.c defines lwip_hook_ip6_input, which openthread's library defines too: a name whose
+    definition lies in a compile unit of the build's own source is not evidence of the archive."""
+    item = _idf_item(tmp_path, {})
+    truth = {"family": "esp-idf", "modules": [{"name": "submodule-acme_ot-lib", "version": "", "purl": ""}]}
+    archives = {"components/acme_ot/lib/libot.a": [f"ot_fn_{i}" for i in range(40)] + ["net_hook_in"]}
+    defs = {"net_hook_in", "main"}
+    assert pres._idf_presence(item, truth, None, defs, archives)["submodule-acme_ot-lib"][0] == "unknown"
+    out = pres._idf_presence(item, truth, None, defs, archives, {"net_hook_in"})
+    assert out["submodule-acme_ot-lib"][0] == "no" and "0 of 41 unique" in out["submodule-acme_ot-lib"][1]
+
+
 def test_small_library_with_no_symbol_in_the_image_is_no(tmp_path):
     item = _idf_item(tmp_path, {})
     truth = {"family": "esp-idf", "modules": [{"name": "submodule-acme_bt-lib_c5", "version": "", "purl": ""}]}
