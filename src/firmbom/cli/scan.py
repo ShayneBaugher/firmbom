@@ -100,6 +100,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         limits.container_timeout_s = a.timeout
     if a.max_depth:
         limits.max_depth = a.max_depth
+    if getattr(a, "oci_merged_view", False):  # the flag is declared in cli/__init__.py (_add_scan)
+        limits.oci_merged_view = True
     if a.max_bytes:
         limits.max_total_bytes = int(a.max_bytes * (1 << 30))
     openwrt_packs = [Path(p) for p in (getattr(a, "openwrt_index", None) or [])]

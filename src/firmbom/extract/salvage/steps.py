@@ -12,7 +12,6 @@ from __future__ import annotations
 import os
 import re
 import tempfile
-import time
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -259,7 +258,7 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
             cap = min(engine.limits.max_file_bytes, engine.budget.room("scan"),
                       engine.budget.ratio_cap(size - o) or engine.limits.max_file_bytes,
                       max(SPECULATIVE_FLOOR, SPECULATIVE_RATIO * (size - o)))  # a header-less guess is not a trusted container
-            deadline = time.monotonic() + engine.limits.container_timeout_s
+            deadline = streams.WorkClock(engine.limits, size - o)  # the work allowance, not the base wall clock
             dec = (streams.decode_lzma(path, o, flt, tmp, cap, deadline) if kind == "raw-lzma"
                    else streams.decode_deflate(path, o, tmp, cap, deadline))
             note: dict[str, Any] = {"kind": kind, "offset": o}

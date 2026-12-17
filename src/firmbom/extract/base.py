@@ -714,6 +714,10 @@ class Handler:
     # Optional hooks the engine reads with ``getattr`` (declared here so a handler's opt-in is documented in one place).
     zero_probe: bool = False  # no magic: tried at offset 0 of a file nothing identified (its probe checks a checksum)
     appended: bool = False  # tried for an executable's overlay (installers, self-extractors)
+    # named-leaf hook (Engine._named_leaf): a raw image with no magic that is identified by its own layout (a Cortex-M
+    # vector table). It is tried at offset 0 of a file no other handler identified, and it is never extracted: the node
+    # gets ``fmt`` and ``meta["named_leaf"]`` and stays a leaf, so every detector that scans ``data`` leaves still sees it.
+    named_leaf: bool = False
     # blind-decode hook (salvage/blind.py): offered a firmware-level file with no magic; the probe must accept only on an
     # exact length, a checksum, a size prefix or a parse that cannot be noise
     blind: bool = False

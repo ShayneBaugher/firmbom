@@ -129,6 +129,8 @@ class Extractor:
         self._carve_cut: str | None = None  # set by carve() when probing stopped early
         self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
+        self._named_handlers = sorted((h for h in self._handlers if h.named_leaf), key=lambda h: (-h.priority, h.name))
+        self._named: dict[int, Match] = {}  # node id -> the named-leaf match found while it was identified
         self._magic_index = self._build_magic_index()
         # the same magics grouped by (offset, length): one slice and one lookup per group instead of one comparison per
         # magic when a file is identified (there are hundreds of magics and a scan identifies every leaf)
@@ -506,7 +508,27 @@ class Extractor:
         self.tree.stats.limits_hit.append(f"{node.path}: {exc}")
         node.meta.setdefault("partial", str(exc)[:300])
 
+    def _named_leaf(self, f: Any, size: int) -> Match | None:
+        """The named-leaf handler (``Handler.named_leaf``) whose layout the file at offset 0 has, strongest first."""
+        for h in self._named_handlers:
+            try:
+                m = h.probe(f, 0, size)  # not charged to the probe budget: one cheap read of the head, at offset 0 only
+            except Exception as e:  # noqa: BLE001 - a probe crash means "not this format"
+                log.debug("named-leaf probe %s failed: %s", h.name, e)
+                continue
+            if m is not None and m.offset == 0:
+                return m
+        return None
+
     def _process(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
+        self._process_node(node, depth, queue)
+        named = self._named.pop(node.id, None)
+        if named is not None and not node.extracted and node.fmt in (None, "data") and "named_leaf" not in node.meta:
+            # the file keeps being a leaf (every detector that scans data leaves still sees it); it gets a name
+            node.fmt = named.fmt
+            node.meta["named_leaf"] = {"handler": named.handler, "format": named.fmt, **_jsonable(named.info)}
+
+    def _process_node(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
         if node.kind != "file" or not node.sha256 or node.size == 0:
             return
         path = self.tree.blob_path(node)
@@ -531,6 +553,10 @@ class Extractor:
             return
         try:
             m0 = self.identify_at_zero(path, node.size, f)  # the same open file: one open per leaf
+            if m0 is None and self._named_handlers:
+                named = self._named_leaf(f, node.size)
+                if named is not None:
+                    self._named[node.id] = named
         finally:
             f.close()
         if node.id in self._binwalk_candidates:

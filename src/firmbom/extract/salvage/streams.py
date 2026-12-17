@@ -78,6 +78,40 @@ def deflate_candidates(buf: bytes, size: int) -> list[int]:
     return out
 
 
+class WorkClock:
+    """The time a speculative decode may use: the work allowance of ``Limits.allowance`` (CPU seconds of this process
+    plus its I/O at the nominal rate, so time spent waiting for a busy disk is not counted) under the wall ceiling
+    (three times the allowance). ``expired()`` is what the decode loops poll; it is read at most every 0.25 s."""
+
+    def __init__(self, limits, source_length: int):
+        from ..base import Budget
+        self.wall_s = limits.wall_seconds(source_length)
+        self._budget = Budget(limits, source_length=source_length)
+        self._wall_end = time.monotonic() + self.wall_s
+        self._read_at = 0.0
+        self._over = False
+
+    @property
+    def work_limit_s(self) -> float:
+        return self._budget.work_limit_s
+
+    def expired(self) -> bool:
+        if self._over:
+            return True
+        now = time.monotonic()
+        if now > self._wall_end:
+            self._over = True
+        elif now - self._read_at >= 0.25:
+            self._read_at = now
+            self._over = self._budget.work_seconds() > self._budget.work_limit_s
+        return self._over
+
+
+def _past(deadline) -> bool:
+    """``deadline`` is a monotonic time, or a ``WorkClock``."""
+    return deadline.expired() if isinstance(deadline, WorkClock) else time.monotonic() >= deadline
+
+
 class Decoded:
     """The result of one decode attempt: bytes written to ``path``, how much input was used, how it ended."""
 
@@ -94,7 +128,7 @@ def decode_lzma(src: Path, offset: int, flt: dict, dst: Path, cap: int, deadline
     with open(src, "rb") as f, open(dst, "wb") as out:
         f.seek(offset + 5)
         try:
-            while not d.eof and written <= cap and time.monotonic() < deadline:
+            while not d.eof and written <= cap and not _past(deadline):
                 chunk = f.read(CHUNK)
                 if not chunk:
                     break
@@ -122,7 +156,7 @@ def decode_deflate(src: Path, offset: int, dst: Path, cap: int, deadline: float)
         f.seek(offset)
         try:
             while not d.eof:
-                if time.monotonic() > deadline:
+                if _past(deadline):
                     return None
                 chunk = f.read(CHUNK)
                 if not chunk:
