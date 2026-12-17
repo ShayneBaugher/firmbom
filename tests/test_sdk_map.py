@@ -323,8 +323,8 @@ def test_no_pack_means_nothing(monkeypatch):
 # --- components an application image implies ---------------------------------------------------------------------
 
 
-def _implied_pack(tmp_path: Path) -> dict:
-    rel = _release_doc(tmp_path)
+def _implied_pack(tmp_path: Path, version: str = "9.9.9") -> dict:
+    rel = _release_doc(tmp_path, version)
     rel["components"] = dict(rel["components"])
     rel["components"].update({
         "acme_fmt": [["source-path", "components/acme_fmt/esp_app_desc.c"],
@@ -334,6 +334,7 @@ def _implied_pack(tmp_path: Path) -> dict:
         "cxx": [["source-path", "components/cxx/cxx_guards.cpp"]],
         "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
         "esp_security": [["source-path", "components/esp_security/src/init.c"]],
+        "esp_timer": [["source-path", "components/esp_timer/src/esp_timer_init.c"]],
     })
     return smap.load(_pack_file(tmp_path, rel))
 
@@ -391,6 +392,13 @@ def test_a_required_component_that_forces_its_own_link_is_in_an_application_imag
     found = {c.name: c for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")],
                                                 _implied_pack(tmp_path))}
     assert found["esp_security"].evidence[0].method == "sdk-map-implied"
+    assert found["esp_timer"].evidence[0].method == "sdk-map-implied"
+    # a release before the one the rule was measured in (5.4) is not assumed to force the same links
+    old = tmp_path / "old53"
+    old.mkdir()
+    names = {c.name for c in smap.candidates(_image_with_header(0), [_described_framework("5.3.0")],
+                                             _implied_pack(old, "5.3.0"))}
+    assert "esp_timer" not in names and "esp_security" not in names
     # a release without the component (before 5.4) implies nothing of it
     older = tmp_path / "older"
     older.mkdir()

@@ -254,9 +254,13 @@ IDF_COMMON_LINKED = ("cxx", "esp_common")
 # requirement of esp_hw_support (5.4 and later) and links esp_security_init_include_impl. Measured in the
 # project_description.json of the corpus D ESP-IDF 5.4.5 builds: in the requirement closure of the common components
 # and its anchor symbol defined in every application ELF. A release whose map lacks the component implies nothing.
+# esp_timer likewise: esp_system requires it, and its CMakeLists links esp_timer_init_include_func (its
+# ESP_SYSTEM_INIT_FN start-up step); the anchor is defined in all 8 corpus D 5.4.5 application ELFs, with esp_timer in the
+# common requirement closure of each. (component, first release it was measured in): an older release is not assumed.
 # Not here: nvs_sec_provider and esp_vfs_console force their links too, but only a full build includes them (no common
-# component requires them), so an application built with MINIMAL_BUILD has neither.
-IDF_REQUIRED_FORCED = ("esp_security",)
+# component requires them), so an application built with MINIMAL_BUILD has neither; pthread is in the closure but
+# forces nothing, so the linker drops it when nothing calls it.
+IDF_REQUIRED_FORCED = (("esp_security", "5.4.0"), ("esp_timer", "5.4.0"))
 # confidence of each rule: the descriptor and the architecture are facts of the image; the common requirements are the
 # SDK build system's documented rule, so a claim at the tier's lower bound (tiers.LIKELY_MIN)
 IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}
@@ -325,7 +329,8 @@ def _implied(view, cands, rel: dict[str, Any]) -> list[tuple[str, str, str, str,
                for c in IDF_COMMON_LINKED if c in comps)
     out.extend((c, "a common component of the SDK requires it and its build forces its start-up code into the link",
                 desc.location, desc.quote, IMPLIED_CONFIDENCE["common"])
-               for c in IDF_REQUIRED_FORCED if c in comps)
+               for c, since in IDF_REQUIRED_FORCED
+               if c in comps and _version_key(str(rel.get("release") or "0")) >= _version_key(since))
     return out
 
 
