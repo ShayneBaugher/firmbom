@@ -57,6 +57,12 @@
 | `u10/real` | `src/firmbom/extract/handlers/real10_*`, `src/firmbom/extract/handlers/uefi.py`, `src/firmbom/extract/handlers/auto*`, `src/firmbom/extract/handlers/mcu_*`, `tests/test_real10_*`, `tests/fixtures/real10/*`, `docs/lanes/real10.md` |
 | `u10/fs` | `src/firmbom/extract/handlers/fs10_*`, `src/firmbom/extract/handlers/fs8_*`, `src/firmbom/extract/handlers/fs7_*`, `src/firmbom/extract/handlers/fs6_*`, `src/firmbom/extract/handlers/fs5_*`, `src/firmbom/extract/handlers/fs_*`, `tests/test_fs10_*`, `tests/fixtures/fs10/*`, `docs/lanes/fs10.md` |
 | `u10/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden10.md` |
+| `u11/engine`, `u11/codec`, `u11/real`, `u11/fs`, `u11/harden` | bulletproof-extraction round 11 (`D:\firmbom-work\plan-20261215\PLAN-ROUND11.md`) | generic carve cost and btrfs sets, zstd patch-from and 7z chains, public images, remaining file systems, fuzz of round 10 | in progress |
+| `u11/engine` | `src/firmbom/extract/engine.py`, `src/firmbom/extract/base.py`, `src/firmbom/extract/salvage/*`, `src/firmbom/extract/handlers/eng11_*`, `tests/test_eng11_*`, `tests/fixtures/eng11/*`, `docs/lanes/engine11.md` |
+| `u11/codec` | `src/firmbom/extract/codecs/*`, `src/firmbom/extract/handlers/cod11_*`, `src/firmbom/extract/handlers/cod_frames.py`, `src/firmbom/extract/handlers/sevenzip.py`, `tests/test_cod11_*`, `tests/fixtures/cod11/*`, `docs/lanes/codec11.md` |
+| `u11/real` | `src/firmbom/extract/handlers/real11_*`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/uefi.py`, `src/firmbom/extract/handlers/mcu_*`, `tests/test_real11_*`, `tests/fixtures/real11/*`, `docs/lanes/real11.md` |
+| `u11/fs` | `src/firmbom/extract/handlers/fs11_*`, `src/firmbom/extract/handlers/fs10_*`, `src/firmbom/extract/handlers/fs_*`, `src/firmbom/extract/handlers/btrfs.py`, `src/firmbom/extract/handlers/ntfs.py`, `src/firmbom/extract/handlers/exfat.py`, `src/firmbom/extract/handlers/f2fs.py`, `src/firmbom/extract/handlers/erofs.py`, `tests/test_fs11_*`, `tests/fixtures/fs11/*`, `docs/lanes/fs11.md` |
+| `u11/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden11.md` |
 
 ## Scopes
 
