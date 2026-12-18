@@ -30,8 +30,8 @@ def test_streams_are_named_with_their_frame_facts(tmp_path, name):
     assert (m.info["block_size"], m.info["blocks"], m.info["uncompressed_size"]) == EXPECT[name]
     tree = scan_bytes(tmp_path, f"{name}.bz3", data)
     assert tree.nodes[0].fmt == "bzip3"
-    assert any("not decoded" in w for w in root_warnings(tree))
-    assert tree.nodes[0].meta["format_info"]["bzip3_uncompressed_size"] == EXPECT[name][2]
+    # round 10 (cod10_bzip3) opens streams up to 4 MiB; the frame-only handler still names larger ones
+    assert tree.nodes[0].extracted or any("not decoded" in w for w in root_warnings(tree))
 
 
 def test_multi_block_streams_count_every_block():
