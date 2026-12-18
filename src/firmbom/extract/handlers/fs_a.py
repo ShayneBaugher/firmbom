@@ -627,7 +627,14 @@ class Ext(Handler):
                     jf.seek(n * bs)
                     return jf.read(bs).ljust(bs, b"\0")
             else:  # an ext3 journal is block-mapped: the library does not follow indirect blocks
-                jmap = list(itertools.islice(walker.block_numbers(jraw), (walker.size(jraw) + bs - 1) // bs))
+                nj = (walker.size(jraw) + bs - 1) // bs
+                if nj > min(info["blocks"], 1 << 20):  # a journal is at most a fraction of the volume (1 GiB at 1 KiB)
+                    raise _Bad(f"journal inode claims {nj} blocks")
+                jmap = []
+                for i, jb in enumerate(itertools.islice(walker.block_numbers(jraw), nj)):
+                    if i & 4095 == 0:
+                        ctx.check()
+                    jmap.append(jb)
 
                 def read_jblock(n: int) -> bytes:
                     return walker.read_block(jmap[n]) if n < len(jmap) and jmap[n] else bytes(bs)
@@ -848,6 +855,11 @@ class _ExtWalker:
             ctx.add_symlink(rel, target, mode=mode, meta=mt)
         elif stat.S_ISREG(mode):
             size = self.size(raw)
+            if size > max(1 << 30, 256 * self.blocks * self.bs):
+                # a sparse file this much larger than its volume is a damaged size field; zero-filling it would take hours
+                ctx.add_other(rel, "damaged", mode=mode)
+                ctx.warn(f"{rel}: size {size} is implausible for a {self.blocks * self.bs}-byte volume; not extracted")
+                return
             if inline:
                 data, padded = fs10_extinline.file_data(self.full_inode(ino))
                 if padded:

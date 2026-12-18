@@ -118,3 +118,14 @@ def test_ext3_block_mapped_journal_is_replayed(tmp_path):
             assert hashlib.sha256(tree.blob_path(got[rel]).read_bytes()).hexdigest() == w[1], rel
     warns = " ".join(str(x) for n in tree.nodes for x in n.meta.get("warnings", []))
     assert "replayed" in warns and "magic is wrong" not in warns
+
+
+def test_damaged_size_field_does_not_zero_fill_for_minutes(tmp_path):
+    import time
+    data = lzma.decompress((FIX / "ext3_hugesize.img.xz").read_bytes())
+    t0 = time.time()
+    tree, _ = _scan(tmp_path, "ext3_hugesize", data)
+    assert time.time() - t0 < 60
+    warns = " ".join(str(w) for n in tree.nodes for w in n.meta.get("warnings", []))
+    assert "implausible" in warns
+    assert any(n.path.endswith("/d/f12.txt") and n.kind == "other" for n in tree.nodes)

@@ -58,3 +58,9 @@ tree. The decoder test patches `f2fs.decompress_cluster` in process (handlers ru
 file's chunks are a table of 4-byte block addresses (no `CHUNK_INDEXES` flag). `erofs_chunk_plain_expect.json` is the manifest of the
 source tree. `erofs.py` (not this lane's scope) reports such files as "chunk-based file without an index table"; the test is
 `xfail` until the patch in `docs/lanes/fs10.md` is applied there.
+
+## ext3 volume with a damaged size field (hang regression)
+
+`ext3_hugesize.img.xz`: `unc3s` after an in-process mutation run (seed 7, case 15 of `mut2.py`) that set the size of one file to
+118,747,255,799,823 bytes; it made the reader zero-fill a 16 GiB sparse file for minutes. The reader now refuses a size over
+`max(1 GiB, 256 x volume size)`.
