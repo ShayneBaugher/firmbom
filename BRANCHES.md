@@ -63,6 +63,12 @@
 | `u11/real` | `src/firmbom/extract/handlers/real11_*`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/uefi.py`, `src/firmbom/extract/handlers/mcu_*`, `tests/test_real11_*`, `tests/fixtures/real11/*`, `docs/lanes/real11.md` |
 | `u11/fs` | `src/firmbom/extract/handlers/fs11_*`, `src/firmbom/extract/handlers/fs10_*`, `src/firmbom/extract/handlers/fs_*`, `src/firmbom/extract/handlers/btrfs.py`, `src/firmbom/extract/handlers/ntfs.py`, `src/firmbom/extract/handlers/exfat.py`, `src/firmbom/extract/handlers/f2fs.py`, `src/firmbom/extract/handlers/erofs.py`, `tests/test_fs11_*`, `tests/fixtures/fs11/*`, `docs/lanes/fs11.md` |
 | `u11/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden11.md` |
+| `u12/auto`, `u12/codec`, `u12/real`, `u12/speed`, `u12/harden` | bulletproof-extraction round 12 (`D:\firmbom-work\plan-20261215\PLAN-ROUND12.md`) | automotive container survey, remaining codecs, public images, analysis cost, fuzz of round 11 | in progress |
+| `u12/auto` | `src/firmbom/extract/handlers/auto*`, `src/firmbom/extract/handlers/auto12_*`, `src/firmbom/extract/handlers/soc*`, `src/firmbom/extract/handlers/mcu_*`, `tests/test_auto12_*`, `tests/fixtures/auto12/*`, `docs/lanes/auto12.md` |
+| `u12/codec` | `src/firmbom/extract/codecs/*`, `src/firmbom/extract/handlers/cod12_*`, `src/firmbom/extract/handlers/android*`, `src/firmbom/extract/handlers/sevenzip.py`, `src/firmbom/extract/handlers/cod_frames.py`, `tests/test_cod12_*`, `tests/fixtures/cod12/*`, `docs/lanes/codec12.md` |
+| `u12/real` | `src/firmbom/extract/handlers/real12_*`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/uefi.py`, `tests/test_real12_*`, `tests/fixtures/real12/*`, `docs/lanes/real12.md` |
+| `u12/speed` | `src/firmbom/analyze/*`, `src/firmbom/compose/*`, `tests/test_speed12_*`, `docs/lanes/speed12.md` |
+| `u12/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden12.md` |
 
 ## Scopes
 
