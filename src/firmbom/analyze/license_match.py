@@ -74,11 +74,10 @@ class _Index:
         offsets = array("I", [0])
         packed: list[int] = []
         for pos, lid in enumerate(self.ids):
-            value = 0
-            for delta in doc["licences"][lid]:  # hashes are delta-coded
-                value += delta
-                own.append(value)
-                packed.append((value << _POS_BITS) | pos)
+            values = list(accumulate(doc["licences"][lid]))  # hashes are delta-coded
+            own.extend(values)
+            tag = pos
+            packed.extend([(v << _POS_BITS) | tag for v in values])
             offsets.append(len(own))
         packed.sort()
         self.hashes = array("I", (p >> _POS_BITS for p in packed))

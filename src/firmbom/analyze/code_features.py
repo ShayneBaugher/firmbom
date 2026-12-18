@@ -200,6 +200,10 @@ def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
     mode, cs_arch = _cs_mode(arch)
     md = _cs.Cs(cs_arch, mode)
     md.detail = True
+    if arch == "mipsel" or arch == "mipseb":
+        done = _mips_section_constants(sec, arch, md)
+        if done is not None:
+            return done
     out: list[tuple[int, int]] = []
     add = out.append
     mask = _mask(arch)
@@ -349,6 +353,156 @@ def _mips_constants(insn, ops, mn, index, pending, add, mask):
     for op in ops:
         if op.type == MIPS_OP_IMM:
             add((insn.address, op.imm & 0xFFFFFFFF))
+
+
+# MIPS words are decoded one by one (4 bytes, aligned, no context: the decoder gives the same instruction for the
+# same word at any address except for the operands that name an address, which are re-derived: see ``rels``). A program repeats few distinct words (one in seven in a 1.5 MB text section), so each distinct word
+# is decoded once and the sweep reads its recorded effect: (kind, dst, src, lo, is_ori, imms, rels).
+#   kind 0: counted, no constant;  1: ``lui`` (dst register, value in lo);  2: ``ori``/``addiu`` dst, src, lo;
+#   kind 3: only the immediate operands ``imms`` (already masked).  A word the decoder rejects is None.  ``rels``:
+#   None, or per immediate (mode, value): 0 absolute, 1 the word's address plus value (mod 2^32), 2 value plus the
+#   address's 256 MB region. (A word that moves with its address another way keeps the instruction-by-instruction sweep.)
+_MIPS_MEMO: dict[str, dict[int, tuple | None]] = {"mipsel": {}, "mipseb": {}}
+_MIPS_MEMO_LIMIT = 1 << 20
+_MIPS_NONE = (0, 0, 0, 0, False, (), None, 0)
+
+
+def _mips_record(insn) -> tuple:
+    groups = insn.groups
+    if CS_GRP_JUMP in groups or CS_GRP_CALL in groups:
+        return _MIPS_NONE
+    ops = insn.operands
+    mn = insn.mnemonic
+    REG = MIPS_OP_REG
+    if mn == "lui" and len(ops) == 2 and ops[0].type == REG and ops[1].type == MIPS_OP_IMM:
+        return (1, ops[0].reg, 0, (ops[1].imm & 0xFFFF) << 16, False, (), None, insn.id)
+    imms = tuple(op.imm & 0xFFFFFFFF for op in ops if op.type == MIPS_OP_IMM)
+    if mn in ("ori", "addiu") and len(ops) == 3 and ops[0].type == REG and ops[1].type == REG \
+            and ops[2].type == MIPS_OP_IMM:
+        lo = ops[2].imm & 0xFFFF if mn == "ori" else _sext(ops[2].imm, 16)
+        return (2, ops[0].reg, ops[1].reg, lo, mn == "ori", imms, None, insn.id)
+    return (3, 0, 0, 0, False, imms, None, insn.id) if imms else _MIPS_NONE
+
+
+class _AddressDependent(Exception):
+    """A MIPS word whose operands change with its address in a way the memo does not model."""
+
+
+def _mips_probe(insn) -> tuple:
+    """What the decoder read of a word decoded at another address: its id and its immediate operands."""
+    return insn.id, tuple(op.imm & 0xFFFFFFFF for op in insn.operands if op.type == MIPS_OP_IMM)
+
+
+def _mips_decode(md, words: list[int], order: str, base: int, make=_mips_record) -> list:
+    """``make`` of each word's instruction (None when the decoder rejects the word), the words laid out from address
+    ``base``."""
+    recs: list = [None] * len(words)
+    buf = b"".join(w.to_bytes(4, order) for w in words)
+    off = 0
+    while off < len(buf):
+        end = min(len(buf), off + SWEEP_CHUNK)
+        for insn in disasm_chunk(md, buf[off:end], base + off):
+            off = insn.address - base
+            recs[off >> 2] = make(insn)
+            off += insn.size
+        if off < len(buf):
+            if end < len(buf) and off > end - 16:
+                continue
+            off += 4
+    return recs
+
+
+def _mips_learn(md, memo: dict, words: list[int], big_endian: bool) -> None:
+    """Decode the words not in ``memo`` (distinct words) and record each. A word with an immediate operand is decoded
+    at two more addresses: an operand equal at all three is absolute, one that moves with the address (a branch
+    target the decoder does not group as a jump) is kept as an offset from the word's address; anything else raises
+    :class:`_AddressDependent` and nothing is recorded."""
+    order = "big" if big_endian else "little"
+    recs = _mips_decode(md, words, order, 0)
+    cand = [i for i, r in enumerate(recs) if r is not None and r[5]]
+    if cand:
+        sub = [words[i] for i in cand]
+        shifted = [(b, _mips_decode(md, sub, order, b, _mips_probe)) for b in (0x40, 0x10000000)]
+        for k, i in enumerate(cand):
+            r0 = recs[i]
+            rels = []
+            for p, v in enumerate(r0[5]):
+                for b, rs in shifted:
+                    r = rs[k]
+                    if r is None or r[0] != r0[7] or len(r[1]) != len(r0[5]):
+                        raise _AddressDependent
+                if all(rs[k][1][p] == v for _, rs in shifted):
+                    rels.append((0, v))
+                elif all(rs[k][1][p] == (v + b + 4 * (k - i)) & 0xFFFFFFFF for b, rs in shifted):
+                    rels.append((1, (v - 4 * i) & 0xFFFFFFFF))  # a branch target: the word's address and an offset
+                elif all(rs[k][1][p] == (v & 0x0FFFFFFF) | ((b + 4 * k) & 0xF0000000) for b, rs in shifted):
+                    rels.append((2, v & 0x0FFFFFFF))  # a jump target: the address's 256 MB region and 28 bits
+                else:
+                    raise _AddressDependent
+            if any(m for m, _ in rels):
+                recs[i] = (*r0[:6], tuple(rels), r0[7])
+    for w, r in zip(words, recs):
+        memo[w] = r
+
+
+def _mips_section_constants(sec: Section, arch: str, md) -> list[tuple[int, int]] | None:
+    """:func:`section_constants` for MIPS: the same sweep, with each distinct word decoded once (None when a word's
+    operands depend on its address in a way the memo does not model: the caller then sweeps instruction by
+    instruction)."""
+    data = sec.data
+    n = len(data) >> 2
+    if sec.addr < 0 or sec.addr + len(data) >= 1 << 32:
+        return None
+    fmt = (">%dI" if arch == "mipseb" else "<%dI") % n
+    words = struct.unpack(fmt, data[:n << 2])
+    memo = _MIPS_MEMO[arch]
+    if len(memo) > _MIPS_MEMO_LIMIT:
+        memo.clear()
+    missing = sorted(set(words).difference(memo))
+    if missing:
+        try:
+            _mips_learn(md, memo, missing, arch == "mipseb")
+        except _AddressDependent:
+            return None
+    out: list[tuple[int, int]] = []
+    add = out.append
+    pending: dict[object, tuple[int, int]] = {}
+    index = 0
+    addr = sec.addr - 4
+    for w in words:
+        addr += 4
+        rec = memo[w]
+        if rec is None:
+            continue
+        index += 1
+        kind = rec[0]
+        if kind == 0:
+            continue
+        if kind == 1:
+            pending[rec[1]] = (index, rec[3])
+            add((addr, rec[3]))
+            continue
+        if kind == 2:
+            p = pending.get(rec[2])
+            if p is not None and index - p[0] <= JOIN_WINDOW:
+                value = (p[1] | rec[3]) if rec[4] else (p[1] + rec[3]) & 0xFFFFFFFF
+                pending[rec[1]] = (index, value)
+                add((addr, value))
+                continue
+        if rec[6] is None:
+            for imm in rec[5]:
+                add((addr, imm))
+        else:
+            for mode, v in rec[6]:
+                if mode == 0:
+                    add((addr, v))
+                elif mode == 1:
+                    add((addr, (addr + v) & 0xFFFFFFFF))
+                elif (addr & 0x0FFFFFFF) >= 0x0FFFFFFC:
+                    return None  # (the region of the next word may be the decoder's: sweep one by one)
+                else:
+                    add((addr, v | (addr & 0xF0000000)))
+    return out
 
 
 def _riscv_constants(insn, ops, mn, index, pending, add, mask):

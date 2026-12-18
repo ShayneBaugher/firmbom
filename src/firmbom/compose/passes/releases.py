@@ -1,6 +1,7 @@
 """Release readers: where a component's own files state its release (version strings, own-format headers, about dialogs, metainfo, Perl XS, PHP extensions, Qt and Rust markers)."""
 
 from __future__ import annotations
+import functools
 import re
 import struct
 from ...model import (Node)
@@ -10,6 +11,14 @@ from ..purl_cpe import (_PHP_EXT_PATH)
 
 # Debian multiarch library directories (/usr/lib/x86_64-linux-gnu, /lib/arm-linux-gnueabihf): as generic as lib/
 _MULTIARCH_DIR = re.compile(r"^[a-z0-9_]+-(?:[a-z0-9_]+-)?(?:linux|kfreebsd|hurd|gnu|none)(?:-[a-z0-9_]+)*$")
+
+
+_NOT_ALNUM = re.compile(r"[^a-z0-9]")
+
+
+@functools.lru_cache(maxsize=1 << 16)
+def _alnum_lower(s: str) -> str:
+    return _NOT_ALNUM.sub("", s.lower())
 
 
 def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, bare_name: bool = True) -> set[str]:
@@ -24,6 +33,10 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
         return out
 
     def identity(s: str) -> bool:
+        # (every way to be the program's identity below compares the string, or a part of it, to the key after
+        # dropping what is not a letter or digit: a string that does not hold the key in that form is none)
+        if key not in _alnum_lower(s):
+            return False
         t = s.strip()
         if len(t) > 120:
             return False
