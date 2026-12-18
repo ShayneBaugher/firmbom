@@ -96,6 +96,30 @@ def test_a_small_text_file_is_not_searched(tmp_path: Path, monkeypatch):
     assert not steps.text_only(b"a" * (steps.TEXT_MAX + 1))
 
 
+def _tar(members: dict[str, bytes]) -> bytes:
+    import tarfile
+    b = io.BytesIO()
+    with tarfile.open(fileobj=b, mode="w") as t:
+        for name, data in members.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            t.addfile(ti, io.BytesIO(data))
+    return b.getvalue()
+
+
+def test_the_decode_cap_on_small_files_is_one_counted_entry(tmp_path: Path, monkeypatch):
+    from firmbom.extract.salvage import streams
+    monkeypatch.setattr(streams, "ATTEMPTS", 1)
+    monkeypatch.setattr(streams, "deflate_candidates", lambda buf, size: [0, 1, 2])
+    rnd = random.Random(9)
+    members = {f"t{i}.bin": rnd.randbytes(3000) for i in range(3)}
+    members["big.bin"] = rnd.randbytes(60_000)
+    tree = _scan(tmp_path, _tar(members), "set.tar").stats
+    small = [s for s in tree.limits_hit if "small file" in s]
+    assert len(small) == 1 and "on 3 small file(s)" in small[0] and "t0.bin" in small[0]
+    assert any("big.bin: stream search stopped after 1 decodes" in s for s in tree.limits_hit)
+
+
 def test_a_small_text_file_with_a_stream_behind_it_is_still_searched(tmp_path: Path):
     import zlib
     co = zlib.compressobj(9, zlib.DEFLATED, -15)

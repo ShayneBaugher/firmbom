@@ -33,6 +33,7 @@ MAX_BYTES = 1 << 30
 MAX_START = 16 << 10  # a format found behind a header of at most this size
 MAX_HITS_PER_MAGIC = 32
 MIN_SIZE = 512
+SMALL_CLOSED = 8 << 10  # a file this small (a time-zone table, a keymap) stopped by the decode cap is counted, not listed
 TEXT_MAX = 8 << 10  # a whole file of printable text up to this size holds no stream and no transformed image
 
 
@@ -269,6 +270,20 @@ def try_pair(engine: Any, node: Node, path: Path, depth: int, queue: deque) -> b
 
 
 # --------------------------------------------------------------------------------------- raw streams
+def _note_small_cap(engine: Any, node: Node) -> None:
+    """One limits entry for all the small files whose stream search hit the decode cap (an image holds hundreds of
+    closed tables that look like a stream header at many offsets): the count, and the first of them."""
+    state = getattr(engine, "_small_cap", None)
+    limits = engine.tree.stats.limits_hit
+    if state is None or state[0] >= len(limits) or not limits[state[0]].startswith(state[2]):
+        limits.append("")
+        state = [len(limits) - 1, 0, f"{node.path}: "]
+        engine._small_cap = state
+    state[1] += 1
+    limits[state[0]] = (f"{state[2]}stream search stopped after {streams.ATTEMPTS} decodes "
+                        f"(on {state[1]} small file(s) of at most {SMALL_CLOSED} bytes; this is the first)")
+
+
 def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
                 before: int | None = None) -> list[tuple[int, int]]:
     """Raw LZMA (5-byte header, no size), raw deflate, zlib or gzip without its header: a stream found by the cheap
@@ -293,7 +308,11 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
     tried: list[dict] = []
     for n, (kind, o, flt) in enumerate(cands):
         if n >= streams.ATTEMPTS:
-            engine.tree.stats.limits_hit.append(f"{node.path}: stream search stopped after {streams.ATTEMPTS} decodes")
+            if size <= SMALL_CLOSED:
+                _note_small_cap(engine, node)
+            else:
+                engine.tree.stats.limits_hit.append(
+                    f"{node.path}: stream search stopped after {streams.ATTEMPTS} decodes")
             break
         tmp = streams.tmpfile(engine.workdir)
         try:
