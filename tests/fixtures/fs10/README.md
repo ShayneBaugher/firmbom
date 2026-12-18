@@ -42,3 +42,12 @@ unpacked tar), not firmbom's view.
 64 MiB volumes (ocfs2-tools 1.8.7: `mkfs.ocfs2 -F -q -M local -N 1 -b {1024,4096} -C 4096 -L acmevol`). Only the superblock area
 is kept: the probes read nothing else. HPFS and VxFS have no writer here; their tests build the superblock from the kernel headers
 (not verified on a real volume).
+
+## F2FS with lzo-rle compression
+
+`f2fs_lzorle.img.xz` (64 MiB): `rletree.sh` builds the source tree (all-zero file, repeated text, mixed random and zero runs, a
+sparse file with a 1.5 MB hole, random data); `mkvm.sh f2fs_rle f2fs 64M "mkfs.f2fs -q -f -O extra_attr,compression IMG"
+"crypto/crc32_generic lib/lz4/lz4_compress lib/lz4/lz4hc_compress fs/f2fs/f2fs"
+"compress_algorithm=lzo-rle,compress_extension=*,compress_mode=fs,compress_log_size=2" TREE` (f2fs-tools 1.16, Ubuntu 6.8 kernel
+in QEMU/TCG) so the kernel compressed every file with its own `lzo-rle`. `f2fs_lzorle_expect.json` is the manifest of the source
+tree. The decoder test patches `f2fs.decompress_cluster` in process (handlers run un-isolated).

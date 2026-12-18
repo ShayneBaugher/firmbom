@@ -1,0 +1,40 @@
+{
+"d": [
+"dir"
+],
+"d/ones.bin": [
+"file",
+"d311fdca8c6c4f321a5df426c686685c71cf2884d78cf61aa48c4be6567c18f3",
+85000
+],
+"d/seq.txt": [
+"file",
+"f896c43ca1085eaf76cac4e5376f2b23dcf374d5c82f09ba420c8ccac234d701",
+28888
+],
+"mixed.bin": [
+"file",
+"aa13af1282dde5d435616b6e899ea8740013578783f89c373e3e7d480b6c8194",
+102138
+],
+"rand.bin": [
+"file",
+"8d4800c7a5008180ede93a5b5993149f21681663bc052831e1cfbdd11c46aef4",
+20000
+],
+"sparse.bin": [
+"file",
+"6a1d0364aee1431dd6d4231ef49facacfa8a449ea5915a8350496a447d7659a9",
+1504000
+],
+"text.txt": [
+"file",
+"0477f8f3f297f849b02c43cf73c736bd91ce6e864c965e560120e5c045bec456",
+39000
+],
+"zeros.bin": [
+"file",
+"886715e4051e827f4fe215df3053af3f85ad0d352db2c829c7487af6d78efe30",
+300000
+]
+}
