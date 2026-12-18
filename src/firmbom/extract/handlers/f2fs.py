@@ -65,9 +65,18 @@ def decompress_cluster(alg: int, data: bytes, size: int) -> bytes:
         if alg == 2:
             import zstandard
             return zstandard.ZstdDecompressor().decompress(data, max_output_size=size)
-        if alg in (0, 3):
+        if alg == 0:
             from lzallright import LZOCompressor
             return LZOCompressor().decompress(data, output_size_hint=size)
+        if alg == 3:  # the kernel's lzo-rle: LZO1X plus a zero-run token the plain decoder cannot read
+            from .fs10_lzorle import LzoError, decompress as lzorle
+            try:
+                out = lzorle(data, size)
+            except LzoError as ex:
+                raise _Bad(f"lzo-rle cluster does not decode: {ex}") from ex
+            if len(out) != size:
+                raise _Bad("lzo-rle cluster has the wrong length")
+            return out
     except ImportError as ex:
         raise _Bad(f"no {COMPRESS_NAMES.get(alg, alg)} decoder available") from ex
     except Exception as ex:  # noqa: BLE001 - corrupt stream, any decoder's own error type

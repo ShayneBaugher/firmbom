@@ -18,22 +18,15 @@ FIX = Path(__file__).parent / "fixtures" / "fs10"
 
 
 def test_f2fs_lzorle_volume_equals_the_source_tree(tmp_path, monkeypatch):
-    orig = f2fs.decompress_cluster
+    # the volume is decoded through f2fs.decompress_cluster itself; count the lzo-rle clusters that reach the decoder
+    real = fs10_lzorle.decompress
     seen = {"rle": 0}
 
-    def patched(alg, data, size):
-        if alg == 3:
-            try:
-                out = fs10_lzorle.decompress(data, size)
-            except fs10_lzorle.LzoError as ex:
-                raise f2fs._Bad(f"lzo-rle cluster does not decode: {ex}") from ex
-            if len(out) != size:
-                raise f2fs._Bad("lzo-rle cluster has the wrong size")
-            seen["rle"] += 1
-            return out
-        return orig(alg, data, size)
+    def counting(data, max_out):
+        seen["rle"] += 1
+        return real(data, max_out)
 
-    monkeypatch.setattr(f2fs, "decompress_cluster", patched)
+    monkeypatch.setattr(fs10_lzorle, "decompress", counting)
     p = tmp_path / "v.img"
     p.write_bytes(lzma.decompress((FIX / "f2fs_lzorle.img.xz").read_bytes()))
     tree = Extractor(tmp_path / "w", isolate=False).scan(p)
@@ -99,8 +92,6 @@ def test_round_trip_against_the_lzo_library_for_plain_streams():
     assert struct.calcsize("<H") == 2
 
 
-@pytest.mark.xfail(reason="erofs.py (u2/android scope) reports chunk-based files without an index table; patch in docs/lanes/fs10.md",
-                   strict=False)
 def test_erofs_plain_chunk_format_files_are_read(tmp_path):
     p = tmp_path / "v.img"
     p.write_bytes(lzma.decompress((FIX / "erofs_chunk_plain.img.xz").read_bytes()))

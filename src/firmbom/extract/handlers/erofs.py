@@ -183,20 +183,20 @@ class _Erofs:
             return bytes(out)
         if layout == LAYOUT_CHUNK:
             fmt16 = iu & 0xFFFF
-            if not fmt16 & CHUNK_INDEXES:
-                raise _Unsupported("chunk-based file without an index table")
+            indexed = bool(fmt16 & CHUNK_INDEXES)
             cbits = (fmt16 & 0x1F) + self.blkbits
             if cbits > 30:
                 raise _Bad("chunk size too large")
             cs = 1 << cbits
+            unit = 8 if indexed else 4  # without the index flag a chunk is just its 4-byte block address
             out = bytearray()
             p, remaining = pos, n
             while remaining > 0:
                 ci, off = divmod(p, cs)
                 take = min(remaining, cs - off)
-                idx = self.rg.read(ino["body"] + ci * 8, 8)
-                dev = struct.unpack_from("<H", idx, 2)[0]
-                blk = struct.unpack_from("<I", idx, 4)[0]
+                idx = self.rg.read(ino["body"] + ci * unit, unit)
+                dev = struct.unpack_from("<H", idx, 2)[0] if indexed else 0
+                blk = struct.unpack_from("<I", idx, 4 if indexed else 0)[0]
                 if dev != 0:
                     raise _Unsupported("chunks on extra devices")
                 if blk == 0xFFFFFFFF:
