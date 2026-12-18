@@ -393,7 +393,7 @@ def _mips_probe(insn) -> tuple:
     return insn.id, tuple(op.imm & 0xFFFFFFFF for op in insn.operands if op.type == MIPS_OP_IMM)
 
 
-def _mips_decode(md, words: list[int], order: str, base: int, make=_mips_record) -> list:
+def mips_decode(md, words: list[int], order: str, base: int, make=_mips_record) -> list:
     """``make`` of each word's instruction (None when the decoder rejects the word), the words laid out from address
     ``base``."""
     recs: list = [None] * len(words)
@@ -418,13 +418,13 @@ def _mips_learn(md, memo: dict, words: list[int], big_endian: bool) -> None:
     target the decoder does not group as a jump) is kept as an offset from the word's address; anything else raises
     :class:`_AddressDependent` and nothing is recorded."""
     order = "big" if big_endian else "little"
-    recs = _mips_decode(md, words, order, 0)
+    recs = mips_decode(md, words, order, 0)
     # (``ori`` and ``addiu`` take a literal: no address is in them, so only the other words with an immediate are
     # decoded again)
     cand = [i for i, r in enumerate(recs) if r is not None and r[5] and r[0] != 2]
     if cand:
         sub = [words[i] for i in cand]
-        shifted = [(b, _mips_decode(md, sub, order, b, _mips_probe)) for b in (0x40, 0x10000000)]
+        shifted = [(b, mips_decode(md, sub, order, b, _mips_probe)) for b in (0x40, 0x10000000)]
         for k, i in enumerate(cand):
             r0 = recs[i]
             rels = []
