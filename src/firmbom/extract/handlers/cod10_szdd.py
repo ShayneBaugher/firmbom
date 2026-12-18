@@ -61,7 +61,7 @@ class Szdd(Handler):
             body = read_at(f, offset + HEADER, end - offset - HEADER)
         ctx.check()
         try:
-            out, used = szdd.decompress(body, osize)
+            out, used = szdd.decompress(body, osize, progress=ctx.check)
         except CodecError as e:
             raise NotThisFormat(f"szdd: {e}") from e
         if used != len(body):

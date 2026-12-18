@@ -28,7 +28,7 @@ def _scan(tmp_path: Path, name: str, data: bytes | None = None):
     return Extractor(tmp_path / "w").scan(p), f"{name}.img/"
 
 
-@pytest.mark.parametrize("name", ["ext4_inline", "ext4_inline_1k", "ext4_bigalloc", "ext4_bigalloc_inline"])
+@pytest.mark.parametrize("name", ["ext4_inline", "ext4_inline_1k", "ext4_bigalloc", "ext4_bigalloc_inline", "ext4_bigalloc_1k"])
 def test_volume_equals_the_kernels_view(tmp_path, name):
     tree, pre = _scan(tmp_path, name)
     got = {n.path[len(pre):]: n for n in tree.nodes if n.path.startswith(pre)}
@@ -40,12 +40,6 @@ def test_volume_equals_the_kernels_view(tmp_path, name):
             assert n.kind == "symlink" and n.link_target == want[1], rel
         else:
             assert n.kind == "dir", rel
-
-
-def test_bigalloc_with_1k_blocks_is_named_closed(tmp_path):
-    tree, _ = _scan(tmp_path, "ext4_bigalloc_1k")
-    warns = " ".join(str(w) for n in tree.nodes for w in n.meta.get("warnings", []))
-    assert "bigalloc" in warns and "not read" in warns
 
 
 def _inode(size: int, iblock: bytes, ea: bytes | None = None, mode: int = 0x41ED) -> bytes:

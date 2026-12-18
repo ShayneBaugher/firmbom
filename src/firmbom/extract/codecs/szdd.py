@@ -20,7 +20,7 @@ WINDOW = 4096
 START = WINDOW - 16
 
 
-def decompress(data: bytes, out_size: int, max_out: int | None = None) -> tuple[bytes, int]:
+def decompress(data: bytes, out_size: int, max_out: int | None = None, progress=None) -> tuple[bytes, int]:
     """Decode until ``out_size`` bytes exist; returns (output, input bytes used)."""
     if max_out is not None and out_size > max_out:
         raise OutputLimit(f"output would pass {max_out} bytes")
@@ -28,7 +28,11 @@ def decompress(data: bytes, out_size: int, max_out: int | None = None) -> tuple[
     wpos = START
     out = bytearray()
     i, n = 0, len(data)
+    nxt = 1 << 16
     while len(out) < out_size:
+        if progress is not None and len(out) >= nxt:
+            progress()
+            nxt = len(out) + (1 << 16)
         if i >= n:
             raise CodecError("SZDD stream cut short")
         ctrl = data[i]
@@ -51,6 +55,12 @@ def decompress(data: bytes, out_size: int, max_out: int | None = None) -> tuple[
             i += 2
             pos = b0 | (b1 & 0xF0) << 4
             length = (b1 & 15) + 3
+            if pos + length <= WINDOW and wpos + length <= WINDOW and (pos + length <= wpos or wpos + length <= pos):
+                chunk = win[pos:pos + length]  # disjoint ranges: one slice copy instead of a byte loop
+                out += chunk
+                win[wpos:wpos + length] = chunk
+                wpos = (wpos + length) & (WINDOW - 1)
+                length = 0
             for k in range(length):
                 b = win[(pos + k) & (WINDOW - 1)]
                 out.append(b)
