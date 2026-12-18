@@ -42,7 +42,9 @@ _J_MAX_NODE = 1 << 24
 _J_MAX_NODES = 2_000_000
 # a lookahead, so that overlapping matches are all reported: "\x85\x19" at p and "\x19\x85" at p+1 both count
 # (a plain alternation consumes the first, and a node that begins right after a stray byte pair was lost)
-_J_MAGIC_RE = re.compile(b"(?=\x85\x19|\x19\x85)")
+# and the node type must be one of _J_NODE_TYPES (a run of bare magic bytes then yields one candidate per 4 bytes at most)
+_J_MAGIC_RE = re.compile(b"(?=\x85\x19(?:\x01\xe0|\x02\xe0|\x03\x20|\x04\x20|\x06\x20)"
+                         b"|\x19\x85(?:\xe0[\x01\x02]|\x20[\x03\x04\x06]))", re.S)
 _J_DIRENT_FMT = "HHIIIIIIBB2sII"  # 40 bytes; node_crc at 32, name_crc at 36
 _J_INODE_FMT = "HHIIIIIHHIIIIIIIBBHII"  # 68 bytes; node_crc at 64, data_crc at 60
 _J_INODE_SZ = 68
@@ -78,8 +80,9 @@ def _j_header(hdr: bytes) -> tuple[str, int, int] | None:
     return e, ntype, totlen
 
 
-def _j_candidates(f: BinaryIO, pos: int, end: int) -> Iterator[int]:
-    """Offsets of jffs2 magic bytes in [pos, end), read in 1 MiB chunks."""
+def _j_candidate_headers(f: BinaryIO, pos: int, end: int) -> Iterator[tuple[int, bytes]]:
+    """(offset, the 12 bytes there) of jffs2 magic bytes in [pos, end), read in 1 MiB chunks (the header comes from the
+    chunk, so a long run of magic bytes costs a slice and a CRC per candidate, not a seek and a read)."""
     while pos + 12 <= end:
         f.seek(pos)
         buf = f.read(min(1 << 20, end - pos))
@@ -88,22 +91,39 @@ def _j_candidates(f: BinaryIO, pos: int, end: int) -> Iterator[int]:
         more = pos + len(buf) < end
         stop = len(buf) - 11 if more else len(buf)
         for m in _J_MAGIC_RE.finditer(buf):
-            if m.start() >= stop:
+            s = m.start()
+            if s >= stop:
                 break
-            yield pos + m.start()
+            yield pos + s, buf[s:s + 12]
         if not more:
             return
         pos += stop
 
 
-def _j_nodes(f: BinaryIO, start: int, end: int) -> Iterator[tuple[int, str, int, int]]:
-    """Yield (pos, endian, nodetype, totlen) for every valid, non-overlapping node in [start, end)."""
+def _j_candidates(f: BinaryIO, pos: int, end: int) -> Iterator[int]:
+    """Offsets of jffs2 magic bytes in [pos, end), read in 1 MiB chunks."""
+    for p, _hdr in _j_candidate_headers(f, pos, end):
+        yield p
+
+
+def _j_nodes(f: BinaryIO, start: int, end: int, stop_gap: int | None = None,
+             check=None) -> Iterator[tuple[int, str, int, int]]:
+    """Yield (pos, endian, nodetype, totlen) for every valid, non-overlapping node in [start, end).
+
+    With ``stop_gap`` the walk ends at the first magic candidate (valid or not) that lies more than that many bytes
+    behind the end of the last node: whatever follows is a later volume or noise, and the caller wants only the end of
+    this one."""
     last_end = start
-    for pos in _j_candidates(f, start, end):
+    seen = 0
+    for pos, hdr in _j_candidate_headers(f, start, end):
+        if stop_gap is not None and pos - last_end > stop_gap:
+            return
+        seen += 1
+        if check is not None and not seen & 0xFFFF:
+            check()  # candidates that are not nodes yield nothing: keep the scan's time limit working
         if pos < last_end:
             continue
-        f.seek(pos)
-        info = _j_header(f.read(12))
+        info = _j_header(hdr)
         if info is None:
             continue
         e, ntype, totlen = info
@@ -123,7 +143,7 @@ def _j_leading_end(f: BinaryIO, size: int) -> int | None:
     data behind it (a UBI volume after the padding, for example) is left to the carver instead of being
     swallowed. A tail that is only padding keeps the whole file as before."""
     end = 0
-    for pos, _e, _nt, totlen in _j_nodes(f, 0, size):
+    for pos, _e, _nt, totlen in _j_nodes(f, 0, size, _J_TAIL_GAP):
         if pos - end > _J_TAIL_GAP:
             break
         end = pos + _j_pad4(totlen)
@@ -213,7 +233,7 @@ class Jffs2(Handler):
             metas: dict[int, tuple[int, int, int]] = {}  # ino -> (version, mode, isize)
             datas: dict[int, list[tuple[int, int, int, int, int, int, int]]] = {}
             nodes = 0
-            for pos, e, ntype, totlen in _j_nodes(f, offset, end):
+            for pos, e, ntype, totlen in _j_nodes(f, offset, end, check=ctx.check):
                 ctx.check()
                 nodes += 1
                 if nodes > _J_MAX_NODES:

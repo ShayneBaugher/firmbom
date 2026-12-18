@@ -33,6 +33,7 @@ MAX_LINE = 4096
 MAX_TEXT_BYTES = 8 << 30
 MAX_CONTAINER = 64 << 20  # one log container's inflated size (the writers use 128 KiB)
 MAX_INFLATED = 16 << 30
+MAX_OBJECT = 16 << 20  # one object inside a container (the largest real ones, Ethernet and MOST packets, are 64 KiB)
 BLF_HEADER = struct.Struct("<4sLBBBBBBBBQQLL8H8H")
 OBJ_BASE = struct.Struct("<4sHHLL")
 _CAN_TYPES = {1: "can", 86: "can", 73: "can_error", 100: "can_fd", 101: "can_fd", 10: "container"}
@@ -260,6 +261,10 @@ class Blf(Handler):
             _s, hsz, hver, osize, otype = OBJ_BASE.unpack_from(buf, pos)
             if osize < OBJ_BASE.size:
                 ctx.warn(f"blf: object of size {osize} inside a container; the rest is skipped")
+                return n
+            if osize > MAX_OBJECT:  # would hold every later container in memory while waiting for its end
+                state["bad"] += 1
+                ctx.warn(f"blf: object of {osize} bytes inside a container (limit {MAX_OBJECT}); the rest is skipped")
                 return n
             if pos + osize > n:
                 return pos
