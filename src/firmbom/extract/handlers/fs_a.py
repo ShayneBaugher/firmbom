@@ -17,6 +17,7 @@ cramfs and romfs: pure Python readers. cramfs supports both byte orders; romfs i
 from __future__ import annotations
 
 import io
+import itertools
 import os
 import shutil
 import stat
@@ -617,11 +618,19 @@ class Ext(Handler):
         if not info.get("journal"):
             return {}
         try:
-            jf = vol.inodes[8].open("rb")
+            walker = _ExtWalker(vol, bs, info["blocks"], ctx)
+            jraw = walker.raw_inode(8)
+            if walker.library_inode(jraw):
+                jf = vol.inodes[8].open("rb")
 
-            def read_jblock(n: int) -> bytes:
-                jf.seek(n * bs)
-                return jf.read(bs).ljust(bs, b"\0")
+                def read_jblock(n: int) -> bytes:
+                    jf.seek(n * bs)
+                    return jf.read(bs).ljust(bs, b"\0")
+            else:  # an ext3 journal is block-mapped: the library does not follow indirect blocks
+                jmap = list(itertools.islice(walker.block_numbers(jraw), (walker.size(jraw) + bs - 1) // bs))
+
+                def read_jblock(n: int) -> bytes:
+                    return walker.read_block(jmap[n]) if n < len(jmap) and jmap[n] else bytes(bs)
 
             blocks = fs3_ext.replay_journal(read_jblock, bs, ctx)
         except LimitExceeded:
@@ -713,7 +722,7 @@ class _ExtWalker:
     def _mode(raw: bytes) -> int:
         return struct.unpack_from("<H", raw, 0)[0]
 
-    def _size(self, raw: bytes) -> int:
+    def size(self, raw: bytes) -> int:
         lo = self._u32(raw, 4)
         if stat.S_ISREG(self._mode(raw)):
             return lo | (self._u32(raw, 108) << 32)
@@ -744,7 +753,7 @@ class _ExtWalker:
             else:
                 yield from self._indirect(p, level - 1)
 
-    def _block_numbers(self, raw: bytes) -> Iterator[int]:
+    def block_numbers(self, raw: bytes) -> Iterator[int]:
         i_block = struct.unpack_from("<15I", raw, 40)
         yield from i_block[:12]
         yield from self._indirect(i_block[12], 1)
@@ -755,7 +764,7 @@ class _ExtWalker:
         nblocks = (size + self.bs - 1) // self.bs
         zero = bytes(self.bs)
         left = size
-        for i, b in enumerate(self._block_numbers(raw)):
+        for i, b in enumerate(self.block_numbers(raw)):
             if i >= nblocks:
                 return
             self.ctx.check()
@@ -772,7 +781,7 @@ class _ExtWalker:
             return fs10_extinline.dir_entries(self.full_inode(ino))
         if self.library_inode(raw):
             return [(d.name_bytes, int(d.inode)) for d, _ft in self.vol.inodes[ino].opendir()]
-        size = self._size(raw)
+        size = self.size(raw)
         if size > MAX_DIR_BYTES:
             # the directory's declared size is read whole into memory: a hostile size (4 GiB of zero-hole blocks was
             # fuzzed in) must not get there
@@ -823,9 +832,9 @@ class _ExtWalker:
             else:
                 ctx.warn(f"ext directory depth limit at {rel}")
         elif stat.S_ISLNK(mode):
-            size = self._size(raw)
+            size = self.size(raw)
             if inline:
-                target = fs10_extinline.file_data(self.full_inode(ino))
+                target = fs10_extinline.file_data(self.full_inode(ino))[0]
             elif lib:
                 target = self.vol.inodes[ino].readlink()
             elif size <= 60 and self._u32(raw, 28) == (self.bs // 512 if self._u32(raw, 104) else 0):
@@ -838,9 +847,13 @@ class _ExtWalker:
                 target = b"".join(self.indirect_chunks(raw, size))
             ctx.add_symlink(rel, target, mode=mode, meta=mt)
         elif stat.S_ISREG(mode):
-            size = self._size(raw)
+            size = self.size(raw)
             if inline:
-                stream: Any = io.BytesIO(fs10_extinline.file_data(self.full_inode(ino)))
+                data, padded = fs10_extinline.file_data(self.full_inode(ino))
+                if padded:
+                    ctx.warn(f"{rel}: inline-data file of {size} bytes stores less than its size; "
+                             "the rest reads as zeros")
+                stream: Any = io.BytesIO(data)
             elif lib:
                 stream = self.vol.inodes[ino].open("rb")
             else:

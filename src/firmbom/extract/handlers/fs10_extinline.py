@@ -19,6 +19,7 @@ I_BLOCK = 40
 I_BLOCK_LEN = 60
 XATTR_MAGIC = 0xEA020000
 INLINE_DATA_FL = 0x10000000
+MAX_PAD = 1 << 24  # an inline file claiming more than this is damage, not a sparse tail
 
 
 class InlineError(Exception):
@@ -54,21 +55,24 @@ def system_data(inode: bytes) -> bytes:
     return b""
 
 
-def file_data(inode: bytes) -> bytes:
-    """The content of an inline-data regular file or symlink: ``i_block`` (60 bytes) then ``system.data``."""
+def file_data(inode: bytes) -> tuple[bytes, bool]:
+    """The content of an inline-data regular file or symlink: ``i_block`` (60 bytes) then ``system.data``.
+
+    Returns (data, padded). A file whose size is larger than what the inode holds is a sparse tail as ``mke2fs -d`` writes
+    for an all-zero source (flag set, nothing stored): it reads as zeros and ``padded`` says so."""
     if len(inode) < I_BLOCK + I_BLOCK_LEN:
         raise InlineError("inode too short")
     size = struct.unpack_from("<I", inode, 4)[0]
     if (struct.unpack_from("<H", inode, 0)[0] & 0xF000) == 0x8000:
         size |= struct.unpack_from("<I", inode, 108)[0] << 32
-    if size > 1 << 20:
+    if size > MAX_PAD:
         raise InlineError(f"inline file claims {size} bytes")
     data = inode[I_BLOCK: I_BLOCK + I_BLOCK_LEN]
     if size > I_BLOCK_LEN:
         data += system_data(inode)
     if len(data) < size:
-        raise InlineError(f"inline file of {size} bytes holds only {len(data)}")
-    return data[:size]
+        return data + bytes(size - len(data)), True
+    return data[:size], False
 
 
 def _entries(buf: bytes, base: int, out: list[tuple[bytes, int]]) -> None:

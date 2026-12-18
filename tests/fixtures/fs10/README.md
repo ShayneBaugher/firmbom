@@ -18,3 +18,11 @@ never from firmbom. Images were compressed with Python `lzma` (preset 9|EXTREME)
 The tree has directories held in `i_block` (2 entries), directories that spill into the `system.data` attribute (6 entries),
 directories too wide to be inline (14 entries), files of 60, 61, 100, 160, 5000 and 60000 bytes and a short and a 90-byte
 symlink.
+
+## ext3 volume not unmounted (block-mapped journal)
+
+`unc3s.img.xz` (4 MiB, 1 KiB blocks): `smalltree.sh` builds the source tree on the host, then `mkuncl.sh unc3s -t ext3 -b 1024`
+(env `SRC=<tree> SIZE=4M`) runs `mke2fs -t ext3`, lets the Ubuntu 6.8 kernel (QEMU/TCG) mount it, untar the tree, write
+`late.txt` and a 4 KiB `fsyncme` with `conv=fsync` (a journal commit without a checkpoint) and power off without unmounting.
+`ext3_unclean_expect.json` is the manifest of the same tree plus those two files, taken from the source (`mktree.py manifest`).
+The journal of an ext3 volume is block-mapped; before this lane its replay failed ("journal superblock magic is wrong").

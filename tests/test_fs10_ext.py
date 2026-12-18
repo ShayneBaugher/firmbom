@@ -92,10 +92,11 @@ def test_inline_directory_damage_raises_inline_error_only(mut):
 
 def test_inline_file_data_and_hostile_sizes():
     data = bytes(range(90))
-    assert fs10_extinline.file_data(_inode(90, data[:60], data[60:], mode=0x81A4)) == data
-    assert fs10_extinline.file_data(_inode(30, data[:30], None, mode=0x81A4)) == data[:30]
-    with pytest.raises(fs10_extinline.InlineError):
-        fs10_extinline.file_data(_inode(500, data[:60], data[60:], mode=0x81A4))
+    assert fs10_extinline.file_data(_inode(90, data[:60], data[60:], mode=0x81A4)) == (data, False)
+    assert fs10_extinline.file_data(_inode(30, data[:30], None, mode=0x81A4)) == (data[:30], False)
+    # a size larger than the stored bytes is a sparse tail (mke2fs -d of an all-zero file): zeros, flagged
+    got, padded = fs10_extinline.file_data(_inode(500, data[:60], data[60:], mode=0x81A4))
+    assert padded and got == data + bytes(410)
     with pytest.raises(fs10_extinline.InlineError):
         fs10_extinline.file_data(_inode(1 << 30, data[:60], data[60:], mode=0x81A4))
 
@@ -106,3 +107,14 @@ def test_damaged_inline_volume_does_not_raise(tmp_path):
         b[p + 700] ^= 0xFF
     tree, _ = _scan(tmp_path, "ext4_inline", bytes(b))
     assert tree.nodes
+
+
+def test_ext3_block_mapped_journal_is_replayed(tmp_path):
+    want = json.loads((FIX / "ext3_unclean_expect.json").read_text())["unc3s"]
+    tree, pre = _scan(tmp_path, "unc3s")
+    got = {n.path[len(pre):]: n for n in tree.nodes if n.path.startswith(pre)}
+    for rel, w in want.items():
+        if w[0] == "file":
+            assert hashlib.sha256(tree.blob_path(got[rel]).read_bytes()).hexdigest() == w[1], rel
+    warns = " ".join(str(x) for n in tree.nodes for x in n.meta.get("warnings", []))
+    assert "replayed" in warns and "magic is wrong" not in warns
