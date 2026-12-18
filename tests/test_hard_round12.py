@@ -316,5 +316,6 @@ def test_7z_lzma1_stream_that_decodes_a_few_bytes_past_its_size_still_opens(tmp_
     tree, secs = R4.run(tmp_path, data, "x.7z")
     R4.check(tree, secs, "7z lzma1 bcj", 30.0)
     files = [n for n in tree.nodes if n.kind == "file" and n.parent is not None]
-    assert [(n.path.rsplit("/", 1)[-1], n.size) for n in files] == [("b.bin", 181696)]
+    # b.bin is an ELF with a second ELF appended; since round 13 the appended one is carved as its own member
+    assert [(n.path.rsplit("/", 1)[-1], n.size) for n in files] == [("b.bin", 181696), ("@0x22be8.elf", 39384)]
     assert files[0].sha256 == "851152e3ca2ce65964fac25d29b7463b5bafbce8ed0eda669721b87e4a707415"
