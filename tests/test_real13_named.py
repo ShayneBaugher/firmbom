@@ -19,6 +19,7 @@ CASES = [
     ("rp2350-head.bin", n.rp2350_header, "rp2350-image"),
     ("nvs-test.bin", n.nvs_header, "esp-nvs"),
     ("otadata.bin", n.otadata_header, "esp-otadata"),
+    ("esp-partition-table.bin", n.ptable_header, "esp-ptable-file"),
 ]
 
 
@@ -99,6 +100,20 @@ def test_otadata_refuses_a_bad_crc_or_trailing_data():
     x[100] = 0
     assert _run(n.otadata_header, bytes(x)) is None
     assert _run(n.otadata_header, b"\xff" * 8192) is None
+
+
+def test_partition_table_md5_and_padding():
+    d = (FX / "esp-partition-table.bin").read_bytes()
+    r = _run(n.ptable_header, d)
+    assert r["md5"] == "verified" and r["labels"][0] == "nvs" and r["partitions"] == 5
+    assert _run(n.ptable_header, d + b"\xff" * 1024)["partitions"] == 5  # padded to 4 KiB
+    assert _run(n.ptable_header, d + b"\xff" * 1000 + b"\x01" * 24) is None
+    x = bytearray(d)
+    x[2 + 32 * 2 + 4] ^= 0x10  # a size field changes: the MD5 entry no longer agrees
+    assert _run(n.ptable_header, bytes(x)) is None
+    # without an MD5 entry (older tools) erased flash after the entries is accepted
+    end = r["partitions"] * 32
+    assert _run(n.ptable_header, d[:end] + b"\xff" * (0xC00 - end))["md5"] == "absent"
 
 
 def test_blank_fill():

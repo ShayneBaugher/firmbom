@@ -1,4 +1,4 @@
-﻿"""Named leaves of round 13: RP2350 images, ESP-IDF NVS and otadata partitions, blank fill (``Handler.named_leaf``:
+"""Named leaves of round 13: RP2350 images, ESP-IDF NVS and otadata partitions, blank fill (``Handler.named_leaf``:
 tried at offset 0 of a file nothing else identified, never opened; the engine records the name and the facts in
 ``meta["named_leaf"]`` and the file stays a ``data`` leaf).
 
@@ -25,10 +25,12 @@ tried at offset 0 of a file nothing else identified, never opened; the engine re
 
 from __future__ import annotations
 
+import hashlib
 import struct
 import zlib
 
 from ..base import read_at
+from .mcu_images import ESP_PT_ENTRY, esp_partitions
 from .real12_named import _Named
 
 # --- RP2350 picobin ---------------------------------------------------------------------------------------------------
@@ -205,6 +207,28 @@ def otadata_header(f, size: int) -> dict | None:
     return info if valid else None
 
 
+# --- ESP-IDF partition table (a file of its own) ----------------------------------------------------------------------
+
+def ptable_header(f, size: int) -> dict | None:
+    """The facts of a bare ESP-IDF partition table file, or None."""
+    if size not in (0xC00, 0x1000):
+        return None
+    data = read_at(f, 0, size)
+    parts = esp_partitions(data)
+    if parts is None:
+        return None
+    end = len(parts) * ESP_PT_ENTRY
+    tail = data[end:end + ESP_PT_ENTRY]
+    if tail[:2] == b"\xeb\xeb":
+        if tail[2:16] != b"\xff" * 14 or tail[16:] != hashlib.md5(data[:end]).digest():
+            return None
+        rest, md5 = data[end + ESP_PT_ENTRY:], "verified"
+    else:
+        rest, md5 = data[end:], "absent"
+    if rest.count(255) != len(rest):
+        return None
+    return {"partitions": len(parts), "labels": [p[4] for p in parts[:8]], "md5": md5}
+
 # --- blank fill -------------------------------------------------------------------------------------------------------
 
 MAX_BLANK = 1 << 30
@@ -243,10 +267,15 @@ class EspOtadata(_Named):
     header = staticmethod(otadata_header)
 
 
+class EspPartitionTable(_Named):
+    name = fmt = "esp-ptable-file"
+    header = staticmethod(ptable_header)
+
+
 class BlankFill(_Named):
     name = fmt = "blank-fill"
     priority = 11
     header = staticmethod(blank_header)
 
 
-HANDLERS = [Rp2350Image, EspNvs, EspOtadata, BlankFill]
+HANDLERS = [Rp2350Image, EspNvs, EspOtadata, EspPartitionTable, BlankFill]
