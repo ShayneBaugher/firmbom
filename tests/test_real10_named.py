@@ -62,10 +62,11 @@ def test_the_real_regulatory_database_is_named(tmp_path):
     assert named["version"] == 20 and named["countries"] == 182 and named["first_countries"][:3] == ["00", "AD", "AE"]
 
 
-def test_the_real_empty_uimage_is_named(tmp_path):
+def test_the_real_empty_uimage_is_opened_empty_since_round_11(tmp_path):
+    # round 10 named it (uimage-empty, still the fallback); the uimage handler now opens a payload-less image
     root, named = _named(_scan(tmp_path, (FIX / "uimage-empty.bin").read_bytes()))
-    assert root.fmt == "data" and named["format"] == "uimage-empty"
-    assert named["image_name"] == "OpenWrt fake ramdisk" and named["image_type"] == 3
+    assert root.fmt == "uimage" and root.extracted and named is None
+    assert root.meta["format_info"]["opened_empty"] is True and root.meta["format_info"]["type"] == "ramdisk"
 
 
 def test_a_riscv_image_header_is_named(tmp_path):
