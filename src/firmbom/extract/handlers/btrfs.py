@@ -88,7 +88,9 @@ class _Node:
 
 
 class _Btrfs:
-    def __init__(self, f: Any, base: int, end: int):
+    def __init__(self, f: Any, base: int, end: int, devices: dict[int, tuple[Any, int, int]] | None = None):
+        """``devices`` maps a devid to (file, base, end) for a multi-device set; ``f`` is the device whose
+        superblock is read (the newest one of the set)."""
         self.f = f
         self.base = base
         self.limit = max(0, end - base)
@@ -122,16 +124,22 @@ class _Btrfs:
         if self.sys_chunk_size > 2048:
             raise _Bad("bad system chunk array size")
         self._cache: dict[int, _Node] = {}
-        self.chunks: list[tuple[int, int, int, int, int]] = []  # (logical start, length, type, devid, phys offset)
+        self.devices = dict(devices) if devices else {self.devid: (f, base, end)}
+        # (logical start, length, type, stripes [(devid, phys offset)], stripe length, sub-stripes)
+        self.chunks: list[tuple[int, int, int, list[tuple[int, int]], int, int]] = []
         self._bootstrap_chunks()
         self.load_chunk_tree()
 
     # -- raw access
-    def pread(self, phys: int, n: int) -> bytes:
-        if phys < 0 or n < 0 or phys + n > self.limit:
+    def pread(self, phys: int, n: int, devid: int | None = None) -> bytes:
+        dev = self.devices.get(self.devid if devid is None else devid)
+        if dev is None:
+            raise _Unsupported(f"device {devid} of the filesystem is not among the files")
+        f, base, end = dev
+        if phys < 0 or n < 0 or phys + n > max(0, end - base):
             raise _Bad(f"read of {n} bytes at {phys:#x} is outside the image")
-        self.f.seek(self.base + phys)
-        data = self.f.read(n)
+        f.seek(base + phys)
+        data = f.read(n)
         if len(data) != n:
             raise _Bad("short read")
         return data
@@ -140,12 +148,12 @@ class _Btrfs:
     def _add_chunk(self, logical: int, raw: bytes) -> None:
         if len(raw) < 48 + 32:
             raise _Bad("short chunk item")
-        length, _owner, _slen, ctype = struct.unpack_from("<QQQQ", raw, 0)
-        nstripes = struct.unpack_from("<H", raw, 44)[0]
+        length, _owner, slen, ctype = struct.unpack_from("<QQQQ", raw, 0)
+        nstripes, sub = struct.unpack_from("<HH", raw, 44)
         if nstripes == 0 or 48 + 32 * nstripes > len(raw) or length == 0:
             raise _Bad("bad chunk item")
-        devid, phys = struct.unpack_from("<QQ", raw, 48)
-        self.chunks.append((logical, length, ctype, devid, phys))
+        stripes = [struct.unpack_from("<QQ", raw, 48 + 32 * i) for i in range(nstripes)]
+        self.chunks.append((logical, length, ctype, stripes, slen, sub))
 
     def _bootstrap_chunks(self) -> None:
         arr = self.sb[0x32B: 0x32B + self.sys_chunk_size]
@@ -180,26 +188,83 @@ class _Btrfs:
         self.chunks = sorted(seen.values())
         self._starts = [c[0] for c in self.chunks]
 
-    def map(self, logical: int) -> tuple[int, int]:
-        """(physical offset, bytes left in the chunk) for a logical address."""
+    def _segment(self, logical: int, n: int) -> tuple[int, list[tuple[int, int]], tuple | None]:
+        """(bytes of the next run, the copies of it as [(devid, physical offset)], RAID5/6 geometry or None)."""
         i = bisect_right(self._starts, logical) - 1
         if i < 0:
             raise _Bad(f"logical address {logical:#x} is not mapped")
-        start, length, ctype, devid, phys = self.chunks[i]
+        start, length, ctype, stripes, slen, sub = self.chunks[i]
         if logical >= start + length:
             raise _Bad(f"logical address {logical:#x} is not mapped")
-        if ctype & STRIPED:
-            raise _Unsupported("RAID0/10/5/6 striped chunk")
-        if self.num_devices <= 1 and devid != self.devid and self.devid:
-            raise _Unsupported("chunk on another device")
-        return phys + (logical - start), start + length - logical
+        off = logical - start
+        room = length - off
+        if not ctype & STRIPED:  # single, DUP, RAID1, RAID1C3, RAID1C4: every stripe is a full copy
+            return min(n, room), [(d, p + off) for d, p in stripes], None
+        ns = len(stripes)
+        if slen == 0 or slen > 1 << 30:
+            raise _Bad("bad stripe length")
+        snr, so = divmod(off, slen)
+        k = min(n, room, slen - so)
+        if ctype & PROFILE_RAID0:
+            row, idx = divmod(snr, ns)
+            d, p = stripes[idx]
+            return k, [(d, p + row * slen + so)], None
+        if ctype & PROFILE_RAID10:
+            sub = sub or 2
+            factor = ns // sub
+            if factor == 0:
+                raise _Bad("bad RAID10 chunk")
+            row, col = divmod(snr, factor)
+            return k, [(stripes[col * sub + j][0], stripes[col * sub + j][1] + row * slen + so)
+                       for j in range(sub)], None
+        parity = 1 if ctype & PROFILE_RAID5 else 2
+        ndata = ns - parity
+        if ndata < 1:
+            raise _Bad("bad RAID5/6 chunk")
+        row, di = divmod(snr, ndata)
+        d, p = stripes[(di + row) % ns]
+        return k, [(d, p + row * slen + so)], (stripes, row, di, parity, slen, so)
+
+    def _rebuild56(self, geo: tuple, k: int) -> bytes:
+        """One data column of a RAID5/6 stripe row from the surviving columns (the file of its device is missing)."""
+        stripes, row, di, parity, slen, so = geo
+        ns = len(stripes)
+        ndata = ns - parity
+        cols: list[bytes | None] = []
+        for j in range(ns):  # data columns, then P, then Q
+            d, p = stripes[(j + row) % ns]
+            cols.append(self._try_pread(d, p + row * slen + so, k))
+        from . import fs8_raidz  # RAID5/6 use the Linux P/Q syndromes, the same arithmetic as RAID-Z
+        # Linux weights data column j by 2^j; fs8_raidz weights column j by 2^(n-1-j), so feed the data reversed.
+        fixed = fs8_raidz.rebuild(cols[ndata:] + cols[:ndata][::-1], parity, [k] * ns)
+        if fixed is None:
+            raise _Unsupported(f"RAID{4 + parity}: more devices are missing than the parity can rebuild")
+        return fixed[ndata - 1 - di]
+
+    def _try_pread(self, devid: int, phys: int, n: int) -> bytes | None:
+        try:
+            return self.pread(phys, n, devid)
+        except (_Unsupported, _Bad):
+            return None
 
     def read_logical(self, logical: int, n: int) -> bytes:
         out = []
         while n > 0:
-            phys, room = self.map(logical)
-            k = min(n, room)
-            out.append(self.pread(phys, k))
+            k, copies, geo = self._segment(logical, n)
+            err: Exception | None = None
+            piece = None
+            for devid, phys in copies:
+                try:
+                    piece = self.pread(phys, k, devid)
+                    break
+                except (_Unsupported, _Bad) as ex:
+                    err = err or ex
+            if piece is None:
+                if geo is not None:
+                    piece = self._rebuild56(geo, k)
+                else:
+                    raise err or _Bad("no copy")
+            out.append(piece)
             logical += k
             n -= k
         return b"".join(out)
@@ -628,25 +693,35 @@ class Btrfs(Handler):
                 return
             except (_Bad, struct.error) as ex:
                 raise NotThisFormat(str(ex)) from ex
-            ctx.meta.update({"label": fs.label, "uuid": fs.fsid.hex(), "generation": fs.generation,
-                             "node_size": fs.nodesize, "sector_size": fs.sectorsize,
-                             "devices": fs.num_devices, "checksum": CSUM_NAMES.get(fs.csum_type, str(fs.csum_type))})
             if fs.num_devices > 1:
+                self._meta(ctx, fs)
                 ctx.add_other("btrfs-volume", "btrfs-multi-device")
-                ctx.warn(f"btrfs: this is one device of a {fs.num_devices}-device filesystem; "
-                         f"multi-device filesystems are not read")
+                ctx.warn(f"btrfs: this is one device of a {fs.num_devices}-device filesystem (multi-device); "
+                         f"it is read only when its sibling devices are present as files of the same directory")
                 return
-            try:
-                default = _emit(ctx, fs)
-                ctx.meta["default_subvolume"] = default
-            except (_Bad, _Unsupported, OSError, struct.error) as ex:
-                if not ctx.entries:
-                    if isinstance(ex, _Unsupported):
-                        ctx.add_other("btrfs-volume", "btrfs-unsupported")
-                        ctx.warn(f"btrfs: not read: {ex}")
-                        return
-                    raise NotThisFormat(f"btrfs: {ex}") from ex
-                ctx.warn(f"btrfs tree truncated: {ex}")
+            read_volume(ctx, fs)
+
+    @staticmethod
+    def _meta(ctx: ExtractContext, fs: _Btrfs) -> None:
+        ctx.meta.update({"label": fs.label, "uuid": fs.fsid.hex(), "generation": fs.generation,
+                         "node_size": fs.nodesize, "sector_size": fs.sectorsize,
+                         "devices": fs.num_devices, "checksum": CSUM_NAMES.get(fs.csum_type, str(fs.csum_type))})
+
+
+def read_volume(ctx: ExtractContext, fs: _Btrfs) -> None:
+    """Walk an opened filesystem (one device or a whole set) into ``ctx``."""
+    Btrfs._meta(ctx, fs)
+    try:
+        default = _emit(ctx, fs)
+        ctx.meta["default_subvolume"] = default
+    except (_Bad, _Unsupported, OSError, struct.error) as ex:
+        if not ctx.entries:
+            if isinstance(ex, _Unsupported):
+                ctx.add_other("btrfs-volume", "btrfs-unsupported")
+                ctx.warn(f"btrfs: not read: {ex}")
+                return
+            raise NotThisFormat(f"btrfs: {ex}") from ex
+        ctx.warn(f"btrfs tree truncated: {ex}")
 
 
 HANDLERS = [Btrfs]

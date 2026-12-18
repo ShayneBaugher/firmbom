@@ -345,7 +345,11 @@ class _Walk:
             return
         try:
             attrs = attrs_of(bytes(rec))
-            reparse = next((a for a in attrs if a["type"] == T_REPARSE and not a["nonres"]), None)
+            reparse = next((a for a in attrs if a["type"] == T_REPARSE), None)
+            if reparse is not None and reparse["nonres"]:  # a long link target lives outside the record
+                rp = dict(reparse)
+                rp["value"] = self.runs(reparse["runs"]).read(0, min(reparse["size"], 16384))
+                reparse = rp
             if reparse is not None:
                 tgt = self._reparse(reparse["value"])
                 if tgt is not None:
