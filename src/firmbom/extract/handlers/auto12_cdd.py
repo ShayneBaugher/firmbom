@@ -16,9 +16,9 @@ is accepted (it is never fetched); an internal subset or an entity declaration i
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 
 from ..base import Handler, NotThisFormat, read_at
+from ..xmlsafe import parse_bounded
 
 MAX_TEXT = 512 << 20
 MAX_ROWS = 300_000
@@ -61,10 +61,7 @@ class Cdd(Handler):
             raw = f.read(MAX_TEXT if length is None else min(length, MAX_TEXT))
         if re.search(rb"<!ENTITY|<!DOCTYPE[^>]*\[", raw[:65536], re.I):
             raise NotThisFormat("CDD with an entity declaration or an internal DTD subset is refused")
-        try:
-            root = ET.fromstring(raw)
-        except (ET.ParseError, ValueError) as ex:
-            raise NotThisFormat(f"not well-formed XML: {ex}") from ex
+        root = parse_bounded(raw, check=ctx.check)
         if root.tag != "CANDELA":
             raise NotThisFormat("root is not CANDELA")
         ctx.check()

@@ -18,9 +18,12 @@ import re
 import xml.etree.ElementTree as ET
 
 from ..base import Handler, NotThisFormat, read_at
+from ..xmlsafe import parse_bounded
 
 MAX_TEXT = 256 << 20
 MAX_ROWS = 300_000
+MAX_NAMES = 64  # signal names kept per frame
+MAX_VISITS = 1_000_000  # PDUs followed in all, over every frame's multiplexer graph
 
 
 def _local(tag: str) -> str:
@@ -64,10 +67,7 @@ class Fibex(Handler):
             raw = f.read(MAX_TEXT if length is None else min(length, MAX_TEXT))
         if re.search(rb"<!(DOCTYPE|ENTITY)", raw[:65536], re.I):
             raise NotThisFormat("FIBEX with a DTD / entity declaration is refused")
-        try:
-            root = ET.fromstring(raw)
-        except (ET.ParseError, ValueError) as ex:
-            raise NotThisFormat(f"not well-formed XML: {ex}") from ex
+        root = parse_bounded(raw, check=ctx.check)
         if _local(root.tag) != "FIBEX":
             raise NotThisFormat("root is not FIBEX")
         ctx.check()
@@ -89,11 +89,20 @@ class Fibex(Handler):
             """Signal names of a PDU, following a multiplexer's static and switched parts (each PDU once)."""
             out: list[str] = []
             todo, seen = [pdu], set()
-            while todo and len(seen) < 4096 and len(out) < 4096:
+            if id(pdu) in memo:
+                return memo[id(pdu)]
+            while todo and len(seen) < 4096 and len(out) < MAX_NAMES:
                 cur = todo.pop()
                 if id(cur) in seen:
                     continue
                 seen.add(id(cur))
+                visits[0] += 1
+                if visits[0] > MAX_VISITS:
+                    if visits[0] == MAX_VISITS + 1:
+                        ctx.warn(f"fibex: more than {MAX_VISITS} multiplexer steps; later frames list no signal names")
+                    break
+                if not visits[0] % 4096:
+                    ctx.check()
                 for si in _iter_tag(cur, "SIGNAL-INSTANCE"):
                     ref = next((r.get("ID-REF") for r in _kids(si, "SIGNAL-REF")), None)
                     sig = by_id.get(("SIGNAL", ref or ""))
@@ -105,8 +114,12 @@ class Fibex(Handler):
                     sub = by_id.get(("PDU", r.get("ID-REF") or ""))
                     if sub is not None and sub is not cur:
                         todo.append(sub)
+            if visits[0] <= MAX_VISITS:  # a result cut by the visit budget is not a complete one: not remembered
+                memo[id(pdu)] = out
             return out
 
+        memo: dict[int, list[str]] = {}
+        visits = [0]
         frames, pdus, signals, ecus, ctxs = [], [], [], [], []
         for fr in _iter_tag(root, "FRAME"):
             if len(frames) >= MAX_ROWS:
