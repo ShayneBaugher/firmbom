@@ -711,6 +711,8 @@ class Btrfs(Handler):
 def read_volume(ctx: ExtractContext, fs: _Btrfs) -> None:
     """Walk an opened filesystem (one device or a whole set) into ``ctx``."""
     Btrfs._meta(ctx, fs)
+    if any(c[2] & STRIPED for c in fs.chunks):  # mapped from the kernel's layout rules, no kernel-written image checked yet
+        ctx.warn("btrfs: RAID0/10/5/6 chunk mapping has not been checked against a kernel-written volume; verify the files")
     try:
         default = _emit(ctx, fs)
         ctx.meta["default_subvolume"] = default

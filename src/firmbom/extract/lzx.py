@@ -230,6 +230,8 @@ def decompress(data: bytes, window_bits: int, out_size: int, *, wim: bool = Fals
                     for k in range(length):
                         out.append(out[start + k])
                 remaining -= length
+                if remaining < 0:  # a match that runs past its block (libmspack: error); otherwise the loop never ends
+                    raise LzxError("match overruns its LZX block")
                 if bits.overrun():
                     raise LzxError("LZX input exhausted")
         if len(out) >= frame_end:
