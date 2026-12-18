@@ -95,7 +95,7 @@ def detect_crypto_algorithms(view, facts) -> list[Candidate]:
             size = n.size or 0
             if n.fmt not in SCAN_FORMATS or not 64 <= size <= MAX_FILE:
                 continue
-            if n.is_data and (size < 4096 or n.root is not None):
+            if n.fmt in (None, "data") and (size < 4096 or n.root is not None):
                 continue  # data files: only raw firmware blobs, not every asset inside a filesystem
             try:
                 with open(view.blob_path(n), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:

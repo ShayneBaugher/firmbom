@@ -539,7 +539,7 @@ class UnownedCode:
         return ("firmware-directory", first) if first else None
 
     def _is_firmware_blob(self, n: Node) -> bool:
-        if not n.is_data:
+        if n.fmt not in (None, "data"):
             return False
         return ((n.size or 0) >= 4096 and n.id == 0) or self._code_blob(n) is not None
 
