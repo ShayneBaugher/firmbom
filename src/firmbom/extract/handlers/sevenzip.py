@@ -438,6 +438,8 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
     runs over it."""
     filter_first = _is_filter(folder.coders[order[0]])
     parts: list[bytes] = []
+    got = [0]
+    first_cap = folder.unpack_sizes[order[0]]
     if filter_first:
         def feed(b: bytes) -> Iterator[bytes]:
             parts.append(b)
@@ -445,10 +447,14 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
 
         flush = None
     else:
-        dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [folder.unpack_sizes[order[0]]]), tick)
+        dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [first_cap]), tick)
 
         def feed(b: bytes) -> Iterator[bytes]:
-            parts.extend(dec(b))
+            for piece in dec(b):  # a coder stage may not produce more than the header says it does
+                got[0] += len(piece)
+                if got[0] > first_cap:
+                    raise _Bad("a coder produced more than its stated size")
+                parts.append(piece)
             return iter(())
 
     def finish(written: int) -> bytes:
@@ -461,8 +467,14 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
                 raw = _post_filter(c, raw)
                 continue
             d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
-            out = b"".join(d2(raw))
-            raw = out + f2(len(out))
+            out, n = [], 0
+            for piece in d2(raw):
+                n += len(piece)
+                if n > folder.unpack_sizes[i]:
+                    raise _Bad("a coder produced more than its stated size")
+                out.append(piece)
+            tail = f2(n)
+            raw = b"".join(out) + tail
         return raw[written:]
 
     return feed, finish
@@ -654,7 +666,7 @@ def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int,
                    sizes: list[int] | None = None) -> int:
     """Decode one folder from the archive into the writable `out`; returns the bytes written."""
     size = folder.size()
-    if size > limit:
+    if size > limit or any(s > limit for s in folder.unpack_sizes):
         raise LimitExceeded("7z folder exceeds the container budget")
     if sizes is not None and (len(folder.packed) > 1 or any(c.cid == BCJ2 for c in folder.coders)):
         data = _decode_graph(f, base, folder, pack_off, sizes, limit, tick)
