@@ -28,7 +28,7 @@ from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
 from .salvage.known import known_stream
 from .salvage.runs import scan_spans
-from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
+from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps, trailing as salvage_trailing
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -640,6 +640,9 @@ class Extractor:
         if (m0 is None and lf in APPENDED_ARCHIVE_HOSTS and not kernel_elf
                 and self._appended_archive(node, path, depth, queue)):
             return
+        if m0 is None and lf in salvage_trailing.EXTENTS and not kernel_elf \
+                and salvage_trailing.carve(self, node, path, lf, head, depth, queue):
+            return  # a container behind an executable that states its own length
         if m0 is None and lf is None and "carved_from" not in node.meta and node.size >= 32:
             # a stream with no magic (Brotli, a bare LZ4 block): a handler that opted in decodes it and accepts only on an
             # exact length, a checksum or a size prefix (salvage/blind.py)
@@ -730,17 +733,18 @@ class Extractor:
             return False
 
     def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
-                        start: int = 0) -> None:
+                        start: int = 0, given: list[Match] | None = None) -> None:
         """Carve the file from ``start``: 0 for an unknown blob, or the end of what the container at offset 0
-        consumed (a compressed kernel followed by the root filesystem, in one vendor partition)."""
-        matches = self.carve(path, node.size, start)
+        consumed (a compressed kernel followed by the root filesystem, in one vendor partition). ``given``: the members
+        are already known (``salvage/trailing.py``), nothing is searched."""
+        matches = given if given is not None else self.carve(path, node.size, start)
         if self._carve_cut is not None:
             self.tree.stats.limits_hit.append(f"{node.path}: carve stopped early: {self._carve_cut}")
             node.meta.setdefault("partial", self._carve_cut[:300])
             self._carve_cut = None
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
-        if self._salvageable(node):
+        if given is None and self._salvageable(node):
             # formats found only at the start of a file, behind an unknown header or in a gap between matches
             extra = startonly.find(self, path, node.size, matches, start)
             if extra:
