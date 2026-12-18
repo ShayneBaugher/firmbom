@@ -15,6 +15,7 @@ alone. Here that is told from a damaged frame in two steps, neither of which gue
 
 from __future__ import annotations
 
+import functools
 from typing import BinaryIO, Callable
 
 from . import CodecError
@@ -31,6 +32,16 @@ def _decompressor(dict_bytes: bytes, window: int):
     return zstandard.ZstdDecompressor(dict_data=d, max_window_size=max(window, 1 << 10))
 
 
+@functools.lru_cache(maxsize=1)
+def _zero_reference(window: int):
+    """The placeholder reference of ``window`` zero bytes, built once: a file of many copies of one patch frame is
+    carved at every copy, and a 128 MiB window cost 0.1 s per probe (a 100 KB file of 200 copies took 5 minutes).
+    One entry only, so a process holds at most one such buffer (twice the window)."""
+    import zstandard
+
+    return zstandard.ZstdCompressionDict(bytes(window), dict_type=zstandard.DICT_TYPE_RAWCONTENT)
+
+
 def needs_reference(open_frame: Callable[[], BinaryIO], window: int, checksum: bool) -> bool:
     """True when the frame decodes block by block against a zero reference of ``window`` bytes (up to MAX_WINDOW) and
     its only complaint, if any, is the content checksum. ``open_frame`` returns a fresh reader on the frame's bytes."""
@@ -40,7 +51,8 @@ def needs_reference(open_frame: Callable[[], BinaryIO], window: int, checksum: b
         import zstandard
     except ImportError:
         return False
-    reader = _decompressor(bytes(window), window).stream_reader(open_frame(), read_across_frames=False)
+    reader = zstandard.ZstdDecompressor(dict_data=_zero_reference(window), max_window_size=max(window, 1 << 10)
+                                        ).stream_reader(open_frame(), read_across_frames=False)
     got = 0
     try:
         while got < CHECK_OUT:

@@ -430,6 +430,9 @@ def _post_filter(c: _Coder, raw: bytes) -> bytes:
     return res + raw[len(res):]  # the last few bytes a branch filter holds back pass through unchanged
 
 
+STAGE_SLACK = 64  # an LZMA1 stream without an end marker may decode a few bytes of the range coder's flush past its size
+
+
 def _staged_decoder(folder: _Folder, order: list[int], tick):
     """A chain that liblzma cannot run as one filter chain (the first coder is not LZMA, or two LZMA coders follow each
     other): each coder is decoded as a folder of its own over the whole output of the one before; filters run over it.
@@ -438,6 +441,8 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
     runs over it."""
     filter_first = _is_filter(folder.coders[order[0]])
     parts: list[bytes] = []
+    got = [0]
+    first_cap = folder.unpack_sizes[order[0]]
     if filter_first:
         def feed(b: bytes) -> Iterator[bytes]:
             parts.append(b)
@@ -445,24 +450,34 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
 
         flush = None
     else:
-        dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [folder.unpack_sizes[order[0]]]), tick)
+        dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [first_cap]), tick)
 
         def feed(b: bytes) -> Iterator[bytes]:
-            parts.extend(dec(b))
+            for piece in dec(b):
+                got[0] += len(piece)
+                if got[0] > first_cap + STAGE_SLACK:
+                    raise _Bad(f"a coder produced more than its stated size ({first_cap})")
+                parts.append(piece)
             return iter(())
 
     def finish(written: int) -> bytes:
         raw = b"".join(parts)
         if flush is not None:
-            raw += flush(len(raw))
+            raw = (raw + flush(len(raw)))[:first_cap]
         for i in order[0 if filter_first else 1:]:
             c = folder.coders[i]
             if _is_filter(c):
                 raw = _post_filter(c, raw)
                 continue
-            d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
-            out = b"".join(d2(raw))
-            raw = out + f2(len(out))
+            cap = folder.unpack_sizes[i]
+            d2, f2 = _decoder(_Folder([c], [], [0], [cap]), tick)
+            out, n = [], 0
+            for piece in d2(raw):
+                n += len(piece)
+                if n > cap + STAGE_SLACK:
+                    raise _Bad(f"a coder produced more than its stated size ({cap})")
+                out.append(piece)
+            raw = (b"".join(out) + f2(n))[:cap]
         return raw[written:]
 
     return feed, finish
@@ -654,7 +669,7 @@ def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int,
                    sizes: list[int] | None = None) -> int:
     """Decode one folder from the archive into the writable `out`; returns the bytes written."""
     size = folder.size()
-    if size > limit:
+    if size > limit or any(s > limit for s in folder.unpack_sizes):
         raise LimitExceeded("7z folder exceeds the container budget")
     if sizes is not None and (len(folder.packed) > 1 or any(c.cid == BCJ2 for c in folder.coders)):
         data = _decode_graph(f, base, folder, pack_off, sizes, limit, tick)
