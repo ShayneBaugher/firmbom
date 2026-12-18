@@ -26,3 +26,10 @@ filter runs over the compressed stream:
   `bzip2-arm64.7z`: `-m0=BZip2 -m1=ARM64`; `lzma-delta-bcj.7z`: `-m0=LZMA -m1=Delta:2 -m2=BCJ`; `copy-bcj.7z`:
   `-m0=Copy -m1=BCJ`; `deflate-swap4.7z`: `-m0=Deflate -m1=Swap4`; `ppmd-bcj.7z`: `-m0=PPMd -m1=BCJ`
 * `bcj-lzma.7z`: `-m0=BCJ -m1=LZMA` (the usual order, kept as a control)
+
+## chm/
+
+* `small.chm` (50,527 bytes): Free Pascal `chmcmd` 3.2.2 (Ubuntu 24.04 `fp-utils`), project of three HTML pages (random words, `random.Random(31)`),
+  `image.bin` (6,000 random bytes), `big.txt` (2,800 lines of 12 words) and `index.hhc`; the content is LZX (window 2^16, reset interval 2
+  frames, several segments). `sha256.txt` lists the SHA-256 of each file as `extract_chmLib` (libchm 0.40) wrote it; 7-Zip 23.01 also lists the
+  members with method LZX. The project files themselves are not committed.
