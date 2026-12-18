@@ -20,7 +20,7 @@ after the scan). Named leaves are `Handler.named_leaf` (the node stays `data`, `
 
 * `handlers/real13_ath.py` - `ath10k-firmware` (`firmware-N.bin`: `QCA-ATH10K`, element chain closes on the end of file) and
   `ath-board` (`board-2.bin` of ath10k, ath11k and ath12k: top-level and nested element chains close exactly, every board has
-  one name). Layouts from the drivers' `core.c` (see the module docstring). Verified on linux-firmware ath10k QCA4019
+  one name). Layouts from the drivers' `core.c` (see the module docstring). Also `amdgpu-ucode` (AMD GPU microcode: the 32-byte common firmware header of `amdgpu_ucode.h`; `size_bytes` = file size and the array ends exactly at the end; its CRC-32 field is recorded, not checked, because what it covers differs between firmware types; 11 of 11 real linux-firmware files agree). Verified on linux-firmware ath10k QCA4019
   `board-2.bin` (156 boards) and `firmware-5.bin` (QCA4019, QCA9984), ath11k IPQ8074 `board-2.bin`, and the OpenWrt
   25.12.6 ipq807x copy; the old ath10k QCA988X `board.bin` (2,116 bytes, raw calibration data, no header) is correctly
   left alone.
@@ -62,7 +62,7 @@ as in `real12.md`); the named leaves are covered by 20,000-input bit-flip loops 
 | Yocto 6.1.1 core-image-minimal-beaglebone-yocto `.wic.zst` | 23.8 MB (zstd) | 755 | 16 s. MBR, FAT (MLO, u-boot.img, zImage), ext4 root. Residue: raw ARM kernel and `decompressor-stub.bin`, MLO payload, U-Boot `firmware-1.bin` |
 | Yocto 6.1.1 core-image-minimal-genericx86-64 `.wic.zst` | 40 MB (zstd) | 1,425 | 35 s. GPT, FAT, ext4, 4 `linux-bzimage`, kmod indexes named. Residue: `modules.builtin.modinfo` |
 | Alpine 3.25 riscv64 standard ISO | 89 MB | 6,741 | 74 s. iso9660, squashfs modloop, initramfs; see classification |
-| Alpine 3.25.1 aarch64 `rpi` tar.gz | 84 MB | see below | |
+| Alpine 3.25.1 aarch64 `rpi` tar.gz | 84 MB | 8,145 | 256 s, no errors. tar, apks, modloop squashfs, initramfs cpio, 680 gzip, 451 zstd, 418 dtb. 599 TZif and 581 bkeymap files named; residue: Broadcom/Intel/Realtek firmware, Raspberry Pi VideoCore `fixup*.dat`, `*.clm_blob`, modinfo |
 | Meshtastic 2.7.26 rp2350 / esp32c3 / nrf52840 zips | 1.6 / 5 / 46 MB | - | named leaves checked on them (above) |
 
 Images not found small enough: AUTOSAR / Adaptive public demo images and QNX / RTOS demo images (QNX publishes
@@ -75,13 +75,15 @@ SDP images only behind a licence; AUTOSAR demos are source trees); Fedora small 
 |---|---|---|
 | ARM / MIPS / PowerPC raw kernels, `decompressor-stub.bin`, `MLO` / U-Boot payloads | closed by design | flat machine code without a header |
 | `modules.builtin.modinfo` | closed by design | NUL-separated strings |
-| AMD `radeon` / `amdgpu` microcode, Broadcom `brcmfmac*`, `rtl_nic/*.fw`, MediaTek, Lantiq `xrx200_*`, `xcpe_*` DSL | closed by design (see below for AMD) | vendor firmware loaded into a device |
+| AMD `amdgpu` microcode now named (`amdgpu-ucode`); the older `radeon/*.bin` (headerless), Broadcom `brcmfmac*`, `rtl_nic/*.fw`, MediaTek, Lantiq `xrx200_*`, `xcpe_*` DSL | closed by design (see below for AMD) | vendor firmware loaded into a device |
 | Alpine `*.bmap` (kbd), `zoneinfo/*` (TZif) | now named (`kbd-bkeymap`, `tzif`) | |
 | ath10k / ath11k `board-2.bin`, `firmware-5.bin` | now named | |
 | ESP `otadata.bin`, bare partition tables | now named; `nvs.bin` named when it holds data, `blank-fill` when erased | |
 | RP2350 `.uf2` members | now named (`rp2350-image`) | |
 | Nordic DFU `.dat` in OTA zips | now named when the zip is a legacy package | |
 | Qualcomm `q6_fw.bNN` segments | joined by `real13_mdtset` once the engine hook is wired | |
+| Raspberry Pi VideoCore `fixup.dat` / `fixup4.dat` | closed by design | GPU firmware, no public layout |
+| Broadcom `*.clm_blob` (`brcmfmac`) | not named | regulatory blob, no public layout; `*.hcd` patch files: raw HCI commands |
 | `boot.catalog` (El Torito, 2,048 bytes) | not named | the ISO reader opens the image; the catalog is its own boot record |
 
 ## Findings for the coordinator
@@ -92,7 +94,9 @@ SDP images only behind a licence; AUTOSAR demos are source trees); Fedora small 
    `0x12345000` (not `0x27051956`), data size 3,852,001, then a gzip kernel, squashfs at `0x3b0080`, and a trailer
    `0xdeadc0de` + `OpenWrt`. The carver reads a uImage at 0x40 with "data CRC mismatch" and a gzip that "ended before its
    trailer"; no public layout of this vendor wrapper was found, so it is not named.
-3. The same salvage-search noise as `real12.md` finding 2 (`stream search stopped after 24 decodes`) fires on thousands of
+3. **Two ncurses terminfo files stay data**: etc/terminfo/t/terminology-0.6.1 and 	erminology-1.0.0 (Alpine 
+curses-terminfo-base, 2,450 and 3,183 bytes). 	erminfo_header accepts both when called on them (extended block checked to the last byte), but in a scan each has a @0x0.byteswap member from the salvage transform search, so the engine does not attach the name (Engine._process names a leaf with only carved members). A byteswap of a file that a named leaf already identifies should not count as a member (engine / salvage scope).
+4. The same salvage-search noise as `real12.md` finding 2 (`stream search stopped after 24 decodes`) fires on thousands of
    small decompressed files of the Alpine images (`tzdata`, `bkeymaps`): the new `tzif` / `kbd-bkeymap` names do not stop it
    because the search runs before the named leaf is attached. A cheap reject for files a named leaf identifies would remove
    it.
