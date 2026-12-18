@@ -14,6 +14,7 @@ from ..codecs import CodecError, OutputLimit
 from ..codecs import imgdiff
 
 MAX_PATCH = 128 << 20
+MAX_NEW = 256 << 20  # the largest image rebuilt from a patch that reads no old image
 
 
 class Cod9Imgdiff(Handler):
@@ -40,7 +41,8 @@ class Cod9Imgdiff(Handler):
         with open(src, "rb") as f:
             patch = read_at(f, offset, min(length if length is not None else MAX_PATCH, MAX_PATCH))
         try:
-            data = imgdiff.apply(patch, b"", ctx.budget.file_room()[0])
+            # the decoded blocks, the output and its bytes copy are alive together: stay well inside the worker's memory
+            data = imgdiff.apply(patch, b"", min(ctx.budget.file_room()[0], MAX_NEW))
         except (CodecError, OutputLimit) as e:
             ctx.add_other("imgdiff-patch", "imgdiff")
             ctx.warn(f"imgdiff patch needs no old image but does not rebuild: {e}")
