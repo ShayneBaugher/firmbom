@@ -49,6 +49,8 @@ CASES = {
     "hybrid-iso": (lambda: _gz("real9/hybrid.iso.gz"), [(0, 1100), (0x8000, 0x200), (0x8800, 0x100)], "hybrid.iso"),
     "imgdiff-r": (lambda: _raw("cod9/imgdiff/r.patch"), [(0, 200)], "r.patch"),
     "imgdiff-img": (lambda: _raw("cod9/imgdiff/img.patch"), [(0, 300)], "img.patch"),
+    "cortexm-m0": (lambda: _raw("eng9/acme-cortex-m0.bin"), [(0, 256)], "fw.bin"),
+    "cortexm-m4": (lambda: _raw("eng9/acme-cortex-m4.bin"), [(0, 256)], "fw.bin"),
     "cow-v3": (lambda: _xz("cod9/cow/v3_none_4096.cow.xz")[:64 << 10], [(0, 400)], "x.cow"),
     "cow-v2": (lambda: _xz("cod9/cow/v2_gz_4096.cow.xz")[:64 << 10], [(0, 400)], "x.cow"),
 }
