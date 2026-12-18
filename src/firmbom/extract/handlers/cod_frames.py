@@ -17,9 +17,11 @@ from __future__ import annotations
 import io
 import os
 import struct
+from pathlib import Path
 from typing import Iterator
 
-from ..base import Handler, Window, read_at
+from ..base import ExtractContext, Handler, NotThisFormat, Window, read_at
+from ..codecs import CodecError, zstd_patch
 from .cod_stream import OUT_STEP, GenReader
 from .compression import PROBE_IN, PROBE_OUT, ZSTD_MAX_WINDOW, _out_name
 
@@ -30,6 +32,8 @@ ZSTD_BLOCK_MAX = 128 << 10
 LZ4_BLOCK_MAX = 4 << 20
 LZ4_PROBE = 1 << 20  # a frame's first block is decoded in the probe when it fits this much input
 MAX_FRAMES = 1 << 24
+ZSTD_PATCH_MAX_FRAME = 256 << 20  # a frame longer than this is not tested for wanting a reference
+ZSTD_PATCH_TRIES = 16  # files beside the input tried as the reference of a patch-from frame
 
 
 def xxh32(data: bytes, seed: int = 0) -> int:
@@ -66,11 +70,23 @@ def xxh32(data: bytes, seed: int = 0) -> int:
     return h
 
 
+def _by_similarity(names: list[str], own: str) -> list[str]:
+    """Candidate reference names, those sharing the longest prefix with the input's name first, then by name."""
+    def common(n: str) -> int:
+        k = 0
+        while k < min(len(n), len(own)) and n[k] == own[k]:
+            k += 1
+        return k
+    return sorted(names, key=lambda n: (-common(n), n))
+
+
 class Frame:
     """One frame found at ``pos``: kind ("zstd", "lz4" or "skip"), length (None when the file ends inside it)."""
 
-    def __init__(self, kind: str, pos: int, length: int | None, dict_id: int = 0, window: int = 0):
+    def __init__(self, kind: str, pos: int, length: int | None, dict_id: int = 0, window: int = 0,
+                 content: int | None = None, checksum: bool = False):
         self.kind, self.pos, self.length, self.dict_id, self.window = kind, pos, length, dict_id, window
+        self.content, self.checksum = content, checksum  # stated content size (zstd) and whether a content checksum follows
 
 
 def _zstd_frame(f, pos: int, end: int) -> Frame | None:
@@ -102,14 +118,14 @@ def _zstd_frame(f, pos: int, end: int) -> Frame | None:
     for _ in range(1 << 30):
         bh = read_at(f, cur, 3)
         if len(bh) < 3:
-            return Frame("zstd", pos, None, dict_id, window)
+            return Frame("zstd", pos, None, dict_id, window, content, bool(fhd & 0x04))
         v = bh[0] | bh[1] << 8 | bh[2] << 16
         typ, size = (v >> 1) & 3, v >> 3
         if typ == 3 or size > ZSTD_BLOCK_MAX:
             return None
         cur += 3 + (1 if typ == 1 else size)
         if cur > end:
-            return Frame("zstd", pos, None, dict_id, window)
+            return Frame("zstd", pos, None, dict_id, window, content, bool(fhd & 0x04))
         if v & 1:
             break
     else:
@@ -117,8 +133,8 @@ def _zstd_frame(f, pos: int, end: int) -> Frame | None:
     if fhd & 0x04:  # content checksum
         cur += 4
         if cur > end:
-            return Frame("zstd", pos, None, dict_id, window)
-    return Frame("zstd", pos, cur - pos, dict_id, window)
+            return Frame("zstd", pos, None, dict_id, window, content, bool(fhd & 0x04))
+    return Frame("zstd", pos, cur - pos, dict_id, window, content, bool(fhd & 0x04))
 
 
 def _lz4_frame(f, pos: int, end: int) -> Frame | None:
@@ -287,6 +303,83 @@ class Zstd(_FrameStream):
         except Exception:  # noqa: BLE001
             return False
         return bool(out)
+
+    # Files beside the input that may be the reference of a patch-from frame (the engine lists plain files only).
+    sibling_pattern = staticmethod(lambda name: ".*")
+
+    def _wants_reference(self, f, fr) -> bool:
+        """A complete frame with no dictionary id whose blocks decode against a zero reference as long as its window
+        (codecs/zstd_patch.py): a ``--patch-from`` frame, not a damaged one."""
+        if fr.dict_id or fr.length is None or fr.length > ZSTD_PATCH_MAX_FRAME:
+            return False
+        return zstd_patch.needs_reference(lambda: io.BufferedReader(Window(f, fr.pos, fr.length), 1 << 18),
+                                          fr.window, fr.checksum)
+
+    def probe(self, f, offset, size):
+        fr = _first_real(f, offset, size, self.magic)
+        if fr is None:
+            return None
+        if self._ok_first(f, fr):
+            return self.match(offset, None)
+        if self._wants_reference(f, fr):
+            return self.match(offset, None, needs_reference=True)
+        return None
+
+    def extract(self, src, offset, length, ctx, m):
+        if not m.info.get("needs_reference"):
+            return super().extract(src, offset, length, ctx, m)
+        end = os.path.getsize(src) if length is None else offset + length
+        with open(src, "rb") as f:
+            fr = _first_real(f, offset, end, self.magic)
+            if fr is None or fr.length is None:
+                raise NotThisFormat("no complete zstd frame")
+            self._extract_patch(f, src, offset, fr, ctx, m)
+        tail = end - (fr.pos + fr.length)
+        if tail > 0:
+            ctx.warn(f"{tail} bytes after the patch frame were not decoded")
+
+    def _extract_patch(self, f, src, offset, fr, ctx, m):
+        """A frame that needs reference data: opened against a file beside the input (the content checksum must
+        agree), else named with the frame's facts and the reason."""
+        ctx.consumed = fr.pos + fr.length - offset
+        facts = (f"window {fr.window} bytes, " + (f"{fr.content} bytes of content, " if fr.content is not None else "")
+                 + ("content checksum" if fr.checksum else "no content checksum"))
+        if not fr.checksum:
+            why = "no content checksum, so no candidate file can be proved to be the reference"
+            names = []
+        else:
+            names = [n for n in m.info.get("siblings", ()) if isinstance(n, str)]
+            why = "no file beside the input is its reference" if names else "no file beside the input to use as reference"
+        for name in _by_similarity(names, os.path.basename(str(src)))[:ZSTD_PATCH_TRIES]:
+            out = self._try_reference(f, fr, Path(src).parent / name, ctx)
+            if out is not None:
+                ctx.add_file(_out_name(m, self.exts), out)
+                ctx.meta.update(zstd_patch_from=name, zstd_window=fr.window)
+                return
+        ctx.add_other("zstd-patch-frame", "zstd")
+        ctx.meta.update(zstd_window=fr.window, zstd_needs="reference data", zstd_content_size=fr.content)
+        ctx.warn(f"zstd frame needs reference data (zstd --patch-from; {facts}): {why}")
+
+    @staticmethod
+    def _try_reference(f, fr, ref: Path, ctx) -> Path | None:
+        """The frame decoded against ``ref`` when its content checksum agrees, else None."""
+        try:
+            if ref.is_symlink() or not ref.is_file() or not 0 < ref.stat().st_size <= zstd_patch.MAX_WINDOW:
+                return None
+            data = ref.read_bytes()
+        except OSError:
+            return None
+        out = ctx.tempdir() / "patch.out"
+        limit = ctx.budget.file_room()[0]
+        try:
+            with open(out, "wb") as o:
+                zstd_patch.decode_with_reference(
+                    lambda: io.BufferedReader(Window(f, fr.pos, fr.length), 1 << 18), data,
+                    max(fr.window, 1 << 10), o, ctx.check, limit)
+        except CodecError:
+            out.unlink(missing_ok=True)
+            return None
+        return out
 
     def _decoder(self, f, fr, ctx):
         import zstandard
