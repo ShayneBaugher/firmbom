@@ -1,0 +1,2242 @@
+<fx:FIBEX xmlns:fx="http://www.asam.net/xml/fbx" xmlns:ho="http://www.asam.net/xml" xmlns:can="http://www.asam.net/xml/fbx/can" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.asam.net/xml/fbx ..\..\xml_schema\fibex.xsd http://www.asam.net/xml/fbx/can  ..\..\xml_schema\fibex4can.xsd">
+  <fx:PROJECT ID="canmatrixExport">
+    <ho:SHORT-NAME>CAN</ho:SHORT-NAME>
+    <ho:DESC>Canmatrix Export</ho:DESC>
+  </fx:PROJECT>
+  <fx:ELEMENTS>
+    <fx:CLUSTERS>
+      <fx:CLUSTER ID="canCluster1">
+        <ho:SHORT-NAME>cluster_test_frame_decoding</ho:SHORT-NAME>
+        <ho:DESC>clusterDesc</ho:DESC>
+        <fx:SPEED>500</fx:SPEED>
+        <fx:IS-HIGH-LOW-BIT-ORDER>true</fx:IS-HIGH-LOW-BIT-ORDER>
+        <fx:BIT-COUNTING-POLICY>MONOTONE</fx:BIT-COUNTING-POLICY>
+        <fx:PROTOCOL xsi:type="can:PROTOCOL-TYPE">CAN</fx:PROTOCOL>
+        <fx:PROTOCOL-VERSION>20</fx:PROTOCOL-VERSION>
+        <fx:CHANNEL-REFS>
+          <fx:CHANNEL-REF ID-REF="CANCHANNEL01"/>
+        </fx:CHANNEL-REFS>
+      </fx:CLUSTER>
+    </fx:CLUSTERS>
+    <fx:CHANNELS>
+      <fx:CHANNEL ID="CANCHANNEL01">
+        <ho:SHORT-NAME>CANCHANNEL01</ho:SHORT-NAME>
+        <ho:DESC>Can Channel Description</ho:DESC>
+        <fx:PDU-TRIGGERINGS>
+          <fx:PDU-TRIGGERING ID="PDU_muxTestFrame">
+            <fx:TIMINGS/>
+            <fx:PDU-REF ID-REF="PDU_muxTestFrame"/>
+          </fx:PDU-TRIGGERING>
+          <fx:PDU-TRIGGERING ID="PDU_testFrameFloat">
+            <fx:TIMINGS/>
+            <fx:PDU-REF ID-REF="PDU_testFrameFloat"/>
+          </fx:PDU-TRIGGERING>
+          <fx:PDU-TRIGGERING ID="PDU_testFrame1">
+            <fx:TIMINGS/>
+            <fx:PDU-REF ID-REF="PDU_testFrame1"/>
+          </fx:PDU-TRIGGERING>
+          <fx:PDU-TRIGGERING ID="PDU_testFrame2">
+            <fx:TIMINGS/>
+            <fx:PDU-REF ID-REF="PDU_testFrame2"/>
+          </fx:PDU-TRIGGERING>
+        </fx:PDU-TRIGGERINGS>
+        <fx:FRAME-TRIGGERINGS>
+          <fx:FRAME-TRIGGERING ID="FT_muxTestFrame">
+            <fx:IDENTIFIER>
+              <fx:IDENTIFIER-VALUE>4</fx:IDENTIFIER-VALUE>
+            </fx:IDENTIFIER>
+            <fx:FRAME-REF ID-REF="FRAME_muxTestFrame"/>
+          </fx:FRAME-TRIGGERING>
+          <fx:FRAME-TRIGGERING ID="FT_testFrameFloat">
+            <fx:IDENTIFIER>
+              <fx:IDENTIFIER-VALUE>3</fx:IDENTIFIER-VALUE>
+            </fx:IDENTIFIER>
+            <fx:FRAME-REF ID-REF="FRAME_testFrameFloat"/>
+          </fx:FRAME-TRIGGERING>
+          <fx:FRAME-TRIGGERING ID="FT_testFrame1">
+            <fx:IDENTIFIER>
+              <fx:IDENTIFIER-VALUE>1</fx:IDENTIFIER-VALUE>
+            </fx:IDENTIFIER>
+            <fx:FRAME-REF ID-REF="FRAME_testFrame1"/>
+          </fx:FRAME-TRIGGERING>
+          <fx:FRAME-TRIGGERING ID="FT_testFrame2">
+            <fx:IDENTIFIER>
+              <fx:IDENTIFIER-VALUE>2</fx:IDENTIFIER-VALUE>
+            </fx:IDENTIFIER>
+            <fx:FRAME-REF ID-REF="FRAME_testFrame2"/>
+          </fx:FRAME-TRIGGERING>
+        </fx:FRAME-TRIGGERINGS>
+      </fx:CHANNEL>
+    </fx:CHANNELS>
+    <fx:ECUS>
+      <fx:ECU ID="CCL_TEST">
+        <ho:SHORT-NAME>CCL_TEST</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:FUNCTION-REFS>
+          <fx:FUNCTION-REF ID-REF="FCT_CCL_TEST"/>
+        </fx:FUNCTION-REFS>
+        <fx:CONTROLLERS>
+          <fx:CONTROLLER ID="Controller_CCL_TEST">
+            <ho:SHORT-NAME>CCL_TEST</ho:SHORT-NAME>
+            <ho:DESC/>
+          </fx:CONTROLLER>
+        </fx:CONTROLLERS>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="ConnectorCCL_TEST">
+            <fx:CHANNEL-REF ID-REF="CANCHANNEL01"/>
+            <fx:CONTROLLER-REF ID-REF="Controller_CCL_TEST"/>
+            <fx:INPUTS>
+              <fx:INPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_muxTestFrame"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="input_included_pdu_muxTestFrame">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_muxTestFrame"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:INPUT-PORT>
+              <fx:INPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrameFloat"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="input_included_pdu_testFrameFloat">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrameFloat"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:INPUT-PORT>
+              <fx:INPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrame1"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="input_included_pdu_testFrame1">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrame1"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:INPUT-PORT>
+              <fx:INPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrame2"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="input_included_pdu_testFrame2">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrame2"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:INPUT-PORT>
+            </fx:INPUTS>
+            <fx:OUTPUTS/>
+          </fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+      <fx:ECU ID="TEST_ECU">
+        <ho:SHORT-NAME>TEST_ECU</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:FUNCTION-REFS>
+          <fx:FUNCTION-REF ID-REF="FCT_TEST_ECU"/>
+        </fx:FUNCTION-REFS>
+        <fx:CONTROLLERS>
+          <fx:CONTROLLER ID="Controller_TEST_ECU">
+            <ho:SHORT-NAME>TEST_ECU</ho:SHORT-NAME>
+            <ho:DESC/>
+          </fx:CONTROLLER>
+        </fx:CONTROLLERS>
+        <fx:CONNECTORS>
+          <fx:CONNECTOR ID="ConnectorTEST_ECU">
+            <fx:CHANNEL-REF ID-REF="CANCHANNEL01"/>
+            <fx:CONTROLLER-REF ID-REF="Controller_TEST_ECU"/>
+            <fx:INPUTS/>
+            <fx:OUTPUTS>
+              <fx:OUTPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_muxTestFrame"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="output_included_pdu_muxTestFrame">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_muxTestFrame"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:OUTPUT-PORT>
+              <fx:OUTPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrameFloat"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="output_included_pdu_testFrameFloat">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrameFloat"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:OUTPUT-PORT>
+              <fx:OUTPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrame1"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="output_included_pdu_testFrame1">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrame1"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:OUTPUT-PORT>
+              <fx:OUTPUT-PORT>
+                <fx:FRAME-TRIGGERING-REF ID-REF="FT_testFrame2"/>
+                <fx:INCLUDED-PDUS>
+                  <fx:INCLUDED-PDU ID="output_included_pdu_testFrame2">
+                    <fx:PDU-TRIGGERING-REF ID-REF="PDU_testFrame2"/>
+                  </fx:INCLUDED-PDU>
+                </fx:INCLUDED-PDUS>
+              </fx:OUTPUT-PORT>
+            </fx:OUTPUTS>
+          </fx:CONNECTOR>
+        </fx:CONNECTORS>
+      </fx:ECU>
+    </fx:ECUS>
+    <fx:PDUS>
+      <fx:PDU ID="PDU_muxTestFrame">
+        <ho:SHORT-NAME>PDU_muxTestFrame</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>7</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:MULTIPLEXER>
+          <fx:SWITCH ID="PDU_muxTestFrame_SWITCH">
+            <ho:SHORT-NAME>myMuxer</ho:SHORT-NAME>
+            <fx:BIT-POSITION>53</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+          </fx:SWITCH>
+          <fx:DYNAMIC-PART ID="PDU_muxTestFrame_DYN_PART">
+            <ho:SHORT-NAME>muxSig9</ho:SHORT-NAME>
+            <fx:SEGMENT-POSITIONS>
+              <fx:SEGMENT-POSITION>
+                <fx:BIT-POSITION>0</fx:BIT-POSITION>
+                <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+                <ho:BIT-LENGTH>41</ho:BIT-LENGTH>
+              </fx:SEGMENT-POSITION>
+            </fx:SEGMENT-POSITIONS>
+            <fx:SWITCHED-PDU-INSTANCES>
+              <fx:SWITCHED-PDU-INSTANCE ID="PDU_muxTestFrame_DYNPART_0_SWITCHED_PDU_INSTANCE">
+                <fx:PDU-REF ID-REF="PDU_muxTestFrame_DYNPART_0"/>
+                <fx:SWITCH-CODE>0</fx:SWITCH-CODE>
+              </fx:SWITCHED-PDU-INSTANCE>
+              <fx:SWITCHED-PDU-INSTANCE ID="PDU_muxTestFrame_DYNPART_1_SWITCHED_PDU_INSTANCE">
+                <fx:PDU-REF ID-REF="PDU_muxTestFrame_DYNPART_1"/>
+                <fx:SWITCH-CODE>1</fx:SWITCH-CODE>
+              </fx:SWITCHED-PDU-INSTANCE>
+            </fx:SWITCHED-PDU-INSTANCES>
+          </fx:DYNAMIC-PART>
+          <fx:STATIC-PART ID="PDU_muxTestFrame_STATIC_PART">
+            <ho:SHORT-NAME>muxSig8</ho:SHORT-NAME>
+            <fx:SEGMENT-POSITIONS>
+              <fx:SEGMENT-POSITION>
+                <fx:BIT-POSITION>40</fx:BIT-POSITION>
+                <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+                <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+              </fx:SEGMENT-POSITION>
+            </fx:SEGMENT-POSITIONS>
+            <fx:STATIC-PDU-INSTANCE ID="PDU_muxTestFrame_STATIC_PART_PDU_SWITCHED-PDU-INSTANCE">
+              <fx:PDU-REF ID-REF="PDU_muxTestFrame_STATIC_PART_PDU"/>
+            </fx:STATIC-PDU-INSTANCE>
+          </fx:STATIC-PART>
+        </fx:MULTIPLEXER>
+      </fx:PDU>
+      <fx:PDU ID="PDU_muxTestFrame_DYNPART_0">
+        <ho:SHORT-NAME>PDU_muxTestFrame_DYNPART_0</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>6</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig4">
+            <fx:BIT-POSITION>25</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig4"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig3">
+            <fx:BIT-POSITION>16</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig3"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig2">
+            <fx:BIT-POSITION>15</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig2"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig1">
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig1"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+      <fx:PDU ID="PDU_muxTestFrame_DYNPART_1">
+        <ho:SHORT-NAME>PDU_muxTestFrame_DYNPART_1</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>6</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig5_1">
+            <fx:BIT-POSITION>22</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig5_1"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig6_1">
+            <fx:BIT-POSITION>32</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig6_1"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig7_1">
+            <fx:BIT-POSITION>2</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig7_1"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig8_1">
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig8_1"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+      <fx:PDU ID="PDU_muxTestFrame_STATIC_PART_PDU">
+        <ho:SHORT-NAME>PDU_muxTestFrame_STATIC_PART_PDU</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>1</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_muxTestFrame.muxSig9">
+            <fx:BIT-POSITION>40</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig9"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+      <fx:PDU ID="PDU_testFrameFloat">
+        <ho:SHORT-NAME>PDU_testFrameFloat</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrameFloat.floatSignal2">
+            <fx:BIT-POSITION>32</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat.floatSignal2"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrameFloat.floatSignal1">
+            <fx:BIT-POSITION>7</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat.floatSignal1"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+      <fx:PDU ID="PDU_testFrame1">
+        <ho:SHORT-NAME>PDU_testFrame1</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig0">
+            <fx:BIT-POSITION>1</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig0"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig1">
+            <fx:BIT-POSITION>7</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig1"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig2">
+            <fx:BIT-POSITION>15</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig2"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig3">
+            <fx:BIT-POSITION>20</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig3"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig4">
+            <fx:BIT-POSITION>24</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig4"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig5">
+            <fx:BIT-POSITION>50</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig5"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig6">
+            <fx:BIT-POSITION>53</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig6"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig7">
+            <fx:BIT-POSITION>47</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig7"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig8">
+            <fx:BIT-POSITION>58</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig8"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig9">
+            <fx:BIT-POSITION>61</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig9"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame1.sig10">
+            <fx:BIT-POSITION>63</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>true</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig10"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+      <fx:PDU ID="PDU_testFrame2">
+        <ho:SHORT-NAME>PDU_testFrame2</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:SIGNAL-INSTANCES>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig1">
+            <fx:BIT-POSITION>60</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig1"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig2">
+            <fx:BIT-POSITION>55</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig2"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig3">
+            <fx:BIT-POSITION>20</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig3"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig4">
+            <fx:BIT-POSITION>62</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig4"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig5">
+            <fx:BIT-POSITION>34</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig5"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig6">
+            <fx:BIT-POSITION>37</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig6"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig7">
+            <fx:BIT-POSITION>59</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig7"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig8">
+            <fx:BIT-POSITION>56</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig8"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig9">
+            <fx:BIT-POSITION>52</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig9"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig10">
+            <fx:BIT-POSITION>8</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig10"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig11">
+            <fx:BIT-POSITION>24</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig11"/>
+          </fx:SIGNAL-INSTANCE>
+          <fx:SIGNAL-INSTANCE ID="PDUINST_testFrame2.secSig12">
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig12"/>
+          </fx:SIGNAL-INSTANCE>
+        </fx:SIGNAL-INSTANCES>
+      </fx:PDU>
+    </fx:PDUS>
+    <fx:FRAMES>
+      <fx:FRAME ID="FRAME_muxTestFrame">
+        <ho:SHORT-NAME>muxTestFrame</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>7</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:PDU-INSTANCES>
+          <fx:PDU-INSTANCE ID="PDUINSTANCE_muxTestFrame">
+            <fx:PDU-REF ID-REF="PDU_muxTestFrame"/>
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+          </fx:PDU-INSTANCE>
+        </fx:PDU-INSTANCES>
+      </fx:FRAME>
+      <fx:FRAME ID="FRAME_testFrameFloat">
+        <ho:SHORT-NAME>testFrameFloat</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:PDU-INSTANCES>
+          <fx:PDU-INSTANCE ID="PDUINSTANCE_testFrameFloat">
+            <fx:PDU-REF ID-REF="PDU_testFrameFloat"/>
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+          </fx:PDU-INSTANCE>
+        </fx:PDU-INSTANCES>
+      </fx:FRAME>
+      <fx:FRAME ID="FRAME_testFrame1">
+        <ho:SHORT-NAME>testFrame1</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:PDU-INSTANCES>
+          <fx:PDU-INSTANCE ID="PDUINSTANCE_testFrame1">
+            <fx:PDU-REF ID-REF="PDU_testFrame1"/>
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+          </fx:PDU-INSTANCE>
+        </fx:PDU-INSTANCES>
+      </fx:FRAME>
+      <fx:FRAME ID="FRAME_testFrame2">
+        <ho:SHORT-NAME>testFrame2</ho:SHORT-NAME>
+        <ho:DESC></ho:DESC>
+        <fx:BYTE-LENGTH>8</fx:BYTE-LENGTH>
+        <fx:PDU-TYPE>APPLICATION</fx:PDU-TYPE>
+        <fx:PDU-INSTANCES>
+          <fx:PDU-INSTANCE ID="PDUINSTANCE_testFrame2">
+            <fx:PDU-REF ID-REF="PDU_testFrame2"/>
+            <fx:BIT-POSITION>0</fx:BIT-POSITION>
+            <fx:IS-HIGH-LOW-BYTE-ORDER>false</fx:IS-HIGH-LOW-BYTE-ORDER>
+          </fx:PDU-INSTANCE>
+        </fx:PDU-INSTANCES>
+      </fx:FRAME>
+    </fx:FRAMES>
+    <fx:FUNCTIONS>
+      <fx:FUNCTION ID="FCT_CCL_TEST">
+        <ho:SHORT-NAME>FCT_CCL_TEST</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:INPUT-PORTS>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.myMuxer">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.myMuxer"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig4">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig4"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig3">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig3"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig2">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig2"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig5_1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig5_1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig6_1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig6_1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig7_1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig7_1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig8_1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig8_1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_muxTestFrame.muxSig9">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame.muxSig9"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrameFloat.floatSignal2">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat.floatSignal2"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrameFloat.floatSignal1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat.floatSignal1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig0">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig0"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig2">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig2"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig3">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig3"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig4">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig4"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig5">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig5"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig6">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig6"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig7">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig7"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig8">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig8"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig9">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig9"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame1.sig10">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1.sig10"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig1">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig1"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig2">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig2"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig3">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig3"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig4">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig4"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig5">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig5"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig6">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig6"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig7">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig7"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig8">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig8"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig9">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig9"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig10">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig10"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig11">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig11"/>
+          </fx:INPUT-PORT>
+          <fx:INPUT-PORT ID="INP_testFrame2.secSig12">
+            <ho:DESC/>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2.secSig12"/>
+          </fx:INPUT-PORT>
+        </fx:INPUT-PORTS>
+        <fx:OUTPUT-PORTS/>
+      </fx:FUNCTION>
+      <fx:FUNCTION ID="FCT_TEST_ECU">
+        <ho:SHORT-NAME>FCT_TEST_ECU</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:INPUT-PORTS/>
+        <fx:OUTPUT-PORTS>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.myMuxer">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.myMuxer"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig4">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig4"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig3">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig3"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig2">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig2"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig5_1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig5_1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig6_1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig6_1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig7_1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig7_1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig8_1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig8_1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_muxTestFrame.muxSig9">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_muxTestFrame_muxTestFrame.muxSig9"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrameFloat.floatSignal2">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat_testFrameFloat.floatSignal2"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrameFloat.floatSignal1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrameFloat_testFrameFloat.floatSignal1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig0">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig0"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig2">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig2"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig3">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig3"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig4">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig4"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig5">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig5"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig6">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig6"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig7">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig7"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig8">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig8"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig9">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig9"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame1.sig10">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame1_testFrame1.sig10"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig1">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig1"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig2">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig2"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig3">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig3"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig4">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig4"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig5">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig5"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig6">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig6"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig7">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig7"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig8">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig8"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig9">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig9"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig10">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig10"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig11">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig11"/>
+          </fx:OUTPUT-PORT>
+          <fx:OUTPUT-PORT ID="OUTP_testFrame2.secSig12">
+            <ho:DESC>signalcomment</ho:DESC>
+            <fx:SIGNAL-REF ID-REF="SIG_testFrame2_testFrame2.secSig12"/>
+          </fx:OUTPUT-PORT>
+        </fx:OUTPUT-PORTS>
+      </fx:FUNCTION>
+    </fx:FUNCTIONS>
+    <fx:SIGNALS>
+      <fx:SIGNAL ID="SIG_muxTestFrame.myMuxer">
+        <ho:SHORT-NAME>myMuxer</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.myMuxer"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig4">
+        <ho:SHORT-NAME>muxSig4</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig4"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig3">
+        <ho:SHORT-NAME>muxSig3</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig3"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig2">
+        <ho:SHORT-NAME>muxSig2</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig2"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig1">
+        <ho:SHORT-NAME>muxSig1</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig5_1">
+        <ho:SHORT-NAME>muxSig5</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig5_1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig6_1">
+        <ho:SHORT-NAME>muxSig6</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig6_1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig7_1">
+        <ho:SHORT-NAME>muxSig7</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig7_1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig8_1">
+        <ho:SHORT-NAME>muxSig8</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig8_1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_muxTestFrame.muxSig9">
+        <ho:SHORT-NAME>muxSig9</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_muxTestFrame.muxSig9"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrameFloat.floatSignal2">
+        <ho:SHORT-NAME>floatSignal2</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrameFloat.floatSignal2"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrameFloat.floatSignal1">
+        <ho:SHORT-NAME>floatSignal1</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrameFloat.floatSignal1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig0">
+        <ho:SHORT-NAME>sig0</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig0"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig1">
+        <ho:SHORT-NAME>sig1</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig2">
+        <ho:SHORT-NAME>sig2</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig2"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig3">
+        <ho:SHORT-NAME>sig3</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig3"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig4">
+        <ho:SHORT-NAME>sig4</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig4"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig5">
+        <ho:SHORT-NAME>sig5</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig5"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig6">
+        <ho:SHORT-NAME>sig6</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig6"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig7">
+        <ho:SHORT-NAME>sig7</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig7"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig8">
+        <ho:SHORT-NAME>sig8</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig8"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig9">
+        <ho:SHORT-NAME>sig9</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig9"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame1.sig10">
+        <ho:SHORT-NAME>sig10</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame1.sig10"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig1">
+        <ho:SHORT-NAME>secSig1</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig1"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig2">
+        <ho:SHORT-NAME>secSig2</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig2"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig3">
+        <ho:SHORT-NAME>secSig3</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig3"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig4">
+        <ho:SHORT-NAME>secSig4</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig4"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig5">
+        <ho:SHORT-NAME>secSig5</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig5"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig6">
+        <ho:SHORT-NAME>secSig6</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig6"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig7">
+        <ho:SHORT-NAME>secSig7</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig7"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig8">
+        <ho:SHORT-NAME>secSig8</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig8"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig9">
+        <ho:SHORT-NAME>secSig9</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig9"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig10">
+        <ho:SHORT-NAME>secSig10</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig10"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig11">
+        <ho:SHORT-NAME>secSig11</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig11"/>
+      </fx:SIGNAL>
+      <fx:SIGNAL ID="SIG_testFrame2.secSig12">
+        <ho:SHORT-NAME>secSig12</ho:SHORT-NAME>
+        <ho:DESC/>
+        <fx:DEFAULT-VALUE>0</fx:DEFAULT-VALUE>
+        <fx:CODING-REF ID-REF="CODING_testFrame2.secSig12"/>
+      </fx:SIGNAL>
+    </fx:SIGNALS>
+  </fx:ELEMENTS>
+  <fx:PROCESSING-INFORMATION>
+    <ho:UNIT-SPEC>
+      <ho:UNIT ID="UNIT_muxTestFrame.myMuxer">
+        <ho:SHORT-NAME>myMuxer</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig4">
+        <ho:SHORT-NAME>muxSig4</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig3">
+        <ho:SHORT-NAME>muxSig3</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig2">
+        <ho:SHORT-NAME>muxSig2</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig1">
+        <ho:SHORT-NAME>muxSig1</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig5_1">
+        <ho:SHORT-NAME>muxSig5</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig6_1">
+        <ho:SHORT-NAME>muxSig6</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig7_1">
+        <ho:SHORT-NAME>muxSig7</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig8_1">
+        <ho:SHORT-NAME>muxSig8</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_muxTestFrame.muxSig9">
+        <ho:SHORT-NAME>muxSig9</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrameFloat.floatSignal2">
+        <ho:SHORT-NAME>floatSignal2</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrameFloat.floatSignal1">
+        <ho:SHORT-NAME>floatSignal1</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig0">
+        <ho:SHORT-NAME>sig0</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig1">
+        <ho:SHORT-NAME>sig1</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig2">
+        <ho:SHORT-NAME>sig2</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig3">
+        <ho:SHORT-NAME>sig3</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig4">
+        <ho:SHORT-NAME>sig4</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig5">
+        <ho:SHORT-NAME>sig5</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig6">
+        <ho:SHORT-NAME>sig6</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig7">
+        <ho:SHORT-NAME>sig7</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig8">
+        <ho:SHORT-NAME>sig8</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig9">
+        <ho:SHORT-NAME>sig9</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame1.sig10">
+        <ho:SHORT-NAME>sig10</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig1">
+        <ho:SHORT-NAME>secSig1</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig2">
+        <ho:SHORT-NAME>secSig2</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig3">
+        <ho:SHORT-NAME>secSig3</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig4">
+        <ho:SHORT-NAME>secSig4</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig5">
+        <ho:SHORT-NAME>secSig5</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig6">
+        <ho:SHORT-NAME>secSig6</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig7">
+        <ho:SHORT-NAME>secSig7</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig8">
+        <ho:SHORT-NAME>secSig8</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig9">
+        <ho:SHORT-NAME>secSig9</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig10">
+        <ho:SHORT-NAME>secSig10</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig11">
+        <ho:SHORT-NAME>secSig11</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+      <ho:UNIT ID="UNIT_testFrame2.secSig12">
+        <ho:SHORT-NAME>secSig12</ho:SHORT-NAME>
+        <ho:DISPLAY-NAME></ho:DISPLAY-NAME>
+      </ho:UNIT>
+    </ho:UNIT-SPEC>
+    <fx:CODINGS>
+      <fx:CODING ID="CODING_muxTestFrame.myMuxer">
+        <ho:SHORT-NAME>CODING_muxTestFrame.myMuxer</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.myMuxer</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_myMuxer</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.myMuxer"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig4">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig4</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig4</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>7</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig4</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig4"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig3">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig3</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig3</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>9</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig3</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig3"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig2">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig2</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig2</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig2</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig2"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig1">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig1</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig1</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig5_1">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig5_1</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig5_1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>7</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig5</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig5_1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig6_1">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig6_1</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig6_1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>9</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig6</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig6_1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig7_1">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig7_1</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig7_1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig7</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig7_1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig8_1">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig8_1</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig8_1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>6</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig8</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig8_1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_muxTestFrame.muxSig9">
+        <ho:SHORT-NAME>CODING_muxTestFrame.muxSig9</ho:SHORT-NAME>
+        <ho:DESC>Coding for muxTestFrame.muxSig9</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_muxSig9</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_muxTestFrame.muxSig9"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrameFloat.floatSignal2">
+        <ho:SHORT-NAME>CODING_testFrameFloat.floatSignal2</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrameFloat.floatSignal2</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_FLOAT32" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>32</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_floatSignal2</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrameFloat.floatSignal2"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrameFloat.floatSignal1">
+        <ho:SHORT-NAME>CODING_testFrameFloat.floatSignal1</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrameFloat.floatSignal1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_FLOAT32" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>32</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_floatSignal1</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrameFloat.floatSignal1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig0">
+        <ho:SHORT-NAME>CODING_testFrame1.sig0</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig0</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>2</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig0</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig0"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig1">
+        <ho:SHORT-NAME>CODING_testFrame1.sig1</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>6</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig1</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig2">
+        <ho:SHORT-NAME>CODING_testFrame1.sig2</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig2</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>11</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig2</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig2"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig3">
+        <ho:SHORT-NAME>CODING_testFrame1.sig3</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig3</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>12</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig3</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig3"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig4">
+        <ho:SHORT-NAME>CODING_testFrame1.sig4</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig4</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>9</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig4</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig4"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig5">
+        <ho:SHORT-NAME>CODING_testFrame1.sig5</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig5</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig5</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig5"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig6">
+        <ho:SHORT-NAME>CODING_testFrame1.sig6</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig6</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig6</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig6"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig7">
+        <ho:SHORT-NAME>CODING_testFrame1.sig7</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig7</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>10</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig7</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig7"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig8">
+        <ho:SHORT-NAME>CODING_testFrame1.sig8</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig8</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig8</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig8"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig9">
+        <ho:SHORT-NAME>CODING_testFrame1.sig9</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig9</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig9</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig9"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame1.sig10">
+        <ho:SHORT-NAME>CODING_testFrame1.sig10</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame1.sig10</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>2</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_sig10</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame1.sig10"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig1">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig1</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig1</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>2</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig1</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig1"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig2">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig2</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig2</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>1</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig2</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig2"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig3">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig3</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig3</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>4</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig3</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig3"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig4">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig4</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig4</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>2</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig4</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig4"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig5">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig5</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig5</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig5</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig5"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig6">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig6</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig6</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig6</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig6"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig7">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig7</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig7</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>1</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig7</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig7"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig8">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig8</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig8</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig8</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig8"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig9">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig9</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig9</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>3</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig9</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig9"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig10">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig10</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig10</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>12</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig10</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig10"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig11">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig11</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig11</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_INT16" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>10</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig11</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig11"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+      <fx:CODING ID="CODING_testFrame2.secSig12">
+        <ho:SHORT-NAME>CODING_testFrame2.secSig12</ho:SHORT-NAME>
+        <ho:DESC>Coding for testFrame2.secSig12</ho:DESC>
+        <ho:CODED-TYPE ho:BASE-DATA-TYPE="A_UINT8" CATEGORY="STANDARD-LENGTH-TYPE">
+          <ho:BIT-LENGTH>8</ho:BIT-LENGTH>
+        </ho:CODED-TYPE>
+        <ho:COMPU-METHODS>
+          <ho:COMPU-METHOD>
+            <ho:SHORT-NAME>COMPUMETHOD_secSig12</ho:SHORT-NAME>
+            <ho:CATEGORY>LINEAR</ho:CATEGORY>
+            <ho:UNIT-REF ID-REF="UNIT_testFrame2.secSig12"/>
+            <ho:COMPU-INTERNAL-TO-PHYS>
+              <ho:COMPU-SCALES>
+                <ho:COMPU-SCALE>
+                  <ho:LOWER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:LOWER-LIMIT>
+                  <ho:UPPER-LIMIT INTERVAL-TYPE="CLOSED">0</ho:UPPER-LIMIT>
+                  <ho:COMPU-RATIONAL-COEFFS>
+                    <ho:COMPU-NUMERATOR>
+                      <ho:V>0</ho:V>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-NUMERATOR>
+                    <ho:COMPU-DENOMINATOR>
+                      <ho:V>1</ho:V>
+                    </ho:COMPU-DENOMINATOR>
+                  </ho:COMPU-RATIONAL-COEFFS>
+                </ho:COMPU-SCALE>
+              </ho:COMPU-SCALES>
+            </ho:COMPU-INTERNAL-TO-PHYS>
+          </ho:COMPU-METHOD>
+        </ho:COMPU-METHODS>
+      </fx:CODING>
+    </fx:CODINGS>
+  </fx:PROCESSING-INFORMATION>
+</fx:FIBEX>
