@@ -19,6 +19,8 @@ CASES = [
     ("kmod-modules.builtin.bin", n.kmod_header, "kmod-index"),
     ("ld.so.cache", n.ldcache_header, "ld-so-cache"),
     ("keyring-trixie-stable.pgp", n.pgp_header, "openpgp-keyring"),
+    ("cirrus-misc.wmfw", n.wmfw_header, "cirrus-wmfw"),
+    ("cirrus-spk-prot.bin", n.wmdr_header, "cirrus-wmdr"),
 ]
 HEADERS = {c[0]: c[1] for c in CASES}
 
@@ -63,6 +65,15 @@ def test_bit_flips_never_raise(name, header, fmt):
         _run(header, bytes(d))
 
 
+def test_cirrus_facts_and_cross_checks():
+    w = _run(n.wmfw_header, (FX / "cirrus-misc.wmfw").read_bytes())
+    assert w["core"] == 4 and w["version"] == 3 and w["regions"] > 3 and "0xff" in w["region_types"]
+    c = _run(n.wmdr_header, (FX / "cirrus-spk-prot.bin").read_bytes())
+    assert c["items"] > 2 and "0xfe" in c["item_types"]
+    assert _run(n.wmdr_header, (FX / "cirrus-misc.wmfw").read_bytes()) is None
+    assert _run(n.wmfw_header, (FX / "cirrus-spk-prot.bin").read_bytes()) is None
+
+
 def test_kmod_trie_loop_and_wild_offsets_are_refused():
     d = bytearray((FX / "kmod-modules.builtin.bin").read_bytes())
     struct.pack_into(">I", d, 8, 0x20000004)  # the root pointing into the header
@@ -93,4 +104,5 @@ def test_engine_names_the_leaf_and_keeps_it_data(tmp_path, name, header, fmt):
     t = Extractor(tmp_path / "w", isolate=False).scan(p)
     root = t.nodes[0]
     assert root.fmt in (None, "data") and root.meta["named_leaf"]["format"] == fmt and not root.extracted
+
 

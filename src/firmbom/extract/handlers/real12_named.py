@@ -1,4 +1,4 @@
-"""Named leaves of round 12: four closed data files found in every Linux image (``Handler.named_leaf``: tried at offset 0
+"""Named leaves of round 12: six closed data files found in every Linux image (``Handler.named_leaf``: tried at offset 0
 of a file nothing else identified, never opened; the engine records the name and the header facts in
 ``meta["named_leaf"]`` and the file stays a ``data`` leaf).
 
@@ -20,6 +20,8 @@ of a file nothing else identified, never opened; the engine records the name and
 * ``openpgp-keyring`` - a binary OpenPGP key file (RFC 4880 and RFC 9580 section 4): a chain of packets (old or new
   format headers, definite lengths) that ends exactly at the end of the file, begins with a public or secret key packet
   with a known version and holds only key, subkey, user id, user attribute, signature and trust packets.
+* ``cirrus-wmfw`` and ``cirrus-wmdr`` - Cirrus Logic DSP firmware and coefficient files of ``linux-firmware``
+  (``cirrus/*.wmfw``, ``cirrus/*.bin``); layouts in ``wmfw_header``, ``wmdr_header`` below.
 """
 
 from __future__ import annotations
@@ -247,6 +249,65 @@ def pgp_header(f, size: int) -> dict | None:
     return {"first_packet": first, "packets": sum(counts.values()), **{k.replace(" ", "_"): v for k, v in sorted(counts.items())}}
 
 
+# --- Cirrus Logic DSP firmware and tuning files -----------------------------------------------------------------------
+
+MAX_WM = 64 << 20
+
+
+def wmfw_header(f, size: int) -> dict | None:
+    """The facts of a Cirrus Logic (ex Wolfson) DSP firmware ``.wmfw``, or None.
+
+    ``struct wmfw_header`` and ``struct wmfw_region`` of Linux ``include/linux/firmware/cirrus/wmfw.h``: the magic
+    ``WMFW``, the length of the header (also the position of the first region), a revision, the core type (1, 2 or 4)
+    and a version; then regions of an 8-byte header (a little-endian word with the region type in the top byte and the
+    offset below, then the data length) and the data, which run exactly to the end of the file.
+    """
+    if not 16 <= size <= MAX_WM:
+        return None
+    data = read_at(f, 0, size)
+    magic, hlen, rev, core, ver = struct.unpack_from("<4sIHBB", data)
+    if magic != b"WMFW" or not 12 <= hlen <= 256 or core not in (1, 2, 4) or ver > 3:
+        return None
+    pos, regions, types = hlen, 0, set()
+    while pos < size:
+        if pos + 8 > size:
+            return None
+        word, ln = struct.unpack_from("<II", data, pos)
+        pos += 8 + ln
+        regions += 1
+        types.add(word >> 24)
+    if pos != size or not regions:
+        return None
+    return {"core": core, "version": ver, "revision": rev, "regions": regions,
+            "region_types": [f"{t:#x}" for t in sorted(types)]}
+
+
+def wmdr_header(f, size: int) -> dict | None:
+    """The facts of a Cirrus Logic coefficient/tuning file ``.bin`` (magic ``WMDR``), or None.
+
+    ``struct wmfw_coeff_hdr`` and ``struct wmfw_coeff_item`` of the same header: the magic, the header length, a revision
+    and a core word; then items of 20 bytes (a word with the item type in the top byte, an id, a version, a sample-rate
+    or offset word and the data length) followed by the data padded to four bytes, ending exactly at the end of the file.
+    """
+    if not 24 <= size <= MAX_WM:
+        return None
+    data = read_at(f, 0, size)
+    magic, hlen = struct.unpack_from("<4sI", data)
+    if magic != b"WMDR" or not 16 <= hlen <= 64 or hlen % 4:
+        return None
+    pos, items, types = hlen, 0, set()
+    while pos < size:
+        if pos + 20 > size:
+            return None
+        word, _id, _ver, _sr, ln = struct.unpack_from("<IIIII", data, pos)
+        pos += 20 + ((ln + 3) & ~3)
+        items += 1
+        types.add(word >> 24)
+    if pos != size or not items:
+        return None
+    return {"items": items, "item_types": [f"{t:#x}" for t in sorted(types)]}
+
+
 class _Named(Handler):
     """A named leaf: tried at offset 0 of a file nothing else identified; never opened."""
 
@@ -289,4 +350,14 @@ class OpenpgpKeyring(_Named):
     header = staticmethod(pgp_header)
 
 
-HANDLERS = [TerminfoCompiled, KmodIndex, LdSoCache, OpenpgpKeyring]
+class CirrusWmfw(_Named):
+    name = fmt = "cirrus-wmfw"
+    header = staticmethod(wmfw_header)
+
+
+class CirrusWmdr(_Named):
+    name = fmt = "cirrus-wmdr"
+    header = staticmethod(wmdr_header)
+
+
+HANDLERS = [TerminfoCompiled, KmodIndex, LdSoCache, OpenpgpKeyring, CirrusWmfw, CirrusWmdr]
