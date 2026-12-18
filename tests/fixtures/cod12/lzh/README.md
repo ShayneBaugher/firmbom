@@ -16,3 +16,5 @@ UnLHA32 for `-lhx-`) and published as the test suite of the `lhasa` project, v0.
 Expected SHA-256 values in `tests/test_cod12_lzh.py` are those of the files `lha x` (lhasa 0.4.0, Ubuntu 24.04 package `lhasa`)
 extracts from each archive.
 
+
+Round-12 header-quirk fixtures (also copied from lhasa): osk-h2-lh1.lzh = lha_osk_201/h2_lh1.lzh, amiga-level2-dir.lzh = lha_amiga_122/level2.lzh, maclha-l1-subdir.lzh and maclha-l2-lh5.lzh = maclha_224/l1_subdir.lzh and l2_lh5.lzh.

@@ -98,3 +98,33 @@ def test_plain_lh5_archive_stays_with_the_older_handler():
     hdr[1] = sum(hdr[2:]) & 0xFF
     data = bytes(hdr) + body + b"\0"
     assert LzhOld().probe(io.BytesIO(data), 0, len(data)) is None
+
+
+HEADER_CASES = {
+    "osk-h2-lh1.lzh": ("gpl-2", TEXT),  # level 2, size field leaves out the closing zero word
+    "amiga-level2-dir.lzh": ("subdir/subdir2/hello.txt", "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"),
+    "maclha-l1-subdir.lzh": ("subdir/subdir2/hello.txt", "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"),
+    "maclha-l2-lh5.lzh": ("gpl-2", TEXT),  # MacBinary header stripped
+}
+
+
+@pytest.mark.parametrize("name", sorted(HEADER_CASES))
+def test_header_quirks_match_lhasa(tmp_path, name):
+    root, kids = scan(tmp_path, FIX / name)
+    want, sha = HEADER_CASES[name]
+    assert [(k.path[len(root.path) + 1:].lower(), k.sha256) for k in kids] == [(want, sha)]
+
+
+def test_macbinary_strip_needs_every_check():
+    from firmbom.extract.handlers.legacy_archives import _strip_macbinary
+    hdr = bytearray(128)
+    hdr[1] = 5
+    hdr[2:7] = b"a.txt"
+    hdr[0x53:0x57] = (3).to_bytes(4, "big")
+    data = bytes(hdr) + b"abc" + bytes(125)
+    assert _strip_macbinary(data, "a.txt") == b"abc"
+    assert _strip_macbinary(data, "b.txt") == data
+    bad = bytearray(data)
+    bad[0x4A] = 1
+    assert _strip_macbinary(bytes(bad), "a.txt") == bytes(bad)
+    assert _strip_macbinary(data[:200], "a.txt") == data[:200]
