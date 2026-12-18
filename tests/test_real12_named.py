@@ -19,6 +19,8 @@ CASES = [
     ("kmod-modules.builtin.bin", n.kmod_header, "kmod-index"),
     ("ld.so.cache", n.ldcache_header, "ld-so-cache"),
     ("keyring-trixie-stable.pgp", n.pgp_header, "openpgp-keyring"),
+    ("esp32c3-app.bin", n.esp_app_header, "esp-app-image"),
+    ("rp2040-head.bin", n.rp2040_header, "rp2040-image"),
     ("cirrus-misc.wmfw", n.wmfw_header, "cirrus-wmfw"),
     ("cirrus-spk-prot.bin", n.wmdr_header, "cirrus-wmdr"),
 ]
@@ -48,12 +50,13 @@ def test_facts():
 @pytest.mark.parametrize("name,header,fmt", CASES)
 def test_truncation_and_noise_do_not_match(name, header, fmt):
     data = (FX / name).read_bytes()
-    assert _run(header, data[:-3]) is None or name.startswith("terminfo")  # a cut terminfo may end on a shorter table
+    prefix_only = name.startswith(("rp2040", "esp32"))  # judged by a leading part: a tail (flash padding) does not change the answer
+    assert _run(header, data[:-3]) is None or name.startswith("terminfo") or prefix_only  # a cut terminfo may end on a table
     assert _run(header, data[: len(data) // 2]) is None
     assert _run(header, os.urandom(4096)) is None
     assert _run(header, bytes(4096)) is None
     assert _run(header, b"") is None
-    assert _run(header, data + b"\x01\x02\x03\x04\x05\x06\x07\x08\x09") is None
+    assert prefix_only or _run(header, data + b"\x01\x02\x03\x04\x05\x06\x07\x08\x09") is None
 
 
 @pytest.mark.parametrize("name,header,fmt", CASES)
@@ -104,5 +107,9 @@ def test_engine_names_the_leaf_and_keeps_it_data(tmp_path, name, header, fmt):
     t = Extractor(tmp_path / "w", isolate=False).scan(p)
     root = t.nodes[0]
     assert root.fmt in (None, "data") and root.meta["named_leaf"]["format"] == fmt and not root.extracted
+
+
+
+
 
 

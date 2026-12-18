@@ -1,4 +1,4 @@
-"""Named leaves of round 12: six closed data files found in every Linux image (``Handler.named_leaf``: tried at offset 0
+"""Named leaves of round 12: eight closed data files and images (``Handler.named_leaf``: tried at offset 0
 of a file nothing else identified, never opened; the engine records the name and the header facts in
 ``meta["named_leaf"]`` and the file stays a ``data`` leaf).
 
@@ -22,10 +22,14 @@ of a file nothing else identified, never opened; the engine records the name and
   with a known version and holds only key, subkey, user id, user attribute, signature and trust packets.
 * ``cirrus-wmfw`` and ``cirrus-wmdr`` - Cirrus Logic DSP firmware and coefficient files of ``linux-firmware``
   (``cirrus/*.wmfw``, ``cirrus/*.bin``); layouts in ``wmfw_header``, ``wmdr_header`` below.
+* ``rp2040-image`` - an RP2040 flash image: a 256-byte second stage boot loader whose last word is its CRC-32 (see
+  ``rp2040_header``).
+* ``esp-app-image`` - an ESP32-family application image whose segment chain, XOR checksum and appended SHA-256 agree.
 """
 
 from __future__ import annotations
 
+import hashlib
 import struct
 
 from ..base import Handler, Match, NotThisFormat, read_at
@@ -308,6 +312,106 @@ def wmdr_header(f, size: int) -> dict | None:
     return {"items": items, "item_types": [f"{t:#x}" for t in sorted(types)]}
 
 
+# --- Raspberry Pi RP2040 flash image ----------------------------------------------------------------------------------
+
+BOOT2 = 256
+
+
+def _crc32_mpeg(data: bytes) -> int:
+    """CRC-32/MPEG-2 (polynomial 0x04C11DB7, initial value 0xFFFFFFFF, no reflection, no final xor)."""
+    crc = 0xFFFFFFFF
+    for b in data:
+        crc ^= b << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else (crc << 1) & 0xFFFFFFFF
+    return crc
+
+
+def rp2040_header(f, size: int) -> dict | None:
+    """The facts of an RP2040 flash image (second stage boot loader first), or None.
+
+    RP2040 datasheet (https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), "Bootrom", second stage: the
+    first 256 bytes of flash are the stage 2 boot loader; the last four bytes are a little-endian CRC-32 (the MPEG-2
+    variant above) of the first 252 bytes, which the boot ROM checks before running it. An application's vector table
+    follows at offset 256: the initial stack pointer in SRAM and a Thumb reset handler in flash.
+    """
+    if size < BOOT2 + 8:
+        return None
+    head = read_at(f, 0, BOOT2 + 8)
+    if len(head) < BOOT2 + 8 or struct.unpack_from("<I", head, 252)[0] != _crc32_mpeg(head[:252]):
+        return None
+    sp, reset = struct.unpack_from("<II", head, BOOT2)
+    info = {"boot2_crc": f"{struct.unpack_from('<I', head, 252)[0]:#010x}"}
+    if 0x20000000 <= sp <= 0x20042000 and reset & 1 and 0x10000000 <= reset < 0x11000000:
+        info.update(stack_pointer=f"{sp:#x}", reset_handler=f"{reset:#x}")
+    return info
+
+
+# --- Espressif application image ---------------------------------------------------------------------------------------
+
+ESP_CHIPS = {0: "ESP32", 2: "ESP32-S2", 5: "ESP32-C3", 9: "ESP32-S3", 12: "ESP32-C2", 13: "ESP32-C6", 16: "ESP32-H2",
+             18: "ESP32-P4", 20: "ESP32-C61", 23: "ESP32-C5"}
+MAX_ESP_SEGMENT = 16 << 20
+
+
+def esp_app_header(f, size: int) -> dict | None:
+    """The facts of an ESP32-family application image, or None.
+
+    ESP-IDF "Firmware Image Format" (https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/system/app_image_format.html):
+    magic ``0xE9``, the segment count (at most 16), flash mode, flash size and frequency, the entry point, then the
+    16-byte extended header (chip id at 12, a hash-appended flag at 23); each segment is a load address, a length and the
+    data; after the last one the file is padded to the byte before a 16-byte boundary, which holds the checksum (the XOR
+    of every segment byte with ``0xEF``); when the flag is set the SHA-256 of everything before it follows. Both checks
+    must agree.
+    """
+    if size < 24 + 8 + 16:
+        return None
+    head = read_at(f, 0, 24)
+    if head[0] != 0xE9 or not 1 <= head[1] <= 16 or head[19:23] != bytes(4) or head[23] > 1:
+        return None
+    chip = struct.unpack_from("<H", head, 12)[0]
+    if chip not in ESP_CHIPS:
+        return None
+    pos, xor = 24, 0xEF
+    for _ in range(head[1]):
+        seg = read_at(f, pos, 8)
+        if len(seg) < 8:
+            return None
+        _addr, ln = struct.unpack("<II", seg)
+        if ln > MAX_ESP_SEGMENT or pos + 8 + ln > size:
+            return None
+        f.seek(pos + 8)
+        left = ln
+        while left:
+            chunk = f.read(min(left, 1 << 20))
+            if not chunk:
+                return None
+            for b in chunk:
+                xor ^= b
+            left -= len(chunk)
+        pos += 8 + ln
+    check = pos + 15 - pos % 16
+    if check >= size or read_at(f, pos, check - pos) != bytes(check - pos) or read_at(f, check, 1)[0] != xor:
+        return None
+    info = {"chip": ESP_CHIPS[chip], "segments": head[1], "entry": f"{struct.unpack_from('<I', head, 4)[0]:#x}"}
+    if head[23]:
+        end = check + 1
+        if end + 32 > size:
+            return None
+        h, left = hashlib.sha256(), end
+        f.seek(0)
+        while left:
+            chunk = f.read(min(left, 1 << 20))
+            if not chunk:
+                return None
+            h.update(chunk)
+            left -= len(chunk)
+        if h.digest() != read_at(f, end, 32):
+            return None
+        info["sha256_appended"] = True
+    return info
+
+
 class _Named(Handler):
     """A named leaf: tried at offset 0 of a file nothing else identified; never opened."""
 
@@ -360,4 +464,14 @@ class CirrusWmdr(_Named):
     header = staticmethod(wmdr_header)
 
 
-HANDLERS = [TerminfoCompiled, KmodIndex, LdSoCache, OpenpgpKeyring, CirrusWmfw, CirrusWmdr]
+class Rp2040Image(_Named):
+    name = fmt = "rp2040-image"
+    header = staticmethod(rp2040_header)
+
+
+class EspAppImage(_Named):
+    name = fmt = "esp-app-image"
+    header = staticmethod(esp_app_header)
+
+
+HANDLERS = [EspAppImage, Rp2040Image, TerminfoCompiled, KmodIndex, LdSoCache, OpenpgpKeyring, CirrusWmfw, CirrusWmdr]
