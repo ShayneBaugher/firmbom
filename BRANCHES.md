@@ -69,6 +69,12 @@
 | `u12/real` | `src/firmbom/extract/handlers/real12_*`, `src/firmbom/extract/handlers/boot.py`, `src/firmbom/extract/handlers/uefi.py`, `tests/test_real12_*`, `tests/fixtures/real12/*`, `docs/lanes/real12.md` |
 | `u12/speed` | `src/firmbom/analyze/*`, `src/firmbom/compose/*`, `tests/test_speed12_*`, `docs/lanes/speed12.md` |
 | `u12/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden12.md` |
+| `u13/auto`, `u13/engine`, `u13/real`, `u13/speed`, `u13/harden` | bulletproof-extraction round 13 (`D:\firmbom-work\plan-20261215\PLAN-ROUND13.md`) | more automotive formats, engine hooks (payload delta base, trailing containers), named leaves and images, weakness-analysis cost, fuzz of round 12 | in progress |
+| `u13/auto` | `src/firmbom/extract/handlers/auto13_*`, `src/firmbom/extract/handlers/auto*`, `src/firmbom/extract/handlers/mdf*`, `tests/test_auto13_*`, `tests/fixtures/auto13/*`, `docs/lanes/auto13.md` |
+| `u13/engine` | `src/firmbom/extract/engine.py`, `src/firmbom/extract/salvage/*`, `src/firmbom/extract/handlers/eng13_*`, `src/firmbom/extract/handlers/android*`, `tests/test_eng13_*`, `tests/fixtures/eng13/*`, `docs/lanes/engine13.md` |
+| `u13/real` | `src/firmbom/extract/handlers/real13_*`, `src/firmbom/extract/handlers/real12_named.py`, `tests/test_real13_*`, `tests/fixtures/real13/*`, `docs/lanes/real13.md` |
+| `u13/speed` | `src/firmbom/analyze/*`, `src/firmbom/compose/*`, `src/firmbom/weakness/*`, `tests/test_speed13_*`, `docs/lanes/speed13.md` |
+| `u13/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden13.md` |
 
 ## Scopes
 
