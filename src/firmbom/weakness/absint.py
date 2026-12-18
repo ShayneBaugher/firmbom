@@ -27,6 +27,7 @@ reported in the result instead of being waited out.
 from __future__ import annotations
 
 import bisect
+import struct
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -38,7 +39,7 @@ from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
 from capstone.mips import MIPS_OP_IMM, MIPS_OP_MEM, MIPS_OP_REG
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
-from ..analyze.code_features import disasm_chunk
+from ..analyze.code_features import mips_decode, disasm_chunk
 from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
 
 GP_OFFSET = 0x7FF0
@@ -206,6 +207,9 @@ class _Budget(Exception):
     pass
 
 
+_REG_CANON: dict[tuple[str, int], str | None] = {}
+
+
 class Simulator:
     """Abstract state for one block. ``elf`` supplies GOT names and read-only literal words."""
 
@@ -226,6 +230,8 @@ class Simulator:
         self.sum_fills: set[int] = set()  # argument indexes an input API fills
         self.ret_name: str | None = None  # input API whose result is returned
         self.pc = 0
+        self._groups: list = []
+        self._T: dict[str, int] = _OP_TYPES[arch.kind]
 
     # --- block entry ----------------------------------------------------------------------------
     def enter(self) -> None:
@@ -343,10 +349,19 @@ class Simulator:
             return ("frame", bv[1] + disp)
         return None
 
+    def _canon_id(self, reg_id: int, reg_name) -> str | None:
+        """The canonical name of a Capstone register id (the name of an id never changes: cached per architecture)."""
+        key = (self.arch.kind, reg_id)
+        try:
+            return _REG_CANON[key]
+        except KeyError:
+            name = _REG_CANON[key] = _canon_reg(self.arch, reg_name(reg_id))
+            return name
+
     def arch_reg(self, reg_id: int) -> str | None:
         if not reg_id:
             return None
-        return _canon_reg(self.arch, self._reg_name(reg_id))
+        return self._canon_id(reg_id, self._reg_name)
 
     def operand_val(self, op, size: int) -> Value:
         k = self.arch.kind
@@ -378,24 +393,23 @@ class Simulator:
             raise _Budget()
         ops = ins.operands
         self._size = self.arch.word
-        if ins.group(CS_GRP_CALL):
+        # (round 13) ``ins.group(g)`` is ``g in ins.groups``, and ``groups`` builds a list on every access: read once
+        groups = ins.groups
+        if CS_GRP_CALL in groups:
             self._call(ins, ops)  # clobbers caller-saved registers and sets the return value itself
             return
         done: set[str] = set()
-        if ins.group(CS_GRP_JUMP) or ins.group(CS_GRP_RET):
+        if CS_GRP_JUMP in groups or CS_GRP_RET in groups:
+            self._groups = groups
             self._jump(ins, ops)
         else:
             getattr(self, "_" + self.arch.kind)(ins, ops, done)
-        written = {_canon_reg(self.arch, ins.reg_name(r)) for r in ins.regs_write}
+        written = {self._canon_id(r, ins.reg_name) for r in ins.regs_write}
         for name in written:
             if name and name not in done and name not in _ZERO_NAMES and not self._pinned(name):
                 self.regs[name] = None
 
     # per-architecture semantics -----------------------------------------------------------------
-    @property
-    def _T(self) -> dict[str, int]:
-        return _OP_TYPES[self.arch.kind]
-
     def _x86(self, ins, ops, done) -> None:
         m = ins.mnemonic
         if m == "push" and ops:
@@ -719,7 +733,7 @@ class Simulator:
         return s is not None and s.writable
 
     def _jump(self, ins, ops) -> None:
-        if ins.group(CS_GRP_RET):
+        if CS_GRP_RET in self._groups:
             if self.summary_mode and self.ret_name is None:
                 r = self.regs.get(self.arch.ret)
                 if r is not None and r[0] == "ret" and r[1] in INPUT_SOURCES:
@@ -808,6 +822,133 @@ class _SweepTables:
     regions: list[tuple[int, int]] = field(default_factory=list)
 
 
+# (round 13) MIPS words are decoded one by one (4 bytes, aligned, no context), and the same word decodes the same at
+# any address except for the operand that names a target. The pass-1 sweep reads only a word's group (call, jump,
+# return), whether it never falls through, and its first operand when that is an immediate. So each distinct word is
+# decoded once into (kind, unconditional, mode, value) and the sweep replays the record: kind 0 other, 1 call,
+# 2 jump/return; mode -1 no direct target, 0 the target is ``value``, 1 the word's address plus ``value``, 2 the
+# address's 256 MB region plus ``value``. A word that moves with its address another way keeps the instruction-by-
+# instruction sweep (``_AddressDependent``), as does a section outside 0..4 GiB or off a 4-byte boundary. A word the
+# decoder rejects is None.
+_MIPS_SWEEP_NONE = (0, False, -1, 0)
+_MIPS_SWEEP_MEMO: dict[bool, dict[int, tuple | None]] = {False: {}, True: {}}
+_MIPS_SWEEP_LIMIT = 1 << 20
+
+
+class _AddressDependent(Exception):
+    pass
+
+
+def _mips_sweep_record(ins) -> tuple:
+    groups = ins.groups
+    if CS_GRP_CALL in groups:
+        kind, uncond = 1, False
+    elif CS_GRP_JUMP in groups or CS_GRP_RET in groups:
+        kind, uncond = 2, CS_GRP_RET in groups or _unconditional(ins)
+    else:
+        return _MIPS_SWEEP_NONE
+    ops = ins.operands
+    if ops and ops[0].type == MIPS_OP_IMM:
+        return (kind, uncond, 0, ops[0].imm)
+    return (kind, uncond, -1, 0)
+
+
+def _mips_sweep_learn(cs: Cs, memo: dict, words: list[int], big: bool) -> None:
+    """Decode the distinct ``words`` not in ``memo`` and record each; a word with an immediate target is decoded at
+    two more addresses to tell an absolute target from one that moves with the address."""
+    order = "big" if big else "little"
+    # (the words sit far from 0 and from 4 GiB, so no target wraps; the three regions differ)
+    b0 = 0x40000000
+    recs = mips_decode(cs, words, order, b0, _mips_sweep_record)
+    cand = [i for i, r in enumerate(recs) if r is not None and r[2] == 0]
+    if cand:
+        sub = [words[i] for i in cand]
+        shifted = [(b, mips_decode(cs, sub, order, b, _mips_sweep_record)) for b in (0x50000040, 0x60000000)]
+        for k, i in enumerate(cand):
+            r0 = recs[i]
+            v = r0[3]
+            for _b, rs in shifted:
+                r = rs[k]
+                if r is None or r[:3] != r0[:3]:
+                    raise _AddressDependent
+            if all(rs[k][3] == v for _, rs in shifted):
+                continue
+            if all(rs[k][3] == v + b - b0 + 4 * (k - i) for b, rs in shifted):
+                recs[i] = (r0[0], r0[1], 1, v - b0 - 4 * i)  # a branch target: the word's address and an offset
+            elif all(rs[k][3] == (v & 0x0FFFFFFF) | ((b + 4 * k) & 0xF0000000) for b, rs in shifted):
+                recs[i] = (r0[0], r0[1], 2, v & 0x0FFFFFFF)  # a jump target: the 256 MB region and 28 bits
+            else:
+                raise _AddressDependent
+    for w, r in zip(words, recs):
+        memo[w] = r
+
+
+def _mips_sweep_records(cs: Cs, data: bytes, base: int, big: bool) -> list | None:
+    """The record of every 4-byte word of ``data`` (None when the decoder rejects it); None overall when the
+    section must be swept instruction by instruction."""
+    n = len(data) >> 2
+    if base < 0 or base & 3 or base + len(data) >= 1 << 32:
+        return None
+    words = struct.unpack((">%dI" if big else "<%dI") % n, data[:n << 2])
+    memo = _MIPS_SWEEP_MEMO[big]
+    if len(memo) > _MIPS_SWEEP_LIMIT:
+        memo.clear()
+    missing = sorted(set(words).difference(memo))
+    if missing:
+        try:
+            _mips_sweep_learn(cs, memo, missing, big)
+        except _AddressDependent:
+            return None
+    recs = [memo[w] for w in words]
+    # a jump target in the last word of a 256 MB region may belong to the next region: sweep one by one
+    first = ((0x0FFFFFFC - base) & 0x0FFFFFFF) >> 2
+    if any(r is not None and r[2] == 2 for r in recs[first::1 << 26]):
+        return None
+    return recs
+
+
+def _sweep_mips_section(sw: _SweepTables, recs: list, base: int, plt_ranges: list[tuple[int, int]],
+                        out: BinaryAnalysis, budget: list[int]) -> bool:
+    """The body of :func:`_sweep_text` for one MIPS section, from its word records (False, with nothing changed,
+    when a direct target would leave the 32-bit address space: sweep that section one by one)."""
+    starts, calls, pred_count, cond_pred, uncond_after = (sw.starts, sw.calls, sw.pred_count, sw.cond_pred,
+                                                          sw.uncond_after)
+    items = []
+    for i, r in enumerate(recs):
+        if r is None or not r[0]:
+            continue
+        kind, uncond, mode, v = r
+        addr = base + 4 * i
+        tgt = None if mode < 0 else (v if mode == 0 else (addr + v if mode == 1 else v | (addr & 0xF0000000)))
+        if tgt is not None and not 0 <= tgt < 1 << 32:
+            return False
+        items.append((addr, kind, uncond, tgt))
+    decoded = len(recs) - recs.count(None)
+    if budget[0] - decoded < 0:
+        out.decoded_insns += budget[0] + 1
+        budget[0] = -1
+        raise _Budget()
+    out.decoded_insns += decoded
+    budget[0] -= decoded
+    for addr, kind, uncond, tgt in items:
+        if kind == 1:
+            calls.append((addr, tgt))
+            if tgt is not None:
+                pred_count[tgt] = pred_count.get(tgt, 0) + 1
+            continue
+        if tgt is not None:
+            starts.add(tgt)
+            pred_count[tgt] = pred_count.get(tgt, 0) + 1
+            if not uncond:
+                cond_pred[tgt] = addr
+            if any(lo <= tgt < hi for lo, hi in plt_ranges):
+                calls.append((addr, tgt))
+        if uncond:
+            starts.add(addr + 8)
+            uncond_after.add(addr + 8)
+    return True
+
+
 def _sweep_text(elf: Elf, text: list, cs: Cs, arch: Arch, thumb: bool, plt_ranges: list[tuple[int, int]],
                 out: BinaryAnalysis, budget: list[int]) -> _SweepTables:
     """Pass 1 of ``analyze``: a linear sweep of the code sections for block starts and call sites. Raises
@@ -818,6 +959,10 @@ def _sweep_text(elf: Elf, text: list, cs: Cs, arch: Arch, thumb: bool, plt_range
     for sec in text:
         data = elf.vaddr_read(sec.addr, sec.size) or b""
         regions.append((sec.addr, sec.addr + len(data)))
+        if arch.kind == "mips":
+            recs = _mips_sweep_records(cs, data, sec.addr, bool(arch.cs_mode & CS_MODE_BIG_ENDIAN))
+            if recs is not None and _sweep_mips_section(sw, recs, sec.addr, plt_ranges, out, budget):
+                continue
         for ins in _sweep(cs, data, sec.addr, _step(arch, thumb)):
             out.decoded_insns += 1
             budget[0] -= 1
