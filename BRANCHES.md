@@ -75,6 +75,12 @@
 | `u13/real` | `src/firmbom/extract/handlers/real13_*`, `src/firmbom/extract/handlers/real12_named.py`, `tests/test_real13_*`, `tests/fixtures/real13/*`, `docs/lanes/real13.md` |
 | `u13/speed` | `src/firmbom/analyze/*`, `src/firmbom/compose/*`, `src/firmbom/weakness/*`, `tests/test_speed13_*`, `docs/lanes/speed13.md` |
 | `u13/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden13.md` |
+| `u14/auto`, `u14/engine`, `u14/codec`, `u14/speed`, `u14/harden` | bulletproof-extraction round 14 (`D:\firmbom-work\plan-20261215\PLAN-ROUND14.md`) | RAUC verity, ODX/ARXML/MDF4 variants, engine --base and trailing extents, container codec variants, ARM scan cost, fuzz of round 13 | in progress |
+| `u14/auto` | `src/firmbom/extract/handlers/auto14_*`, `src/firmbom/extract/handlers/auto*`, `src/firmbom/extract/handlers/arc_rauc.py`, `src/firmbom/extract/handlers/mdf*`, `tests/test_auto14_*`, `tests/fixtures/auto14/*`, `docs/lanes/auto14.md` |
+| `u14/engine` | `src/firmbom/extract/engine.py`, `src/firmbom/extract/limits.py`, `src/firmbom/cli/*`, `src/firmbom/extract/salvage/*`, `src/firmbom/extract/handlers/eng13_*`, `src/firmbom/extract/handlers/eng14_*`, `tests/test_eng14_*`, `tests/fixtures/eng14/*`, `docs/lanes/engine14.md` |
+| `u14/codec` | `src/firmbom/extract/codecs/*`, `src/firmbom/extract/handlers/cod14_*`, `src/firmbom/extract/handlers/legacy_archives.py`, `src/firmbom/extract/handlers/arc*`, `tests/test_cod14_*`, `tests/fixtures/cod14/*`, `docs/lanes/codec14.md` |
+| `u14/speed` | `src/firmbom/analyze/*`, `src/firmbom/compose/*`, `src/firmbom/weakness/*`, `tests/test_speed14_*`, `docs/lanes/speed14.md` |
+| `u14/harden` | `src/firmbom/extract/*`, `bench/fuzzall/*`, `bench/fuzz.py`, `tests/test_hard_*`, `tests/fixtures/hard/*`, `docs/lanes/harden14.md` |
 
 ## Scopes
 
