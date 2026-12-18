@@ -34,3 +34,11 @@ populated by the Ubuntu 6.8 kernel's `bfs` module in QEMU/TCG (`mkvm.sh NAME bfs
 tree from `bfstree.sh`: 14 files of 0 to 33,333 bytes, 25 small text files, 14-character and 1-character names; BFS holds only a
 root directory and names of up to 14 bytes). `bfs_expect.json` is the manifest of the source tree (`mktree.py manifest` of the
 unpacked tar), not firmbom's view.
+
+## GFS2 and OCFS2 (named, not opened)
+
+`gfs2_{a,b}_head.bin.xz` are the first 70,000 bytes of 96 MiB volumes made by `mkclus.sh` (gfs2-utils 3.5:
+`mkfs.gfs2 -O -q -p lock_nolock -j 1 -t acme:vol1` and `... -b 1024`); `ocfs2_{1024,4096}_head.bin.xz` are the first 16 and 32 KiB of
+64 MiB volumes (ocfs2-tools 1.8.7: `mkfs.ocfs2 -F -q -M local -N 1 -b {1024,4096} -C 4096 -L acmevol`). Only the superblock area
+is kept: the probes read nothing else. HPFS and VxFS have no writer here; their tests build the superblock from the kernel headers
+(not verified on a real volume).
