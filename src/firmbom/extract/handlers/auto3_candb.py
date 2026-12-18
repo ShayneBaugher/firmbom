@@ -103,6 +103,18 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
+def _walk(root):
+    """(element, name of the innermost enclosing Message or None) in document order, without recursion. A signal is
+    listed once, under its innermost message (a file that nests messages must not cost a walk of the subtree per
+    message)."""
+    stack = [(root, None)]
+    while stack:
+        el, owner = stack.pop()
+        yield el, owner
+        inner = el.get("name", "") if _local(el.tag) == "Message" else owner
+        stack.extend((c, inner) for c in reversed(el))
+
+
 class Kcd(Handler):
     name = "kcd"
     magics = [(0, b"<?xml"), (0, b"\xef\xbb\xbf<?xml"), (0, b"<NetworkDefinition")]
@@ -128,7 +140,7 @@ class Kcd(Handler):
         if _local(root.tag) != "NetworkDefinition":
             raise NotThisFormat("root is not NetworkDefinition")
         msgs, sigs, buses, nodes = [], [], [], []
-        for el in root.iter():
+        for el, owner in _walk(root):
             ctx.check()
             tag = _local(el.tag)
             if tag == "Document":
@@ -144,12 +156,10 @@ class Kcd(Handler):
                              for r in prod if _local(r.tag) == "NodeRef"]
                 msgs.append("\t".join((el.get("id", ""), el.get("format", "standard"), el.get("name", ""),
                                        f"length={el.get('length', '')}", "producers=" + ",".join(producers))))
-                for s in el.iter():
-                    if _local(s.tag) in ("Signal", "Multiplex") and len(sigs) < MAX_ROWS:
-                        unit = next((v.get("unit", "") for v in s if _local(v.tag) == "Value"), "")
-                        sigs.append("\t".join((el.get("name", ""), s.get("name", ""),
-                                               f"{s.get('offset', '0')}|{s.get('length', '1')}",
-                                               s.get("endianess", "little"), unit)))
+            elif tag in ("Signal", "Multiplex") and owner is not None and len(sigs) < MAX_ROWS:
+                unit = next((v.get("unit", "") for v in el if _local(v.tag) == "Value"), "")
+                sigs.append("\t".join((owner, el.get("name", ""), f"{el.get('offset', '0')}|{el.get('length', '1')}",
+                                       el.get("endianess", "little"), unit)))
         if not msgs:
             # a well-formed NetworkDefinition with no message (a skeleton, or nodes and buses only): opened, empty
             ctx.meta.update(kcd_messages=0, kcd_signals=0, opened_empty=True)

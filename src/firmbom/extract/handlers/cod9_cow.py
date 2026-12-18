@@ -21,6 +21,8 @@ SPARSE_MAGIC = 0xED26FF3A
 RAW_C, FILL_C, DONT_C = 0xCAC1, 0xCAC2, 0xCAC3
 RUN_MAX = 16 << 20  # bytes of one RAW chunk
 MAX_BLOCKS = 1 << 24
+MAX_CARRIED = 1 << 22  # blocks listed as carried (about 100 bytes each while the table is built)
+MAX_TOUCHED = 1 << 26  # blocks the operations name, counting every rewrite of one block
 
 
 class Cod9Cow(Handler):
@@ -68,9 +70,15 @@ class Cod9Cow(Handler):
         for op in cow.ops:
             counts[C.NAMES[op.type]] = counts.get(C.NAMES[op.type], 0) + 1
         carried: dict[int, tuple[int, int]] = {}  # block -> (operation index, block within its data) or (-1, 0) for zeros
-        total = base = 0
+        total = base = touched = 0
         for i, op in enumerate(cow.ops):
+            ctx.check()
             n = 1 << op.factor if op.type == C.REPLACE else 1
+            if len(carried) + n > MAX_CARRIED or touched > MAX_TOUCHED:
+                # a table of operations that claim more blocks than a real update carries (a 2 MB file can claim 16 M
+                # blocks and take 1.5 GiB of memory to list them)
+                raise ctx.budget.overrun("max_file_bytes", MAX_CARRIED * cow.block_size, len(carried) * cow.block_size)
+            touched += n
             if op.type in (C.REPLACE, C.ZERO, C.COPY, C.XOR):
                 total = max(total, op.new_block + n)
             for k in range(n):

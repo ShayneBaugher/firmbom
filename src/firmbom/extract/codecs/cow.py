@@ -39,6 +39,7 @@ NAMES = {COPY: "copy", REPLACE: "replace", ZERO: "zero", LABEL: "label", CLUSTER
          SEQUENCE: "sequence", FOOTER: "footer"}
 ALGOS = {0: "none", 1: "gzip", 2: "brotli", 3: "lz4", 4: "zstd"}
 MAX_OPS = 1 << 23
+MAX_UNIT = 64 << 20  # one replace operation (AOSP writes at most 256 KiB, a compression factor of 6 on 4 KiB blocks)
 
 
 @dataclass
@@ -166,6 +167,8 @@ def _lz4(data: bytes, n: int) -> bytes:
 def decode(cow: Cow, op: Op, raw: bytes) -> bytes:
     """The block data of a replace operation from its stored bytes; CodecError when it does not come out exact."""
     n = unit_bytes(cow, op)
+    if n > MAX_UNIT:
+        raise CodecError(f"COW operation covers {n} bytes, more than a writer produces ({MAX_UNIT})")
     algo = op.algo
     stored = algo == 0 or (len(raw) == n and (cow.version == 3 or algo in (3, 4)))
     if stored:
@@ -180,7 +183,10 @@ def decode(cow: Cow, op: Op, raw: bytes) -> bytes:
                 raise CodecError("COW gzip data longer than the operation")
         elif algo == 2:
             import brotli  # type: ignore[import-not-found]
-            out = brotli.decompress(raw)
+            d2 = brotli.Decompressor()  # a brotli stream of a few bytes can state gigabytes: stop at one byte too many
+            out = d2.process(raw, output_buffer_limit=n + 1)
+            if len(out) > n:
+                raise CodecError("COW brotli data longer than the operation")
         elif algo == 3:
             out = _lz4(raw, n)
         elif algo == 4:

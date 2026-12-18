@@ -137,6 +137,18 @@ _AR_TAG = {k: re.compile(rf"<{k}>\s*([^<]{{1,100}})\s*</{k}>") for k in ("SW-VER
 _AR_SCHEMA = re.compile(r'(?:schemaLocation="[^"]*?|xmlns="http://autosar\.org/schema/)(r4\.0|AUTOSAR_[0-9A-Za-z_-]+\.xsd)')
 
 
+MAX_ROW_BYTES = 64 << 20  # text of the listing: a file that nests packages 40,000 deep must not make rows of 80 KB each
+MAX_PKG_DEPTH = 64
+
+
+def _pkg_path(packages: list[str]) -> str:
+    """``/a/b/`` for the open packages; past MAX_PKG_DEPTH the middle is replaced by ``...``."""
+    if len(packages) <= MAX_PKG_DEPTH:
+        return "/" + "/".join(packages) + "/"
+    half = MAX_PKG_DEPTH // 2
+    return "/" + "/".join(packages[:half]) + f"/...({len(packages) - MAX_PKG_DEPTH})/" + "/".join(packages[-half:]) + "/"
+
+
 _AR_TOKEN = re.compile(r"<(/?)([A-Z][A-Z0-9-]*)(?=[\s>/])[^<>]*?(/?)>")
 _AR_SHORT = re.compile(r"\s*<SHORT-NAME>([^<]{1,200})</SHORT-NAME>")
 
@@ -145,17 +157,22 @@ def _arxml_definitions(text: str, ctx) -> tuple[dict[str, int], list[str]]:
     """The elements that sit directly in an ``<ELEMENTS>`` list of an ``AR-PACKAGE`` (data types, constants, port
     interfaces, systems, ECU instances, ...) as ``kind<TAB>/package/name``, with their counts per kind."""
     stack: list[str] = []
+    open_tags: dict[str, int] = {}  # tag -> how many times it is on the stack (a membership test per closing tag)
     packages: list[str] = []
     counts: dict[str, int] = {}
     rows: list[str] = []
+    room = MAX_ROW_BYTES
     for n, tm in enumerate(_AR_TOKEN.finditer(text)):
         if not n & 4095:
             ctx.check()
         closing, tag, selfclosed = tm.group(1), tm.group(2), tm.group(3)
         if closing:
-            if tag in stack:
-                while stack and stack.pop() != tag:
-                    pass
+            if open_tags.get(tag):
+                while stack:
+                    top = stack.pop()
+                    open_tags[top] -= 1
+                    if top == tag:
+                        break
             if tag == "AR-PACKAGE" and packages:
                 packages.pop()
             continue
@@ -165,9 +182,15 @@ def _arxml_definitions(text: str, ctx) -> tuple[dict[str, int], list[str]]:
         if tag == "AR-PACKAGE":
             packages.append(sm.group(1).strip() if sm else "")
         elif sm and len(stack) >= 2 and stack[-1] == "ELEMENTS" and stack[-2] == "AR-PACKAGE" and len(rows) < MAX_LIST:
+            row = "\t".join((tag, _pkg_path(packages) + sm.group(1).strip()))
+            room -= len(row) + 1
+            if room < 0:
+                ctx.warn(f"arxml: package list cut at {MAX_ROW_BYTES >> 20} MiB of text")
+                break
             counts[tag] = counts.get(tag, 0) + 1
-            rows.append("\t".join((tag, "/" + "/".join(packages) + "/" + sm.group(1).strip())))
+            rows.append(row)
         stack.append(tag)
+        open_tags[tag] = open_tags.get(tag, 0) + 1
     return counts, rows
 
 
@@ -191,6 +214,7 @@ class Arxml(Handler):
         path: list[str] = []
         rows: list[str] = []
         counts: dict[str, int] = {}
+        room = MAX_ROW_BYTES
         for om in _AR_OPEN.finditer(text):
             ctx.check()
             closing, kind, name = om.group(1), om.group(2), om.group(3)
@@ -219,7 +243,12 @@ class Arxml(Handler):
                 for vm in _AR_VALUE_RX.finditer(body):
                     found.setdefault(vm.group(1).lower().replace("-", "_"), vm.group(2))
                 extra = "\t".join(f"{k}={v}" for k, v in found.items())
-            rows.append("\t".join((kind, "/" + "/".join(path) + "/" + name.strip(), extra)).rstrip("\t"))
+            row = "\t".join((kind, _pkg_path(path) + name.strip(), extra)).rstrip("\t")
+            room -= len(row) + 1
+            if room < 0:
+                ctx.warn(f"arxml: component list cut at {MAX_ROW_BYTES >> 20} MiB of text")
+                break
+            rows.append(row)
         if not counts:
             # a definitions-only file (data types, constants, port interfaces, system and ECU descriptions): it is
             # still AUTOSAR XML with a root and packages, so list what its packages hold
