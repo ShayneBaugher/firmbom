@@ -10,3 +10,4 @@
 | `tzif-europe-london` | `usr/share/zoneinfo/Europe/London` of Alpine 3.x `tzdata-2026f-r0.apk` (`https://dl-cdn.alpinelinux.org/alpine/latest-stable/main/x86_64/`), unchanged. |
 | `tzif-right-europe-london` | `usr/share/zoneinfo/right/Europe/London` of `tzdata-right-2026f-r0.apk` (leap seconds listed), unchanged. |
 | `us.bmap` | `usr/share/bkeymaps/us/us.bmap.gz` of `kbd-bkeymaps-2.10.0-r0.apk`, gunzipped. |
+| `amdgpu-bonaire_rlc.bin`, `amdgpu-raven_gpu_info.bin` | `amdgpu/bonaire_rlc.bin` and `amdgpu/raven_gpu_info.bin` of linux-firmware (`https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu/`), unchanged. |

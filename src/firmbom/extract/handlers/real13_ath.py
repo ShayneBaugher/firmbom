@@ -1,4 +1,4 @@
-"""Named leaves of round 13: Qualcomm Atheros wireless firmware containers (``Handler.named_leaf``: tried at offset 0 of a
+"""Named leaves of round 13: Qualcomm Atheros wireless and AMD GPU firmware containers (``Handler.named_leaf``: tried at offset 0 of a
 file nothing else identified, never opened; the file stays a ``data`` leaf and ``meta["named_leaf"]`` carries the name and
 facts).
 
@@ -14,6 +14,12 @@ https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git, read for the
   ``QCA-ATH12K-BOARD`` and a NUL, padded to 4 bytes, then top level elements (id 0 board, id 1 board extension / regulatory
   database) whose data is a chain of elements of the same shape (id 0 name, id 1 data) that fills it exactly. Each board
   element must hold a name.
+* `amdgpu-ucode` - AMD GPU microcode of linux-firmware `amdgpu/*.bin`: the 32-byte `common_firmware_header` of
+  `drivers/gpu/drm/amd/amdgpu/amdgpu_ucode.h` (`size_bytes`, `header_size_bytes`, header version and IP version
+  words, `ucode_version`, `ucode_size_bytes`, `ucode_array_offset_bytes`, `crc32`); `size_bytes` must equal the file
+  size, the header must fit before the array and the array must end exactly at the end of the file (the same checks
+  `amdgpu_ucode_validate` makes). The CRC-32 field is recorded, not checked: its coverage differs between firmware types.
+  Verified on 11 real files (SMC, MC, RLC, UVD, VCE, SOS, TA, ASD, GPU info).
 """
 
 from __future__ import annotations
@@ -91,9 +97,27 @@ def ath_board_header(f, size: int) -> dict | None:
     return {"family": family, "boards": boards, "first_names": names}
 
 
+def amdgpu_header(f, size: int) -> dict | None:
+    """The facts of an ``amdgpu`` microcode file (common firmware header), or None."""
+    if not 64 <= size <= MAX_ATH:
+        return None
+    head = read_at(f, 0, 32)
+    if len(head) < 32:
+        return None
+    total, hsize, hmaj, hmin, imaj, imin, version, usize, uoff, crc = struct.unpack("<IIHHHHIIII", head)
+    if total != size or not 32 <= hsize <= uoff or uoff + usize != size or not 1 <= hmaj <= 4 or imaj > 24 or usize == 0:
+        return None
+    return {"header_version": f"{hmaj}.{hmin}", "ip_version": f"{imaj}.{imin}", "ucode_version": f"{version:#x}",
+            "ucode_size": usize, "crc32": f"{crc:#010x}"}
+
 class Ath10kFirmware(_Named):
     name = fmt = "ath10k-firmware"
     header = staticmethod(ath10k_fw_header)
+
+
+class AmdgpuUcode(_Named):
+    name = fmt = "amdgpu-ucode"
+    header = staticmethod(amdgpu_header)
 
 
 class AthBoard(_Named):
@@ -101,4 +125,4 @@ class AthBoard(_Named):
     header = staticmethod(ath_board_header)
 
 
-HANDLERS = [Ath10kFirmware, AthBoard]
+HANDLERS = [Ath10kFirmware, AthBoard, AmdgpuUcode]

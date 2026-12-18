@@ -79,9 +79,22 @@ def test_board_checks_nested_chain():
         _run(a.ath_board_header, bytes(y))
 
 
+def test_amdgpu_ucode_header_must_agree_with_the_file():
+    for name, ip in (("amdgpu-bonaire_rlc.bin", "7.1"), ("amdgpu-raven_gpu_info.bin", "9.0")):
+        d = (FX / name).read_bytes()
+        assert _run(a.amdgpu_header, d)["ip_version"] == ip
+        assert _run(a.amdgpu_header, d[:-1]) is None and _run(a.amdgpu_header, d + b"\0") is None
+        for pos in (0, 8, 20, 24):  # size_bytes, header version, array size, array offset
+            x = bytearray(d)
+            x[pos] ^= 1
+            assert _run(a.amdgpu_header, bytes(x)) is None, (name, pos)
+    assert _run(a.amdgpu_header, os.urandom(4096)) is None and _run(a.amdgpu_header, bytes(4096)) is None
+
+
 def test_engine_names_the_leaves(tmp_path):
     for name, data, fmt in (("board-2.bin", (FX / "ath11k-board-2.bin").read_bytes(), "ath-board"),
-                            ("firmware-5.bin", _firmware(), "ath10k-firmware")):
+                            ("firmware-5.bin", _firmware(), "ath10k-firmware"),
+                            ("x.bin", (FX / "amdgpu-bonaire_rlc.bin").read_bytes(), "amdgpu-ucode")):
         p = tmp_path / name
         p.write_bytes(data)
         root = Extractor(tmp_path / ("w" + name), isolate=False).scan(p).nodes[0]
