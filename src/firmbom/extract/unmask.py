@@ -223,6 +223,8 @@ def xor_candidates(sample: bytes, cribs: list[bytes]) -> list[bytes]:
         for magic in cribs:
             if len(magic) < p + 2 or len(sample) < len(magic):
                 continue
+            if sample[p] ^ sample[0] ^ magic[0] != magic[p]:  # the first repetition check, before a key is built
+                continue
             key = bytes(sample[j] ^ magic[j] for j in range(p))
             if any(key) and key not in out and all(sample[j] ^ key[j % p] == magic[j] for j in range(p, len(magic))):
                 out.append(key)

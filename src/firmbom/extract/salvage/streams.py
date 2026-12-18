@@ -192,7 +192,10 @@ def decode_deflate(src: Path, offset: int, dst: Path, cap: int, deadline: float)
 def tmpfile(workdir: Path) -> Path:
     import tempfile
     d = workdir / "tmp"
-    d.mkdir(exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=d, suffix=".stream")
+    try:
+        fd, name = tempfile.mkstemp(dir=d, suffix=".stream")
+    except FileNotFoundError:  # the directory is made once, not checked before every file
+        d.mkdir(exist_ok=True)
+        fd, name = tempfile.mkstemp(dir=d, suffix=".stream")
     os.close(fd)
     return Path(name)

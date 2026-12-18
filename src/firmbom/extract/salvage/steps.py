@@ -9,6 +9,7 @@ leaves nothing behind. Bounds: a sample of 40 KiB (a format whose magic lies dee
 
 from __future__ import annotations
 
+import io
 import os
 import re
 import tempfile
@@ -32,7 +33,7 @@ MAX_BYTES = 1 << 30
 MAX_START = 16 << 10  # a format found behind a header of at most this size
 MAX_HITS_PER_MAGIC = 32
 MIN_SIZE = 512
-
+TEXT_MAX = 8 << 10  # a whole file of printable text up to this size holds no stream and no transformed image
 
 
 def _magic_table(engine: Any) -> dict[bytes, list[tuple[int, Any]]]:
@@ -65,6 +66,14 @@ def hits(engine: Any, buf: bytes) -> dict[int, list[Any]]:
             i = buf.find(magic, i + 1)
     return out
 
+def text_only(data: bytes) -> bool:
+    """True for a whole small file of printable ASCII and line breaks: no compressed stream or transformed image fits
+    in it (a stream header carries zero bytes, a compressed or transformed body is not printable for 8 KiB)."""
+    return 0 < len(data) <= TEXT_MAX and not data.translate(None, _TEXT)
+
+
+_TEXT = bytes([9, 10, 13] + list(range(32, 127)))
+
 
 def _validate(engine: Any, path: Path, size: int, found: dict[int, list[Any]]) -> Match | None:
     """The first match, earliest start first and strongest handler first, that a probe validates."""
@@ -74,6 +83,18 @@ def _validate(engine: Any, path: Path, size: int, found: dict[int, list[Any]]) -
                 m = engine._probe(h, f, s, size)
                 if m is not None and m.offset == s:
                     return m
+    return None
+
+
+def _validate_bytes(engine: Any, data: bytes, found: dict[int, list[Any]]) -> Match | None:
+    """``_validate`` for an image held in memory: a rejected attempt then writes no temporary file (each write costs a
+    create, a close and a virus-scanner pass, and nearly every attempt on a small file is rejected)."""
+    f = io.BytesIO(data)
+    for s in sorted(found):
+        for h in sorted(found[s], key=lambda h: -h.priority):
+            m = engine._probe(h, f, s, len(data))
+            if m is not None and m.offset == s:
+                return m
     return None
 
 
@@ -101,8 +122,11 @@ def _accept(engine: Any, node: Node, tmp: Path, size: int, m: Match, tmeta: dict
 
 def _tmp(engine: Any) -> Path:
     d = engine.workdir / "tmp"
-    d.mkdir(exist_ok=True)
-    fd, name = tempfile.mkstemp(dir=d, suffix=".tf")
+    try:
+        fd, name = tempfile.mkstemp(dir=d, suffix=".tf")
+    except FileNotFoundError:  # the directory is made once, not checked before every file
+        d.mkdir(exist_ok=True)
+        fd, name = tempfile.mkstemp(dir=d, suffix=".tf")
     os.close(fd)
     return Path(name)
 
@@ -114,6 +138,8 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
         return False
     with open(path, "rb") as f:
         keysample = f.read(KEY_SAMPLE)
+    if len(keysample) == size and text_only(keysample):
+        return False
     head = keysample[:SAMPLE]
     if len(set(head)) <= 1:
         # one repeated byte (erased flash, zero fill): every key derived from a magic "decodes" it to that magic, and
@@ -141,6 +167,12 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
                     f"{node.path}: transform search stopped after {MAX_VERIFY} full passes")
                 return False
             verified += 1
+        m = None
+        held = cheap and sample is not None and len(sample) == size  # the transformed image is the sample
+        if held:
+            m = _validate_bytes(engine, sample, found)
+            if m is None:
+                continue
         tmp = _tmp(engine)
         try:
             if kind == "deinterleave":
@@ -151,7 +183,8 @@ def try_transforms(engine: Any, node: Node, path: Path, depth: int, queue: deque
                 tf.write(path, tmp, obj)
                 tmeta = obj.meta()
                 name = obj.kind.replace("+", "-")
-            m = _validate(engine, tmp, size, found)
+            if not held:
+                m = _validate(engine, tmp, size, found)
             if m is not None and _accept(engine, node, tmp, size, m, tmeta, depth, queue, name):
                 return True
         finally:
@@ -211,11 +244,18 @@ def try_pair(engine: Any, node: Node, path: Path, depth: int, queue: deque) -> b
         cand = hits(engine, sample)
         if not cand:
             continue
+        total = sizes[a] + sizes[b]
+        m = None
+        held = len(sample) == total  # the interleaved image is the sample
+        if held:
+            m = _validate_bytes(engine, sample, cand)
+            if m is None:
+                continue
         tmp = _tmp(engine)
         try:
             tf.write_interleaved(src, tmp)
-            total = sizes[a] + sizes[b]
-            m = _validate(engine, tmp, total, cand)
+            if not held:
+                m = _validate(engine, tmp, total, cand)
             if m is None:
                 continue
             even_name = (node if a == path else mate).path.rsplit("/", 1)[-1]
@@ -241,6 +281,8 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
         return []
     with open(path, "rb") as f:
         buf = f.read(streams.HEADER_WINDOW + streams.PROBE_IN + 16)
+    if len(buf) == size and text_only(buf):
+        return []
     cands: list[tuple[str, int, Any]] = [("raw-lzma", o, flt) for o, flt in streams.lzma_candidates(buf, size)]
     cands += [("raw-deflate", o, None) for o in streams.deflate_candidates(buf, size)]
     if before is not None:
