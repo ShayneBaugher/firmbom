@@ -149,6 +149,28 @@ def xpress(data: bytes, out_size: int) -> bytes:
     return bytes(out)
 
 
+def check_huffman_header(table: bytes) -> int:
+    """Validate the 256-byte code-length table that opens an Xpress-Huffman block; returns the number of coded symbols.
+
+    Windows and wimlib encoders write complete prefix codes (the lengths fill the code space exactly); a lone symbol is
+    the only exception. An over-subscribed or incomplete table raises ``CodecError``."""
+    if len(table) < 256:
+        raise CodecError("Xpress-Huffman block header cut short")
+    kraft = used = 0
+    for b in table[:256]:
+        for ln in (b & 15, b >> 4):
+            if ln:
+                kraft += 1 << (15 - ln)
+                used += 1
+    if used == 0:
+        raise CodecError("Xpress-Huffman table codes no symbol")
+    if kraft > 1 << 15:
+        raise CodecError("Xpress-Huffman code is over-subscribed")
+    if kraft != 1 << 15 and used > 1:
+        raise CodecError("Xpress-Huffman code is incomplete")
+    return used
+
+
 def _table(lens: list[int]) -> list[int]:
     """15-bit lookup table: entry = symbol << 4 | length (0: unused code)."""
     table = [0] * (1 << 15)

@@ -8,6 +8,9 @@ in a SuperFetch database. Written from the layout described by the libscca and l
 sample set (https://github.com/MathildeVenault/SysMainView): a 61,166-byte Prefetch file and a 592,924-byte database of
 ten blocks, which decodes to its stated size and uses every input byte.
 
+The probe checks the first block's code-length table (``msxca.check_huffman_header``: a complete prefix code) before
+claiming, so a stray ``MAM\\x04`` inside other binaries (Raspberry Pi ``start*.elf``) is not taken.
+
 A file opens when the decoded size equals the stated one (multi-block streams must also use all of the input). The older
 ``MAM\\x03`` format (plain Xpress, Windows 8) has no sample here and is not recognised.
 """
@@ -19,7 +22,6 @@ from pathlib import Path
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, read_at
 from ..codecs import CodecError, msxca
-
 MAX_OUT = 256 << 20
 MAX_IN = 256 << 20
 HEADERS = {0x04: 8, 0x84: 12}
@@ -46,6 +48,10 @@ class Mam(Handler):
     def probe(self, f, offset, size):
         h = _header(f, offset, size)
         if h is None:
+            return None
+        try:
+            msxca.check_huffman_header(read_at(f, offset + h[0], 256))
+        except CodecError:
             return None
         return self.match(offset, size - offset, unpacked_size=h[1])
 
