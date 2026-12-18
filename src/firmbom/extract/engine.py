@@ -27,6 +27,7 @@ from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
 from .salvage.known import known_stream
+from .salvage.runs import scan_spans
 from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
@@ -272,6 +273,7 @@ class Extractor:
         overlap = 64
         window = 16 << 20
         carvable = [(m, o, h) for (m, o, h) in self._magic_index if h.carvable]
+        uniform_magic = any(len(set(m)) == 1 for m, _, _ in carvable)  # (none today: then runs can be skipped)
         self._carve_cut = None
         if not carvable:
             return []
@@ -282,23 +284,27 @@ class Extractor:
                 buf = f.read(min(window + overlap, scan_len - pos + overlap))
                 if not buf:
                     break
+                spans = scan_spans(buf, uniform_magic)  # [(0, len(buf))] unless the window holds long runs of one repeated byte
                 for magic, moff, h in carvable:
-                    i = buf.find(magic)
                     pre = getattr(h, "carve_prefilter", None)
-                    while i != -1:
-                        if i < window or pos + window >= scan_len:
-                            start = pos + i - moff
-                            # a handler's own cheap header test, applied where the whole header is in the window: a hit
-                            # that cannot pass it would be a probe (and a probe budget unit) spent for nothing
-                            rejected = (pre is not None and i - moff >= 0 and i - moff + 64 <= len(buf)
-                                        and not pre(buf[i - moff:i - moff + 64]))
-                            if first <= start < size and not rejected:
-                                cands.setdefault(start, [])
-                                if h not in cands[start]:
-                                    cands[start].append(h)
-                        i = buf.find(magic, i + 1)
-                        if len(cands) > 200_000:  # checked per hit: a dense short magic fills a window by itself
-                            self._carve_cut = "carve candidates over 200000 (magic candidates per file)"
+                    for lo, hi in spans:
+                        i = buf.find(magic, lo, hi)
+                        while i != -1:
+                            if i < window or pos + window >= scan_len:
+                                start = pos + i - moff
+                                # a handler's own cheap header test, applied where the whole header is in the window: a hit
+                                # that cannot pass it would be a probe (and a probe budget unit) spent for nothing
+                                rejected = (pre is not None and i - moff >= 0 and i - moff + 64 <= len(buf)
+                                            and not pre(buf[i - moff:i - moff + 64]))
+                                if first <= start < size and not rejected:
+                                    cands.setdefault(start, [])
+                                    if h not in cands[start]:
+                                        cands[start].append(h)
+                            i = buf.find(magic, i + 1, hi)
+                            if len(cands) > 200_000:  # checked per hit: a dense short magic fills a window by itself
+                                self._carve_cut = "carve candidates over 200000 (magic candidates per file)"
+                                break
+                        if self._carve_cut:
                             break
                     if self._carve_cut:
                         break
@@ -749,6 +755,12 @@ class Extractor:
             blind_tar = salvage_zeroprobe.find(self, path, node.size, matches, start)
             if blind_tar:
                 matches = startonly.merge(matches, blind_tar, node.size)
+        if start == 0 and matches and node.fmt in FS_TAIL_FORMATS and node.meta.get("unextracted"):
+            # the handler already took the whole file (an empty exFAT volume has nothing to list): a second match of its
+            # own format inside it is a copy of its own structure (the backup boot region at 0x1800), not another volume
+            matches = [m for m in matches if not (m.offset > 0 and m.fmt == node.fmt)]
+            if not matches:
+                return
         if matches and start == 0 and node.fmt in (None, "data") and self._salvageable(node):
             if matches[0].offset > 0:
                 covered = salvage_steps.try_streams(self, node, path, depth, queue, before=matches[0].offset)
@@ -1354,12 +1366,13 @@ class Extractor:
         """Members only the set of a container's members explains: numbered parts of a split archive joined into
         one (arc_split), an OSTree repository's commits checked out (arc_ostree), EWF segments, sparse parts and RAR
         volumes gathered into one member. A failure leaves the members as they are and is recorded on the node."""
-        from .handlers import arc_ostree, arc_split, eng4_sparseset, eng5_rarset, fs3_ewf_set, fs6_lvmset
+        from .handlers import arc_ostree, arc_split, eng4_sparseset, eng5_rarset, eng11_btrfsset, fs3_ewf_set, fs6_lvmset
         extra: list[Entry] = []
         for name, fn in (("split archive", arc_split.join_entries), ("ostree", arc_ostree.checkout_entries),
                          ("ewf set", fs3_ewf_set.join_entries), ("sparse set", eng4_sparseset.join_entries),
                          ("rar volume set", eng5_rarset.join_entries),
-                         ("lvm2 volume group", fs6_lvmset.join_entries)):
+                         ("lvm2 volume group", fs6_lvmset.join_entries),
+                         ("btrfs device set", eng11_btrfsset.join_entries)):
             try:
                 new, warnings = fn(entries, self.tree.blob_path, self.store, self.limits.max_container_bytes)
             except LimitExceeded:
