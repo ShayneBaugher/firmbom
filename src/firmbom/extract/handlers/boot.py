@@ -106,7 +106,7 @@ def _uimage_header(f, offset: int, end: int) -> dict[str, Any] | None:
         return None
     ts, size, load, entry, dcrc = struct.unpack_from(">5I", h, 8)
     os_, arch, typ, comp = h[28], h[29], h[30], h[31]
-    if size == 0 or offset + 64 + size > end:
+    if offset + 64 + size > end or (size == 0 and dcrc != 0):
         return None
     return {
         "name": h[32:64].split(b"\x00", 1)[0].decode("latin-1"), "timestamp": ts, "size": size,
@@ -148,6 +148,11 @@ class UImage(Handler):
             base = safe_name(hd["name"], "payload")
             data_off = offset + 64
             ctx.meta.update(_uimage_meta(hd))
+            if hd["size"] == 0:
+                # a header with no payload (OpenWrt "fake ramdisk"): an empty member list, not an error
+                ctx.meta["opened_empty"] = True
+                ctx.consumed = 64
+                return
             if hd["size"] <= MAX_CRC_BYTES:
                 c = 0
                 for piece in region_pieces(f, data_off, hd["size"]):
