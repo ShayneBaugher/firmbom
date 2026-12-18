@@ -1,0 +1,429 @@
+{
+ "bad_message_length.sym": {
+  "error": "SYM: \"The signal Signal1 does not fit in message Message1.\""
+ },
+ "big-endian.sym": {
+  "messages": [
+   [
+    "Msg1",
+    1,
+    8,
+    false,
+    [
+     "i1h",
+     "m12d",
+     "m1d",
+     "m1h",
+     "m42d",
+     "m7d"
+    ]
+   ]
+  ]
+ },
+ "comments_hex_and_motorola.sym": {
+  "messages": [
+   [
+    "Msg2",
+    1365,
+    8,
+    false,
+    [
+     "Test0",
+     "Test1",
+     "Test2",
+     "Test3",
+     "Test4",
+     "Test5",
+     "Test6",
+     "Test7"
+    ]
+   ],
+   [
+    "Msg1",
+    1568,
+    2,
+    false,
+    [
+     "sig1",
+     "sig12",
+     "sig22"
+    ]
+   ]
+  ]
+ },
+ "empty-6.0.sym": {
+  "messages": []
+ },
+ "empty-enum-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    [
+     "Signal1"
+    ]
+   ]
+  ]
+ },
+ "fd-types.sym": {
+  "messages": [
+   [
+    "FdStandard",
+    291,
+    64,
+    false,
+    [
+     "Sig1"
+    ]
+   ],
+   [
+    "Classic",
+    292,
+    8,
+    false,
+    [
+     "Sig1"
+    ]
+   ],
+   [
+    "FdExtended",
+    28036591,
+    16,
+    true,
+    [
+     "Sig1"
+    ]
+   ]
+  ]
+ },
+ "issue_138.sym": {
+  "error": "SYM: \"The signal M length 0 is not greater than 0 in message Status.\""
+ },
+ "issue_205.sym": {
+  "error": "SYM: \"The signals StatusMsb and StatusWord are overlapping in message BootLog.\""
+ },
+ "jopp-5.0.sym": {
+  "error": "SYM: \"Only SYM version 6.0 is supported.\""
+ },
+ "jopp-6.0.sym": {
+  "messages": [
+   [
+    "Message1",
+    0,
+    8,
+    false,
+    [
+     "Signal1",
+     "Signal2"
+    ]
+   ],
+   [
+    "Symbol1",
+    9,
+    8,
+    false,
+    []
+   ],
+   [
+    "Message3",
+    10,
+    8,
+    false,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Message2",
+    34,
+    8,
+    true,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Message2",
+    35,
+    8,
+    true,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Symbol3",
+    51,
+    8,
+    false,
+    [
+     "Multiplexer1",
+     "Signal1",
+     "Signal2",
+     "Signal3"
+    ]
+   ],
+   [
+    "Symbol2",
+    153,
+    8,
+    false,
+    [
+     "Signal4"
+    ]
+   ]
+  ]
+ },
+ "letter-terminated-can-id-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    10,
+    8,
+    false,
+    []
+   ]
+  ]
+ },
+ "min-max-only-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    [
+     "Signal1",
+     "Signal2",
+     "Signal3",
+     "Signal4"
+    ]
+   ]
+  ]
+ },
+ "multiplexed_variables.sym": {
+  "messages": [
+   [
+    "TestAlert",
+    1792,
+    2,
+    false,
+    [
+     "FSM",
+     "alert1",
+     "alert2",
+     "alert3",
+     "alert4",
+     "alert5",
+     "alert6"
+    ]
+   ]
+  ]
+ },
+ "receive-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    []
+   ]
+  ]
+ },
+ "send-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    []
+   ]
+  ]
+ },
+ "sendreceive-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    []
+   ]
+  ]
+ },
+ "signal-types-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    0,
+    8,
+    false,
+    [
+     "Bit",
+     "Char",
+     "Enum",
+     "Enum2",
+     "Raw",
+     "Signed",
+     "String",
+     "Unsigned"
+    ]
+   ]
+  ]
+ },
+ "special-chars-6.0.sym": {
+  "messages": [
+   [
+    "A/=*",
+    1,
+    8,
+    false,
+    [
+     "A B",
+     "S/",
+     "S=",
+     "S{SEND}",
+     "Variable1",
+     "a/b"
+    ]
+   ]
+  ]
+ },
+ "test_extended_id_dump.sym": {
+  "messages": [
+   [
+    "SomeFrame",
+    256,
+    8,
+    false,
+    []
+   ],
+   [
+    "SomeExtFrame",
+    472525354,
+    8,
+    true,
+    []
+   ]
+  ]
+ },
+ "test_multiline_enum.sym": {
+  "messages": [
+   [
+    "Message1",
+    0,
+    8,
+    false,
+    [
+     "Signal1",
+     "Signal2",
+     "Signal6"
+    ]
+   ],
+   [
+    "Symbol1",
+    9,
+    8,
+    false,
+    []
+   ],
+   [
+    "Message3",
+    10,
+    8,
+    false,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Message2",
+    34,
+    8,
+    true,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Message2",
+    35,
+    8,
+    true,
+    [
+     "Signal3"
+    ]
+   ],
+   [
+    "Symbol3",
+    51,
+    8,
+    false,
+    [
+     "Multiplexer1",
+     "Signal1",
+     "Signal2",
+     "Signal3"
+    ]
+   ],
+   [
+    "Symbol2",
+    153,
+    8,
+    false,
+    [
+     "Signal4"
+    ]
+   ]
+  ]
+ },
+ "test_multiplex_dump.sym": {
+  "messages": [
+   [
+    "MuxedFrame",
+    256,
+    8,
+    false,
+    [
+     "MultiplexedSig",
+     "MultiplexorSig"
+    ]
+   ]
+  ]
+ },
+ "type-extended-cycle-dash-p.sym": {
+  "messages": [
+   [
+    "CAN-Tx Query",
+    4351,
+    8,
+    true,
+    [
+     "Switch Ch 01",
+     "Switch Ch 02",
+     "Switch Outputs"
+    ]
+   ]
+  ]
+ },
+ "variables-color-enum-6.0.sym": {
+  "messages": [
+   [
+    "Symbol1",
+    5,
+    7,
+    false,
+    [
+     "Color",
+     "Enum",
+     "Variable1",
+     "Variable2"
+    ]
+   ]
+  ]
+ }
+}
