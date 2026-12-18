@@ -47,6 +47,8 @@ MAX_SIBLINGS = 4096  # names offered
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
 FS_TAIL_FORMATS = frozenset({"fat", "exfat", "ntfs", "ext2", "ext3", "ext4"})  # volumes that a partition rounds up
+PARTITION_TABLES = frozenset({"mbr", "gpt"})  # handlers whose partitions can be windows onto one larger volume
+WHOLE_TAIL = 512 << 10  # a volume ending this close to the end of the file covers it (GPT backup header, alignment)
 CARVE_LEAVES ={None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
 
@@ -218,13 +220,26 @@ class Extractor:
             found = table.get(head[moff:moff + n])
             if found:
                 hits.extend(found)
+        rivals: list[tuple[int, Match]] = []  # matches that are not a partition table, with their priority
         for i in sorted(hits):  # in index order, as the one-by-one comparison visited them
             h = self._magic_index[i][2]
             m = self._probe(h, f, offset, end)
             if m is None or m.offset != offset:
                 continue
+            if h.name not in PARTITION_TABLES:
+                rivals.append((h.priority, m))
             if h.priority > best_prio:
                 best, best_prio = m, h.priority
+        if best is not None and best.handler in PARTITION_TABLES and offset == 0 and rivals:
+            # a volume that covers the whole file (a hybrid ISO: the partition table is only a window onto it) is the
+            # file; the table's partitions are parts of that volume
+            covering = [(p, m) for p, m in rivals if m.length is not None and end - m.length <= WHOLE_TAIL]
+            if covering:
+                covering.sort(key=lambda pm: -pm[0])  # stable: the first of equal priority stays first
+                table = best.handler
+                best = covering[0][1]
+                best.info["whole"] = True
+                best.info["hybrid_table"] = table  # the partition table the volume displaced
         if offset == 0:  # trailer formats (UDIF .dmg): the magic sits near the end, the start may look like anything
             for h in self._handlers:
                 for back, magic in h.tail_magics:
@@ -1244,6 +1259,8 @@ class Extractor:
         node.fmt = m.fmt
         if meta:
             node.meta.setdefault("format_info", {}).update(_jsonable(meta))
+        if m.info.get("hybrid_table"):  # a volume that displaced a partition table (see _identify_open)
+            node.meta.setdefault("format_info", {})["hybrid_table"] = m.info["hybrid_table"]
         if warnings:
             node.meta["warnings"] = warnings[:20]
         self.tree.stats.extracted_containers += 1
