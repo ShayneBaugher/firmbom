@@ -655,12 +655,6 @@ class Ext(Handler):
         ctx.consumed = blocks * bs or None
         ctx.meta["ext"] = {k: m.info[k] for k in ("block_size", "blocks", "inodes", "revision", "journal")
                            if k in m.info}
-        if bs == 1024 and m.info.get("first_data") == 0:
-            # bigalloc with 1 KiB blocks: the group descriptors sit in block 2 while the library looks in block 1
-            ctx.add_other("ext-volume", "bigalloc-1k")
-            ctx.warn("ext: bigalloc volume with 1 KiB blocks (descriptors in block 2) is not read")
-            ctx.meta["ext"]["closed"] = "bigalloc with 1 KiB blocks"
-            return
         try:
             from ext4 import Volume
         except Exception as ex:  # noqa: BLE001

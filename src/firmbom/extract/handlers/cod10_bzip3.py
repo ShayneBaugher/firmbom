@@ -32,6 +32,8 @@ def _block_ok(f, pos: int, csize: int, osize: int, block: int) -> bool:
         return csize - 8 == osize and osize <= 64
     if csize < 9:
         return False
+    if len(h) < 9:
+        return True  # the file ends inside the block's model byte: cannot tell
     model = h[8]
     if model & ~6:
         return False
