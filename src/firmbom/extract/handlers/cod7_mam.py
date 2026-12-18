@@ -71,7 +71,7 @@ class Mam(Handler):
             body = read_at(f, offset + hl, end - offset - hl)
         ctx.check()
         try:
-            out = msxca.xpress_huffman(body, osize)
+            out = msxca.xpress_huffman(body, osize, ctx.check)
         except CodecError as e:
             raise NotThisFormat(f"mam: {e}") from e
         ctx.consumed = hl + len(body)
