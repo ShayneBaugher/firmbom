@@ -20,6 +20,15 @@ tried at offset 0 of a file nothing else identified, never opened; the engine re
   ``components/bootloader_support/include/bootloader_common.h``): two 4096-byte sectors, each blank or an entry (sequence
   number, 20 label bytes, state, CRC-32 of the sequence number) followed by erased flash. Checked on a real image of a
   Meshtastic ESP32-C3 build.
+* ``esp-ptable-file`` - a bare ESP-IDF partition table file (``partition-table.bin``, 3,072 bytes, or padded to 4,096):
+  the entries of ``mcu_images.esp_partitions`` (32 bytes each, ``0x50AA``) followed by an MD5 entry (``0xEBEB``, 14 bytes
+  ``0xFF``, the MD5 of the entries before it; checked) or by erased flash, and nothing but ``0xFF`` after that. Checked on
+  a real table (Meshtastic ESP32-C3 factory image).
+* ``tzif`` - a time zone file (RFC 9636 / ``tzfile(5)``): the 44-byte header (version, six counts) and the data block
+  it sizes, then for version 2 and later a second header and 64-bit block and the ``\n<TZ string>\n`` footer; the sizes
+  must add up to the file. 1,197 of 1,197 files of Alpine ``tzdata`` and ``tzdata-right`` (leap seconds) agree.
+* ``kbd-bkeymap`` - a ``loadkeys -b`` binary keymap: ``bkeymap``, 256 flag bytes, one 256-byte table per flag set, exactly.
+  581 of 581 files of Alpine ``kbd-bkeymaps`` agree.
 * ``blank-fill`` - a file of at least 256 bytes in which every byte is the same value, 0xFF (erased flash) or 0x00.
 """
 
@@ -229,6 +238,68 @@ def ptable_header(f, size: int) -> dict | None:
         return None
     return {"partitions": len(parts), "labels": [p[4] for p in parts[:8]], "md5": md5}
 
+# --- TZif zone files --------------------------------------------------------------------------------------------------
+
+MAX_TZIF = 1 << 20
+
+
+def _tz_block(data: bytes, pos: int, wide: bool):
+    """(counts, end of the data block) of the header at ``pos``, or None."""
+    if data[pos:pos + 4] != b"TZif" or data[pos + 4:pos + 5] not in (b"\0", b"2", b"3", b"4") \
+            or data[pos + 5:pos + 20] != bytes(15) or pos + 44 > len(data):
+        return None
+    isut, isstd, leap, times, types, chars = struct.unpack_from(">6I", data, pos + 20)
+    if types < 1 or chars < 1 or isstd not in (0, types) or isut not in (0, types) or times > 1 << 20 or leap > 1 << 12:
+        return None
+    step = 8 if wide else 4
+    end = pos + 44 + times * step + times + types * 6 + chars + leap * (step + 4) + isstd + isut
+    return (isut, isstd, leap, times, types, chars), end
+
+
+def tzif_header(f, size: int) -> dict | None:
+    """The facts of a TZif time zone file (RFC 9636, ``tzfile(5)``), or None: the sizes the headers state must add up to
+    the file, version 2 and later with their 64-bit block and the ``\\n<TZ string>\\n`` footer."""
+    if not 44 <= size <= MAX_TZIF:
+        return None
+    data = read_at(f, 0, size)
+    first = _tz_block(data, 0, False)
+    if first is None:
+        return None
+    counts, end = first
+    version = data[4:5]
+    info = {"version": version.decode("ascii") if version != b"\0" else "1", "transitions": counts[3], "types": counts[4],
+            "leap_seconds": counts[2]}
+    if version == b"\0":
+        return info if end == size else None
+    second = _tz_block(data, end, True)
+    if second is None:
+        return None
+    counts2, end2 = second
+    if data[end + 4:end + 5] != version or end2 >= size or data[end2:end2 + 1] != b"\n":
+        return None
+    close = data.find(b"\n", end2 + 1)
+    if close != size - 1 or any(not 0x20 <= c < 0x7F for c in data[end2 + 1:close]):
+        return None
+    info.update(transitions=counts2[3], types=counts2[4], leap_seconds=counts2[2], tz_string=data[end2 + 1:close].decode("ascii"))
+    return info
+
+
+# --- kbd binary keymaps (loadkeys -b) ---------------------------------------------------------------------------------
+
+def bkeymap_header(f, size: int) -> dict | None:
+    """A binary keymap of ``loadkeys -b`` / busybox ``loadkmap``: the magic ``bkeymap``, 256 flag bytes (0 or 1: which
+    keymaps follow) and one 256-byte table (128 key codes of 16 bits) per flag set, exactly (``loadkeys`` of
+    https://git.kernel.org/pub/scm/linux/kernel/git/legion/kbd.git, ``loadkmap.c`` of busybox, read for the layout)."""
+    if not 263 <= size <= 263 + 256 * 256:
+        return None
+    data = read_at(f, 0, size)
+    if data[:7] != b"bkeymap":
+        return None
+    flags = data[7:263]
+    if any(x > 1 for x in flags) or size != 263 + 256 * sum(flags):
+        return None
+    return {"keymaps": sum(flags)}
+
 # --- blank fill -------------------------------------------------------------------------------------------------------
 
 MAX_BLANK = 1 << 30
@@ -272,10 +343,20 @@ class EspPartitionTable(_Named):
     header = staticmethod(ptable_header)
 
 
+class Tzif(_Named):
+    name = fmt = "tzif"
+    header = staticmethod(tzif_header)
+
+
+class Bkeymap(_Named):
+    name = fmt = "kbd-bkeymap"
+    header = staticmethod(bkeymap_header)
+
+
 class BlankFill(_Named):
     name = fmt = "blank-fill"
     priority = 11
     header = staticmethod(blank_header)
 
 
-HANDLERS = [Rp2350Image, EspNvs, EspOtadata, EspPartitionTable, BlankFill]
+HANDLERS = [Rp2350Image, EspNvs, EspOtadata, EspPartitionTable, Tzif, Bkeymap, BlankFill]

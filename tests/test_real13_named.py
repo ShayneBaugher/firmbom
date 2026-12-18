@@ -20,6 +20,9 @@ CASES = [
     ("nvs-test.bin", n.nvs_header, "esp-nvs"),
     ("otadata.bin", n.otadata_header, "esp-otadata"),
     ("esp-partition-table.bin", n.ptable_header, "esp-ptable-file"),
+    ("tzif-europe-london", n.tzif_header, "tzif"),
+    ("tzif-right-europe-london", n.tzif_header, "tzif"),
+    ("us.bmap", n.bkeymap_header, "kbd-bkeymap"),
 ]
 
 
@@ -114,6 +117,30 @@ def test_partition_table_md5_and_padding():
     # without an MD5 entry (older tools) erased flash after the entries is accepted
     end = r["partitions"] * 32
     assert _run(n.ptable_header, d[:end] + b"\xff" * (0xC00 - end))["md5"] == "absent"
+
+
+def test_tzif_facts_and_inconsistent_headers():
+    r = _run(n.tzif_header, (FX / "tzif-europe-london").read_bytes())
+    assert r["version"] in ("2", "3", "4") and r["tz_string"].startswith("GMT0BST") and r["leap_seconds"] == 0
+    right = _run(n.tzif_header, (FX / "tzif-right-europe-london").read_bytes())
+    assert right["leap_seconds"] > 20
+    d = bytearray((FX / "tzif-europe-london").read_bytes())
+    for pos in (4, 8, 20, 36, 40):  # version, reserved, isutcnt, typecnt, charcnt
+        x = bytearray(d)
+        x[pos] ^= 0x01
+        assert _run(n.tzif_header, bytes(x)) is None, pos
+    x = bytearray(d)
+    x[-1] = 0x20  # the footer is not closed by a newline
+    assert _run(n.tzif_header, bytes(x)) is None
+
+
+def test_bkeymap_facts_and_flag_checks():
+    d = bytearray((FX / "us.bmap").read_bytes())
+    assert _run(n.bkeymap_header, bytes(d))["keymaps"] == (len(d) - 263) // 256
+    x = bytearray(d)
+    x[10] = 2
+    assert _run(n.bkeymap_header, bytes(x)) is None
+    assert _run(n.bkeymap_header, bytes(d) + b"\0") is None
 
 
 def test_blank_fill():
