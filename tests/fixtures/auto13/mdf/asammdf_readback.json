@@ -1,0 +1,248 @@
+{
+ "deflate.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 300,
+    "last_time": 2.99,
+    "name": "Group0",
+    "samples": 300,
+    "sum": 134550
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 120,
+    "last_time": 1.19,
+    "name": "Group1",
+    "samples": 120,
+    "sum": 28560
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "plain.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 300,
+    "last_time": 2.99,
+    "name": "Group0",
+    "samples": 300,
+    "sum": 134550
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 120,
+    "last_time": 1.19,
+    "name": "Group1",
+    "samples": 120,
+    "sum": 28560
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "split.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 300,
+    "last_time": 2.99,
+    "name": "Group0",
+    "samples": 300,
+    "sum": 134550
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 120,
+    "last_time": 1.19,
+    "name": "Group1",
+    "samples": 120,
+    "sum": 28560
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "transposed.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 300,
+    "last_time": 2.99,
+    "name": "Group0",
+    "samples": 300,
+    "sum": 134550
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 120,
+    "last_time": 1.19,
+    "name": "Group1",
+    "samples": 120,
+    "sum": 28560
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "unfin_dt.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 300,
+    "last_time": 2.99,
+    "name": "Group0",
+    "samples": 300,
+    "sum": 134550
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 120,
+    "last_time": 1.19,
+    "name": "Group1",
+    "samples": 120,
+    "sum": 28560
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "unsorted.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 90,
+    "last_time": 0.89,
+    "name": "Group0",
+    "samples": 90,
+    "sum": 12015
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 40,
+    "last_time": 0.39,
+    "name": "Group1",
+    "samples": 40,
+    "sum": 3120
+   },
+   {
+    "channels": [
+     "t",
+     "Value2"
+    ],
+    "cycles": 25,
+    "last_time": 0.24,
+    "name": "Group2",
+    "samples": 25,
+    "sum": 1500
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ },
+ "unsorted_dzt.mf4": {
+  "comment": "<HDcomment>\n<TX>fixture file</TX>\n<common_properties/>\n</HDcomment>",
+  "groups": [
+   {
+    "channels": [
+     "t",
+     "Value0"
+    ],
+    "cycles": 90,
+    "last_time": 0.89,
+    "name": "Group0",
+    "samples": 90,
+    "sum": 12015
+   },
+   {
+    "channels": [
+     "t",
+     "Value1"
+    ],
+    "cycles": 40,
+    "last_time": 0.39,
+    "name": "Group1",
+    "samples": 40,
+    "sum": 3120
+   },
+   {
+    "channels": [
+     "t",
+     "Value2"
+    ],
+    "cycles": 25,
+    "last_time": 0.24,
+    "name": "Group2",
+    "samples": 25,
+    "sum": 1500
+   }
+  ],
+  "history": [
+   "<FHcomment><TX>created</TX><tool_id>acmelog</tool_id><tool_vendor>Acme</tool_vendor><tool_version>1.2</tool_version></FHcomment>"
+  ],
+  "start": "2023-11-14 23:13:20+01:00",
+  "version": "4.10"
+ }
+}

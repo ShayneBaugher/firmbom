@@ -28,6 +28,7 @@ import zlib
 
 from ...core.textscan import strip_c_comments
 from ..base import Handler, NotThisFormat, Window, read_at
+from .auto13_mdf4 import describe
 
 MAX_TEXT = 128 << 20
 MAX_LIST = 200_000
@@ -302,6 +303,7 @@ class Mdf4(Handler):
                 n += 1 if ok else 0
             ctx.meta["mdf_attachments"] = n
             self._channels(f, struct.unpack_from("<Q", hd, 24)[0], size, ctx)
+            describe(f, size, ctx, flags)
             ctx.add_other("measurement-data.mdf4", "mdf4-data")  # the channel data are not read; the file is named
 
     @staticmethod
