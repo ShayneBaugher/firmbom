@@ -117,9 +117,13 @@ class Decoded:
 
     def __init__(self, path: Path, written: int, used: int, eof: bool, trailer: str | None):
         self.path, self.written, self.used, self.eof, self.trailer = path, written, used, eof, trailer
+        self.partial = False  # only the first part of a longer stream was decoded (``decode_lzma(partial=True)``)
 
 
-def decode_lzma(src: Path, offset: int, flt: dict, dst: Path, cap: int, deadline: float) -> Decoded | None:
+def decode_lzma(src: Path, offset: int, flt: dict, dst: Path, cap: int, deadline: float,
+                partial: bool = False) -> Decoded | None:
+    """With ``partial``, a stream that outgrows ``cap`` is not refused: the first ``cap`` + 1 bytes are kept and the
+    result has ``partial`` set (the caller decides whether the stream is worth decoding to its end)."""
     try:
         d = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[flt])
     except (lzma.LZMAError, ValueError):
@@ -142,10 +146,12 @@ def decode_lzma(src: Path, offset: int, flt: dict, dst: Path, cap: int, deadline
                     piece = d.decompress(b"", max_length=cap + 1 - written)
         except (lzma.LZMAError, EOFError):
             pass
-    if written == 0 or written > cap:
+    if written == 0 or (written > cap and not partial):
         return None
     used = read - len(d.unused_data) if d.eof else read
-    return Decoded(dst, written, 5 + used, d.eof, "end marker" if d.eof else None)
+    dec = Decoded(dst, written, 5 + used, d.eof, "end marker" if d.eof else None)
+    dec.partial = written > cap
+    return dec
 
 
 def decode_deflate(src: Path, offset: int, dst: Path, cap: int, deadline: float) -> Decoded | None:

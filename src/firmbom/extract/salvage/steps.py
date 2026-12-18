@@ -29,6 +29,8 @@ MAX_VERIFY = 6
 CHEAP_SIZE = SAMPLE  # a file this small is transformed in one small write: its attempts do not count as passes
 SPECULATIVE_FLOOR = 64 << 20  # output a header-less stream guess may produce: at least this,
 SPECULATIVE_RATIO = 50  # or this many times the input it reads
+STAGE_FLOOR = 16 << 20  # output of a header-less LZMA guess checked for a known format before it is decoded further:
+STAGE_RATIO = 10  # at least this, or this many times the input it reads
 MAX_BYTES = 1 << 30
 MAX_START = 16 << 10  # a format found behind a header of at most this size
 MAX_HITS_PER_MAGIC = 32
@@ -284,6 +286,19 @@ def _note_small_cap(engine: Any, node: Node) -> None:
                         f"(on {state[1]} small file(s) of at most {SMALL_CLOSED} bytes; this is the first)")
 
 
+def _decode_further(engine: Any, path: Path, o: int, flt: Any, tmp: Path, cap: int, deadline: Any, part: Any,
+                    tried: list[dict], note: dict[str, Any]) -> Any:
+    """The stream outgrew the stage (``part`` holds its first bytes): decode it to the end when those bytes hold a
+    known format, otherwise leave it as an unconfirmed guess (None)."""
+    inner = engine._identify_at(tmp, 0, part.written) or (engine.carve(tmp, part.written) or [None])[0]
+    engine._carve_cut = None
+    if inner is None:
+        tried.append(dict(note, result="decoded, unconfirmed", output_bytes=part.written,
+                          stopped_at=f"first {part.written} bytes of a longer stream held no known format"))
+        return None
+    return streams.decode_lzma(path, o, flt, tmp, cap, deadline)
+
+
 def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
                 before: int | None = None) -> list[tuple[int, int]]:
     """Raw LZMA (5-byte header, no size), raw deflate, zlib or gzip without its header: a stream found by the cheap
@@ -320,9 +335,18 @@ def try_streams(engine: Any, node: Node, path: Path, depth: int, queue: deque,
                       engine.budget.ratio_cap(size - o) or engine.limits.max_file_bytes,
                       max(SPECULATIVE_FLOOR, SPECULATIVE_RATIO * (size - o)))  # a header-less guess is not a trusted container
             deadline = streams.WorkClock(engine.limits, size - o)  # the work allowance, not the base wall clock
-            dec = (streams.decode_lzma(path, o, flt, tmp, cap, deadline) if kind == "raw-lzma"
-                   else streams.decode_deflate(path, o, tmp, cap, deadline))
             note: dict[str, Any] = {"kind": kind, "offset": o}
+            if kind == "raw-lzma":
+                # a header-less LZMA guess that never errors runs to the cap whatever it is fed (a damaged container's
+                # bytes gave 84 MB from 2 MB, and carving that cost 12 s): the first STAGE bytes are checked for a
+                # known format, and only a stream that holds one is decoded further
+                stage = max(STAGE_FLOOR, STAGE_RATIO * (size - o))
+                staged = stage < cap
+                dec = streams.decode_lzma(path, o, flt, tmp, stage if staged else cap, deadline, partial=staged)
+                if dec is not None and dec.partial:
+                    dec = _decode_further(engine, path, o, flt, tmp, cap, deadline, dec, tried, note)
+            else:
+                dec = streams.decode_deflate(path, o, tmp, cap, deadline)
             if dec is None:
                 continue
             inner = engine._identify_at(tmp, 0, dec.written) or (engine.carve(tmp, dec.written) or [None])[0]

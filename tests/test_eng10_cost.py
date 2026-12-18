@@ -125,3 +125,38 @@ def test_a_small_text_file_with_a_stream_behind_it_is_still_searched(tmp_path: P
     co = zlib.compressobj(9, zlib.DEFLATED, -15)
     stream = co.compress(bytes(range(256)) * 2) + co.flush()
     assert not steps.text_only(b"x" * 10 + stream)
+
+
+def _raw5(data: bytes, dict_size: int = 1 << 20) -> bytes:
+    import lzma
+    import struct
+    flt = [{"id": lzma.FILTER_LZMA1, "dict_size": dict_size, "lc": 3, "lp": 0, "pb": 2}]
+    return bytes([0x5D]) + struct.pack("<I", dict_size) + lzma.compress(data, format=lzma.FORMAT_RAW, filters=flt)
+
+
+FIX = Path(__file__).parent / "fixtures" / "salvage"
+SQ_FILES = {
+    "f6bfc387eb7b9e5733babc983500c0b57e9aca2c7bda77ce0a88e57f6e0080b5",
+    "449e436143ea6b7bdc4520f8f185876f187a5c98463c9c2421e2739ecd6cc290",
+}
+
+
+def test_a_long_lzma_guess_with_no_known_format_stops_at_the_stage(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(steps, "STAGE_FLOOR", 4096)
+    monkeypatch.setattr(steps, "STAGE_RATIO", 0)
+    rnd = random.Random(4)
+    words = b" ".join(rnd.choice([b"acme", b"anvil", b"rocket"]) + b"%d" % rnd.randrange(1000) for _ in range(6000))
+    tree = _scan(tmp_path, _raw5(words))
+    assert len(tree.nodes) == 1
+    att = tree.nodes[0].meta["stream_attempts"][0]
+    assert att["result"] == "decoded, unconfirmed" and att["output_bytes"] <= 4097 and "stopped_at" in att
+
+
+def test_a_long_lzma_stream_that_holds_a_format_is_still_decoded_to_the_end(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(steps, "STAGE_FLOOR", 4096)
+    monkeypatch.setattr(steps, "STAGE_RATIO", 0)
+    img = (FIX / "squashfs_small.img").read_bytes()
+    tree = _scan(tmp_path, _raw5(img))
+    assert SQ_FILES <= {n.sha256 for n in tree.nodes if n.sha256}
+    meta = next(n.meta["stream"] for n in tree.nodes if "stream" in n.meta)
+    assert meta["output_bytes"] == len(img)
