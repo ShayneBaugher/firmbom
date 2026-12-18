@@ -18,7 +18,7 @@ The rule is strict, because there is nothing else to check (a random 64-byte hea
 * every non-zero handler word has bit 0 set, and all of them lie within one 16 MiB window, whose span is below the
   file size.
 
-The handler never extracts: ``Handler.named_leaf`` makes the engine give the node the format ``cortexm-image`` and
+The handler never extracts: ``Handler.named_leaf`` makes the engine record ``cortexm-image`` in the node meta (the format stays ``data``) and
 ``meta["named_leaf"]`` while it stays a leaf, so the detectors that scan raw ``data`` leaves still read it.
 """
 

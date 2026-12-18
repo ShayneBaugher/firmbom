@@ -47,7 +47,7 @@ def _scan(tmp_path, data: bytes, name: str = "fw.bin", isolate: bool = False):
 def test_a_vector_table_names_the_image_and_it_stays_a_leaf(tmp_path, words):
     tree = _scan(tmp_path, _image(words))
     root = tree.nodes[0]
-    assert root.fmt == "cortexm-image" and not root.extracted
+    assert root.fmt == "data" and root.meta["named_leaf"]["format"] == "cortexm-image" and not root.extracted
     info = root.meta["named_leaf"]
     assert info["handler"] == "cortexm-image" and info["initial_sp"] == "0x20002000"
     assert info["reset_vector"] == f"{words[1]:#010x}" and info["handlers"] == len(words) - 1
@@ -116,7 +116,7 @@ def test_a_container_that_has_a_named_leaf_member_keeps_its_member_a_leaf(tmp_pa
         tf.addfile(ti, io.BytesIO(data))
     tree = Extractor(tmp_path / "w", isolate=False).scan(p)
     member = next(n for n in tree.nodes if n.path.endswith("firmware/app.bin"))
-    assert member.fmt == "cortexm-image" and not member.extracted
+    assert member.fmt == "data" and member.meta["named_leaf"]["format"] == "cortexm-image" and not member.extracted
     assert member in list(ScanView(tree).leaf_files())
 
 
@@ -188,6 +188,6 @@ def test_images_built_by_an_arm_toolchain_are_named(tmp_path, name):
     src = Path(__file__).parent / "fixtures" / "eng9" / name
     tree = Extractor(tmp_path / "w", isolate=False).scan(src)
     root = tree.nodes[0]
-    assert root.fmt == "cortexm-image" and not root.extracted
+    assert root.fmt == "data" and root.meta["named_leaf"]["format"] == "cortexm-image" and not root.extracted
     assert root.meta["named_leaf"]["initial_sp"] == "0x20002000"
     assert root.meta["named_leaf"]["reset_vector"] == "0x08000075"

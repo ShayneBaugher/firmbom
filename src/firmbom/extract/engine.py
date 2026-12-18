@@ -524,8 +524,8 @@ class Extractor:
         self._process_node(node, depth, queue)
         named = self._named.pop(node.id, None)
         if named is not None and not node.extracted and node.fmt in (None, "data") and "named_leaf" not in node.meta:
-            # the file keeps being a leaf (every detector that scans data leaves still sees it); it gets a name
-            node.fmt = named.fmt
+            # the file keeps being a leaf and keeps the format `data` (many detectors select leaves by that format); the
+            # name is carried in the meta only
             node.meta["named_leaf"] = {"handler": named.handler, "format": named.fmt, **_jsonable(named.info)}
 
     def _process_node(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
