@@ -1,0 +1,416 @@
+{
+"bfs_a": {
+"a": [
+"file",
+"87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7",
+2
+],
+"file00.bin": [
+"file",
+"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+0
+],
+"file01.bin": [
+"file",
+"d0752b60adb148ca0b3b4d2591874e2dabd346373e731c27463d65b449cc234c",
+1
+],
+"file02.bin": [
+"file",
+"9df8ce94246a93095b3ab4a374d83ea45f6894fed7056284087dbf02f66123a4",
+7
+],
+"file03.bin": [
+"file",
+"89663c4f7c6883211bc23c97bd1c970365528228587321937d4a37ca257b2fa3",
+100
+],
+"file04.bin": [
+"file",
+"ece6c8775c34e6457f84d0e2d9bb0d5e48561bed5717658f7be27fed7d378995",
+511
+],
+"file05.bin": [
+"file",
+"d9c173e8854d5a477ace90011774db94ee36e7135c206a1471638c418ee65eb8",
+512
+],
+"file06.bin": [
+"file",
+"e22a7bc330067384f0465616f95232a9f439a0a24728a8d0699eeb5726033bff",
+513
+],
+"file07.bin": [
+"file",
+"5252bfe8dca2fcdb0f9481183a96fd5b1988be3fa602617e9b4ee8a27ad50ca0",
+1023
+],
+"file08.bin": [
+"file",
+"34ed75faa6f590225cbb7b5bf408f2f6e8cbeb980d6d9e34109d9b3a8f94cf35",
+1024
+],
+"file09.bin": [
+"file",
+"7a383dd2b91870dd83ffe7ae2fbb1f61579691d29514f12f8af78e1441bf532d",
+1025
+],
+"file10.bin": [
+"file",
+"71821113be2187a3710937d2a23115cf13e9e6d116b5681b9bcfcdf9e61e290f",
+4000
+],
+"file11.bin": [
+"file",
+"2fc95bd9ad80c8858696bb9b29efc8d0862f86193dba5be5fd1b32f97eafe500",
+8192
+],
+"file12.bin": [
+"file",
+"66b38121fed4dc762038c5a978de5f2573e5514ab11b3d195f378fa887a1a17d",
+20000
+],
+"file13.bin": [
+"file",
+"b25d3b79170e56de281af2f9747f0b5d09a9f33657a81625bcbc33189d4b28aa",
+33333
+],
+"name14chars.tx": [
+"file",
+"54cdb54686d67bee546bb5fb538cb8aa68c119bad112a31d652449e319d6f540",
+9
+],
+"t0.txt": [
+"file",
+"95f4ce5e6fb5a0a36bb2889a0844ad71464045d7e8caa072b9b8e1bc497570f0",
+7
+],
+"t1.txt": [
+"file",
+"b9eea1f831391f832f31ad5fc0a983b75507cb4fe95ce09590ca3e0ed8539b7e",
+14
+],
+"t10.txt": [
+"file",
+"d033f0d8b09203f81a57217f066efc688f6df2c03b324f531338f1eb5fb820e9",
+88
+],
+"t11.txt": [
+"file",
+"4c216b37747d641f4a4f3b6bfbd6d192be6c858c0ec7dd8e9ea7914148897dd3",
+96
+],
+"t12.txt": [
+"file",
+"f0d49cb98418430afe1ef805d3b832cdeb6f3a9d2c8d0699cc9c44d457467fda",
+104
+],
+"t13.txt": [
+"file",
+"6d68bdcee53cee518f873521289ffe09d3b51f0cd6c101440ec8e8bacf91b46f",
+112
+],
+"t14.txt": [
+"file",
+"d773ee6c954fdbdcf1e2605d9d4ca70fba742fc910c7b4752bad96454cb9ff3a",
+120
+],
+"t15.txt": [
+"file",
+"831a1932d085e5bcafe3421ab3b906bc1071d7a534c4a09ee11c2c917685c498",
+128
+],
+"t16.txt": [
+"file",
+"c0ce879c2354499525838c976b2fc227927e53e2e7a540286da23035d0f43f48",
+136
+],
+"t17.txt": [
+"file",
+"bdaff889193d3a2a230810c777b299d9a57b60e5db2ac3b02e656dc93a6f35fe",
+144
+],
+"t18.txt": [
+"file",
+"c48683162493f1848e307a64e0108be373b2ea835f92135f6669504afae85ad1",
+152
+],
+"t19.txt": [
+"file",
+"d9ce5d95469c0ff97b3c0dce5e48fdf4ddd999d8a89bb384f588a6cdd981cd13",
+160
+],
+"t2.txt": [
+"file",
+"ea156ee606f5153ce24b2d44582b17583acd44cc0d2688b1405a88886450c2f4",
+21
+],
+"t20.txt": [
+"file",
+"2dca5b2eb1b908177bd4add0659ae149cc65fe19a0a8b8d08a6559ae6ac6eb5a",
+168
+],
+"t21.txt": [
+"file",
+"cbb05c26a07a45dada473bfc55c9081db26c5af4f709e81886d3178f7773f6a6",
+176
+],
+"t22.txt": [
+"file",
+"97291e82a6266fb348147f170f6164699e12e90afd163c681a89d5165d4ad36c",
+184
+],
+"t23.txt": [
+"file",
+"7a348354bbd02584264cc4d35f8785b2f8dec7d8bc92d74ffbabb6e730f8ed6d",
+192
+],
+"t24.txt": [
+"file",
+"151f30476330e4e031459cc427f9e56bfda32ddb7d863d250f1e25fecb1d2609",
+200
+],
+"t3.txt": [
+"file",
+"b5eeb4faf8fcb1d6af3c08a90e30df7fabcb9dbeb7c04ab6e5792fc2ef6d8108",
+28
+],
+"t4.txt": [
+"file",
+"5b56843b8096b9dbda1f23af9928c99f9016bcbc927e8de810428e204f4d8744",
+35
+],
+"t5.txt": [
+"file",
+"e348af6a63e1b8ae193d628f883165dad04995ad137e6f58a8fbe46b2df7c9d9",
+42
+],
+"t6.txt": [
+"file",
+"db69a9073612fea096a3c621b3b39f2a5b60c73f5f3c77605f57ad9a824af493",
+49
+],
+"t7.txt": [
+"file",
+"9284cd107c434714500cbfa668911901c173741efcd29c96cdf12b8a8d88d9ac",
+56
+],
+"t8.txt": [
+"file",
+"9dee9075ad71df3d408169ff3d34b68a76cffa7fefac290d5789ec64b8c908b1",
+63
+],
+"t9.txt": [
+"file",
+"6dd9b9a6495595cb8d0ba139bdb9131e1ef6e5d267781a8f4ae66207411827ae",
+70
+]
+},
+"bfs_b": {
+"a": [
+"file",
+"87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7",
+2
+],
+"file00.bin": [
+"file",
+"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+0
+],
+"file01.bin": [
+"file",
+"d0752b60adb148ca0b3b4d2591874e2dabd346373e731c27463d65b449cc234c",
+1
+],
+"file02.bin": [
+"file",
+"9df8ce94246a93095b3ab4a374d83ea45f6894fed7056284087dbf02f66123a4",
+7
+],
+"file03.bin": [
+"file",
+"89663c4f7c6883211bc23c97bd1c970365528228587321937d4a37ca257b2fa3",
+100
+],
+"file04.bin": [
+"file",
+"ece6c8775c34e6457f84d0e2d9bb0d5e48561bed5717658f7be27fed7d378995",
+511
+],
+"file05.bin": [
+"file",
+"d9c173e8854d5a477ace90011774db94ee36e7135c206a1471638c418ee65eb8",
+512
+],
+"file06.bin": [
+"file",
+"e22a7bc330067384f0465616f95232a9f439a0a24728a8d0699eeb5726033bff",
+513
+],
+"file07.bin": [
+"file",
+"5252bfe8dca2fcdb0f9481183a96fd5b1988be3fa602617e9b4ee8a27ad50ca0",
+1023
+],
+"file08.bin": [
+"file",
+"34ed75faa6f590225cbb7b5bf408f2f6e8cbeb980d6d9e34109d9b3a8f94cf35",
+1024
+],
+"file09.bin": [
+"file",
+"7a383dd2b91870dd83ffe7ae2fbb1f61579691d29514f12f8af78e1441bf532d",
+1025
+],
+"file10.bin": [
+"file",
+"71821113be2187a3710937d2a23115cf13e9e6d116b5681b9bcfcdf9e61e290f",
+4000
+],
+"file11.bin": [
+"file",
+"2fc95bd9ad80c8858696bb9b29efc8d0862f86193dba5be5fd1b32f97eafe500",
+8192
+],
+"file12.bin": [
+"file",
+"66b38121fed4dc762038c5a978de5f2573e5514ab11b3d195f378fa887a1a17d",
+20000
+],
+"file13.bin": [
+"file",
+"b25d3b79170e56de281af2f9747f0b5d09a9f33657a81625bcbc33189d4b28aa",
+33333
+],
+"name14chars.tx": [
+"file",
+"54cdb54686d67bee546bb5fb538cb8aa68c119bad112a31d652449e319d6f540",
+9
+],
+"t0.txt": [
+"file",
+"95f4ce5e6fb5a0a36bb2889a0844ad71464045d7e8caa072b9b8e1bc497570f0",
+7
+],
+"t1.txt": [
+"file",
+"b9eea1f831391f832f31ad5fc0a983b75507cb4fe95ce09590ca3e0ed8539b7e",
+14
+],
+"t10.txt": [
+"file",
+"d033f0d8b09203f81a57217f066efc688f6df2c03b324f531338f1eb5fb820e9",
+88
+],
+"t11.txt": [
+"file",
+"4c216b37747d641f4a4f3b6bfbd6d192be6c858c0ec7dd8e9ea7914148897dd3",
+96
+],
+"t12.txt": [
+"file",
+"f0d49cb98418430afe1ef805d3b832cdeb6f3a9d2c8d0699cc9c44d457467fda",
+104
+],
+"t13.txt": [
+"file",
+"6d68bdcee53cee518f873521289ffe09d3b51f0cd6c101440ec8e8bacf91b46f",
+112
+],
+"t14.txt": [
+"file",
+"d773ee6c954fdbdcf1e2605d9d4ca70fba742fc910c7b4752bad96454cb9ff3a",
+120
+],
+"t15.txt": [
+"file",
+"831a1932d085e5bcafe3421ab3b906bc1071d7a534c4a09ee11c2c917685c498",
+128
+],
+"t16.txt": [
+"file",
+"c0ce879c2354499525838c976b2fc227927e53e2e7a540286da23035d0f43f48",
+136
+],
+"t17.txt": [
+"file",
+"bdaff889193d3a2a230810c777b299d9a57b60e5db2ac3b02e656dc93a6f35fe",
+144
+],
+"t18.txt": [
+"file",
+"c48683162493f1848e307a64e0108be373b2ea835f92135f6669504afae85ad1",
+152
+],
+"t19.txt": [
+"file",
+"d9ce5d95469c0ff97b3c0dce5e48fdf4ddd999d8a89bb384f588a6cdd981cd13",
+160
+],
+"t2.txt": [
+"file",
+"ea156ee606f5153ce24b2d44582b17583acd44cc0d2688b1405a88886450c2f4",
+21
+],
+"t20.txt": [
+"file",
+"2dca5b2eb1b908177bd4add0659ae149cc65fe19a0a8b8d08a6559ae6ac6eb5a",
+168
+],
+"t21.txt": [
+"file",
+"cbb05c26a07a45dada473bfc55c9081db26c5af4f709e81886d3178f7773f6a6",
+176
+],
+"t22.txt": [
+"file",
+"97291e82a6266fb348147f170f6164699e12e90afd163c681a89d5165d4ad36c",
+184
+],
+"t23.txt": [
+"file",
+"7a348354bbd02584264cc4d35f8785b2f8dec7d8bc92d74ffbabb6e730f8ed6d",
+192
+],
+"t24.txt": [
+"file",
+"151f30476330e4e031459cc427f9e56bfda32ddb7d863d250f1e25fecb1d2609",
+200
+],
+"t3.txt": [
+"file",
+"b5eeb4faf8fcb1d6af3c08a90e30df7fabcb9dbeb7c04ab6e5792fc2ef6d8108",
+28
+],
+"t4.txt": [
+"file",
+"5b56843b8096b9dbda1f23af9928c99f9016bcbc927e8de810428e204f4d8744",
+35
+],
+"t5.txt": [
+"file",
+"e348af6a63e1b8ae193d628f883165dad04995ad137e6f58a8fbe46b2df7c9d9",
+42
+],
+"t6.txt": [
+"file",
+"db69a9073612fea096a3c621b3b39f2a5b60c73f5f3c77605f57ad9a824af493",
+49
+],
+"t7.txt": [
+"file",
+"9284cd107c434714500cbfa668911901c173741efcd29c96cdf12b8a8d88d9ac",
+56
+],
+"t8.txt": [
+"file",
+"9dee9075ad71df3d408169ff3d34b68a76cffa7fefac290d5789ec64b8c908b1",
+63
+],
+"t9.txt": [
+"file",
+"6dd9b9a6495595cb8d0ba139bdb9131e1ef6e5d267781a8f4ae66207411827ae",
+70
+]
+}
+}

@@ -17,6 +17,7 @@ cramfs and romfs: pure Python readers. cramfs supports both byte orders; romfs i
 from __future__ import annotations
 
 import io
+import itertools
 import os
 import shutil
 import stat
@@ -27,7 +28,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, NamedTuple
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
-from . import fs3_ext, squashfs_legacy, squashfs_v1
+from . import fs3_ext, fs10_extinline, squashfs_legacy, squashfs_v1
 
 MAX_DIR_DEPTH = 256
 MAX_DIR_BYTES = 64 << 20  # a directory's entries are read into memory: no real directory is larger
@@ -525,7 +526,8 @@ class Ext(Handler):
             return None
         info = self._sb_info(sb, size - offset)
         if info is not None:
-            gd = read_at(f, offset + (info["first_data"] + 1) * info["block_size"], 32)
+            gd_block = 2 if info["block_size"] == 1024 and info["first_data"] == 0 else info["first_data"] + 1
+            gd = read_at(f, offset + gd_block * info["block_size"], 32)
             if len(gd) >= 16 and 0 < struct.unpack_from("<I", gd, 8)[0] < info["blocks"]:
                 return self._match(offset, size - offset, info)
         return self._salvage_probe(f, offset, size, sb)
@@ -569,6 +571,7 @@ class Ext(Handler):
         first_ino = u32(0x54)
         feat_compat = u32(0x5C)
         feat_incompat = u32(0x60)
+        feat_ro = u32(0x64)
         is64 = bool(feat_incompat & EXT_INCOMPAT_64BIT)
         blocks_hi = u32(0x150) if is64 else 0
         desc_size = struct.unpack_from("<H", sb, 0xFE)[0] if is64 else 32
@@ -577,9 +580,15 @@ class Ext(Handler):
         bs = 1024 << log_bs
         if inodes_count == 0 or blocks_per_group == 0 or inodes_per_group == 0:
             return None
-        if blocks_per_group > 8 * bs or inodes_per_group > 8 * bs:
+        group_cap = 8 * bs
+        if feat_ro & 0x200:  # bigalloc: the bitmap holds clusters, so a group spans cluster-ratio times as many blocks
+            log_cluster = u32(0x1C)
+            if not log_bs <= log_cluster <= 29 or not feat_incompat & 0x40:
+                return None
+            group_cap *= 1 << (log_cluster - log_bs)
+        if blocks_per_group > group_cap or inodes_per_group > 8 * bs:
             return None
-        if first_data != (1 if bs == 1024 else 0):
+        if first_data != (1 if bs == 1024 and not feat_ro & 0x200 else 0):  # bigalloc volumes start at block 0
             return None
         if is64 and desc_size not in (32, 64):
             return None
@@ -609,11 +618,26 @@ class Ext(Handler):
         if not info.get("journal"):
             return {}
         try:
-            jf = vol.inodes[8].open("rb")
+            walker = _ExtWalker(vol, bs, info["blocks"], ctx)
+            jraw = walker.raw_inode(8)
+            if walker.library_inode(jraw):
+                jf = vol.inodes[8].open("rb")
 
-            def read_jblock(n: int) -> bytes:
-                jf.seek(n * bs)
-                return jf.read(bs).ljust(bs, b"\0")
+                def read_jblock(n: int) -> bytes:
+                    jf.seek(n * bs)
+                    return jf.read(bs).ljust(bs, b"\0")
+            else:  # an ext3 journal is block-mapped: the library does not follow indirect blocks
+                nj = (walker.size(jraw) + bs - 1) // bs
+                if nj > min(info["blocks"], 1 << 20):  # a journal is at most a fraction of the volume (1 GiB at 1 KiB)
+                    raise _Bad(f"journal inode claims {nj} blocks")
+                jmap = []
+                for i, jb in enumerate(itertools.islice(walker.block_numbers(jraw), nj)):
+                    if i & 4095 == 0:
+                        ctx.check()
+                    jmap.append(jb)
+
+                def read_jblock(n: int) -> bytes:
+                    return walker.read_block(jmap[n]) if n < len(jmap) and jmap[n] else bytes(bs)
 
             blocks = fs3_ext.replay_journal(read_jblock, bs, ctx)
         except LimitExceeded:
@@ -631,6 +655,12 @@ class Ext(Handler):
         ctx.consumed = blocks * bs or None
         ctx.meta["ext"] = {k: m.info[k] for k in ("block_size", "blocks", "inodes", "revision", "journal")
                            if k in m.info}
+        if bs == 1024 and m.info.get("first_data") == 0:
+            # bigalloc with 1 KiB blocks: the group descriptors sit in block 2 while the library looks in block 1
+            ctx.add_other("ext-volume", "bigalloc-1k")
+            ctx.warn("ext: bigalloc volume with 1 KiB blocks (descriptors in block 2) is not read")
+            ctx.meta["ext"]["closed"] = "bigalloc with 1 KiB blocks"
+            return
         try:
             from ext4 import Volume
         except Exception as ex:  # noqa: BLE001
@@ -679,6 +709,18 @@ class _ExtWalker:
             raise _Bad(f"inode {ino} is outside the image")
         return raw
 
+    def full_inode(self, ino: int) -> bytes:
+        """The whole on-disk inode (``s_inode_size`` bytes), with its in-inode extended attributes."""
+        self.vol.seek(1024 + 0x58)
+        isize = struct.unpack("<H", self.vol.read(2))[0]
+        if isize < 128 or isize > self.bs:
+            isize = 128
+        self.vol.seek(self.vol.inodes.offset(ino))
+        raw = self.vol.read(isize)
+        if len(raw) < isize:
+            raise _Bad(f"inode {ino} is outside the image")
+        return raw
+
     @staticmethod
     def _u32(raw: bytes, off: int) -> int:
         return struct.unpack_from("<I", raw, off)[0]
@@ -687,7 +729,7 @@ class _ExtWalker:
     def _mode(raw: bytes) -> int:
         return struct.unpack_from("<H", raw, 0)[0]
 
-    def _size(self, raw: bytes) -> int:
+    def size(self, raw: bytes) -> int:
         lo = self._u32(raw, 4)
         if stat.S_ISREG(self._mode(raw)):
             return lo | (self._u32(raw, 108) << 32)
@@ -718,7 +760,7 @@ class _ExtWalker:
             else:
                 yield from self._indirect(p, level - 1)
 
-    def _block_numbers(self, raw: bytes) -> Iterator[int]:
+    def block_numbers(self, raw: bytes) -> Iterator[int]:
         i_block = struct.unpack_from("<15I", raw, 40)
         yield from i_block[:12]
         yield from self._indirect(i_block[12], 1)
@@ -729,7 +771,7 @@ class _ExtWalker:
         nblocks = (size + self.bs - 1) // self.bs
         zero = bytes(self.bs)
         left = size
-        for i, b in enumerate(self._block_numbers(raw)):
+        for i, b in enumerate(self.block_numbers(raw)):
             if i >= nblocks:
                 return
             self.ctx.check()
@@ -741,9 +783,12 @@ class _ExtWalker:
     # -- directories and tree walk ----------------------------------------------
     def dir_entries(self, ino: int) -> list[tuple[bytes, int]]:
         raw = self.raw_inode(ino)
+        if self._u32(raw, 32) & fs10_extinline.INLINE_DATA_FL and stat.S_ISDIR(self._mode(raw)):
+            # the library mistakes the inline directory's i_block for entries
+            return fs10_extinline.dir_entries(self.full_inode(ino))
         if self.library_inode(raw):
             return [(d.name_bytes, int(d.inode)) for d, _ft in self.vol.inodes[ino].opendir()]
-        size = self._size(raw)
+        size = self.size(raw)
         if size > MAX_DIR_BYTES:
             # the directory's declared size is read whole into memory: a hostile size (4 GiB of zero-hole blocks was
             # fuzzed in) must not get there
@@ -765,6 +810,7 @@ class _ExtWalker:
         raw = self.raw_inode(ino)
         mode = self._mode(raw)
         lib = self.library_inode(raw)
+        inline = bool(self._u32(raw, 32) & fs10_extinline.INLINE_DATA_FL)
         t = self._u32(raw, 16) if len(raw) >= 20 else 0  # i_mtime: the build stamp, release evidence
         mt = {"mtime": t} if t > 0 else {}
         if self._u32(raw, 32) & EXT4_ENCRYPT_FL:
@@ -793,8 +839,10 @@ class _ExtWalker:
             else:
                 ctx.warn(f"ext directory depth limit at {rel}")
         elif stat.S_ISLNK(mode):
-            size = self._size(raw)
-            if lib:
+            size = self.size(raw)
+            if inline:
+                target = fs10_extinline.file_data(self.full_inode(ino))[0]
+            elif lib:
                 target = self.vol.inodes[ino].readlink()
             elif size <= 60 and self._u32(raw, 28) == (self.bs // 512 if self._u32(raw, 104) else 0):
                 # fast symlink: target stored in i_block. i_blocks is 0, or one block when an extended-attribute block
@@ -806,9 +854,20 @@ class _ExtWalker:
                 target = b"".join(self.indirect_chunks(raw, size))
             ctx.add_symlink(rel, target, mode=mode, meta=mt)
         elif stat.S_ISREG(mode):
-            size = self._size(raw)
-            if lib:
-                stream: Any = self.vol.inodes[ino].open("rb")
+            size = self.size(raw)
+            if size > max(1 << 30, 256 * self.blocks * self.bs):
+                # a sparse file this much larger than its volume is a damaged size field; zero-filling it would take hours
+                ctx.add_other(rel, "damaged", mode=mode)
+                ctx.warn(f"{rel}: size {size} is implausible for a {self.blocks * self.bs}-byte volume; not extracted")
+                return
+            if inline:
+                data, padded = fs10_extinline.file_data(self.full_inode(ino))
+                if padded:
+                    ctx.warn(f"{rel}: inline-data file of {size} bytes stores less than its size; "
+                             "the rest reads as zeros")
+                stream: Any = io.BytesIO(data)
+            elif lib:
+                stream = self.vol.inodes[ino].open("rb")
             else:
                 stream = _GenReader(self.indirect_chunks(raw, size))
             ctx.add_file(rel, stream, mode=mode, length=size, meta=mt)
