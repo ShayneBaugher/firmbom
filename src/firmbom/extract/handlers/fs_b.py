@@ -113,6 +113,35 @@ def _j_nodes(f: BinaryIO, start: int, end: int) -> Iterator[tuple[int, str, int,
         yield pos, e, ntype, totlen
 
 
+_J_TAIL_GAP = 1 << 20  # erased space this long ends the volume; JFFS2 images pad at the end, not in the middle
+
+
+def _j_leading_end(f: BinaryIO, size: int) -> int | None:
+    """Length of the JFFS2 volume at offset 0, or None when it runs to the end of the file.
+
+    A volume followed by a long run of 0xFF or 0x00 and then other data is cut at its last node, so the
+    data behind it (a UBI volume after the padding, for example) is left to the carver instead of being
+    swallowed. A tail that is only padding keeps the whole file as before."""
+    end = 0
+    for pos, _e, _nt, totlen in _j_nodes(f, 0, size):
+        if pos - end > _J_TAIL_GAP:
+            break
+        end = pos + _j_pad4(totlen)
+    end = min(end, size)
+    if end >= size:
+        return None
+    pos = end
+    while pos < size:
+        f.seek(pos)
+        buf = f.read(min(1 << 20, size - pos))
+        if not buf:
+            break
+        if buf.translate(None, b"\x00\xff"):
+            return end  # something other than padding follows
+        pos += len(buf)
+    return None
+
+
 def _j_decompress(compr: int, raw: bytes, dsize: int) -> bytes:
     if compr in (_J_COMPR_NONE, _J_COMPR_COPY):
         return raw[:dsize]
@@ -161,7 +190,8 @@ class Jffs2(Handler):
                 return None
             pos += _j_pad4(totlen)
         if offset == 0:
-            return self.match(offset, None)
+            end = _j_leading_end(f, size)
+            return self.match(offset, end)
         fname = getattr(f, "name", None)
         cached = self._ext
         if cached is not None and cached[0] == fname and cached[1] <= offset < cached[2]:
