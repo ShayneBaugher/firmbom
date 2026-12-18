@@ -204,11 +204,20 @@ def test_btrfs_multi_device_is_reported(tmp_path):
     assert any("multi-device" in w for w in warns(tree))
 
 
-def test_btrfs_raid0_chunk_is_reported(tmp_path):
+def test_btrfs_raid0_chunk_with_one_stripe_is_read(tmp_path):
+    # round 11: striped profiles are mapped (fs11_btrfsset); a one-stripe RAID0 chunk is a plain run of the device
     b = BtrfsBuilder(chunk_type=0x8 | 1)
     populate(b)
     tree, out = scan(tmp_path, build(b, tmp_path))
-    assert list(out) == ["btrfs-volume"] and out["btrfs-volume"][0] == "other"
+    assert any(v == ("file", b"firmbom\n") for v in out.values())
+
+
+def test_btrfs_raid5_chunk_needs_its_devices(tmp_path):
+    # a RAID5 chunk with a single stripe has no data column left (n - 1 parity): damaged, not guessed
+    b = BtrfsBuilder(chunk_type=0x80 | 1)
+    populate(b)
+    tree, out = scan(tmp_path, build(b, tmp_path))
+    assert not any(v == ("file", b"firmbom\n") for v in out.values())
 
 
 def test_btrfs_after_a_prefix_is_carved(tmp_path):
