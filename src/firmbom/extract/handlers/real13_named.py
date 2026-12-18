@@ -1,0 +1,252 @@
+﻿"""Named leaves of round 13: RP2350 images, ESP-IDF NVS and otadata partitions, blank fill (``Handler.named_leaf``:
+tried at offset 0 of a file nothing else identified, never opened; the engine records the name and the facts in
+``meta["named_leaf"]`` and the file stays a ``data`` leaf).
+
+* ``rp2350-image`` - a Raspberry Pi RP2350 image with a "picobin" block loop (RP2350 datasheet, "Boot Sequence",
+  "Metadata Blocks", https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf; the constants also appear in
+  ``pico_binary_info``/``picobin.h`` of https://github.com/raspberrypi/pico-sdk, read for the layout). A block is the start
+  marker ``0xFFFFDED3``, items, a "last" item, a signed link (relative to the start marker, to the next block) and the end
+  marker ``0xAB123579``. An item is one word header plus data: a 1-byte-size item is ``type, size`` (size in words,
+  header included), a 2-byte-size item has the top bit of its type byte set and a 16-bit size; the last item (type 0x7F,
+  2-byte-size form) states the total size in words of the items before it. The first block lies in the first 4 KiB; the
+  links must lead along blocks that all check, and back to the first one (the loop is closed).
+* ``esp-nvs`` - an ESP-IDF non-volatile storage partition (``nvs_flash``,
+  https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/storage/nvs_flash.html, "Structure of a Page"
+  and ``components/nvs_flash/src/nvs_page.hpp``, read for the layout): 4096-byte pages, each blank or with a 32-byte
+  header (state, sequence number, version, CRC-32 of bytes 4 to 28), a 32-byte entry state bitmap and 126 entries of
+  32 bytes. Every page header is checked, and every written entry's CRC-32 (and the CRC of the data a string or blob
+  entry holds).
+* ``esp-otadata`` - the ESP-IDF OTA data partition (``esp_ota_select_entry_t`` in
+  ``components/bootloader_support/include/bootloader_common.h``): two 4096-byte sectors, each blank or an entry (sequence
+  number, 20 label bytes, state, CRC-32 of the sequence number) followed by erased flash. Checked on a real image of a
+  Meshtastic ESP32-C3 build.
+* ``blank-fill`` - a file of at least 256 bytes in which every byte is the same value, 0xFF (erased flash) or 0x00.
+"""
+
+from __future__ import annotations
+
+import struct
+import zlib
+
+from ..base import read_at
+from .real12_named import _Named
+
+# --- RP2350 picobin ---------------------------------------------------------------------------------------------------
+
+BLOCK_START, BLOCK_END = 0xFFFFDED3, 0xAB123579
+ITEM_LAST = 0x7F
+SEARCH = 4096  # the first block lies in the first 4 KiB of the image
+MAX_BLOCKS = 16
+ITEM_TYPES = {0x42: "image_type", 0x03: "vector_table", 0x44: "entry_point", 0x06: "load_map", 0x05: "rolling_window_delta",
+              0x48: "version", 0x47: "hash_def", 0x09: "signature", 0x0A: "partition_table", 0x0B: "hash_value",
+              0x7E: "ignored"}
+CHIPS = {0: "RP2040", 1: "RP2350"}
+CPUS = {0: "ARM", 1: "RISC-V"}
+SECURITY = {0: "unspecified", 1: "non-secure", 2: "secure"}
+IMAGE_KINDS = {1: "exe", 2: "data"}
+
+
+def _block(data: bytes, pos: int):
+    """Parse the block whose start marker is at ``pos``: (items, link, end position) or None."""
+    if pos < 0 or pos + 20 > len(data) or pos & 3 or struct.unpack_from("<I", data, pos)[0] != BLOCK_START:
+        return None
+    p, total, items = pos + 4, 0, []
+    for _ in range(256):
+        if p + 4 > len(data):
+            return None
+        b = data[p]
+        if b & 0x80:
+            kind, words = b & 0x7F, struct.unpack_from("<H", data, p + 1)[0]
+        else:
+            kind, words = b, data[p + 1]
+        if words < 1 or p + 4 * words > len(data):
+            return None
+        if b == (ITEM_LAST | 0x80):
+            if words != total or p + 12 > len(data):
+                return None
+            link, end = struct.unpack_from("<iI", data, p + 4)
+            if end != BLOCK_END:
+                return None
+            return items, link, p + 12
+        items.append((kind, bytes(data[p:p + 4 * words])))
+        total += words
+        p += 4 * words
+    return None
+
+
+def rp2350_header(f, size: int) -> dict | None:
+    """The facts of an RP2350 image whose block loop is intact, or None."""
+    if size < 32:
+        return None
+    data = read_at(f, 0, min(size, 1 << 20))
+    start = -1
+    for at in range(0, min(len(data), SEARCH + 4), 4):
+        if data[at:at + 4] == b"\xd3\xde\xff\xff":
+            start = at
+            break
+    if start < 0:
+        return None
+    pos, seen, facts, blocks = start, set(), {}, 0
+    while True:
+        if pos in seen or blocks >= MAX_BLOCKS:
+            return None
+        seen.add(pos)
+        parsed = _block(data, pos)
+        if parsed is None:
+            return None
+        items, link, _end = parsed
+        blocks += 1
+        for kind, raw in items:
+            name = ITEM_TYPES.get(kind)
+            if kind == 0x42 and len(raw) >= 4 and "image_type" not in facts:
+                value = struct.unpack_from("<H", raw, 2)[0]
+                facts.update(image_type=f"{value:#06x}", image_kind=IMAGE_KINDS.get(value & 0xF, "unknown"),
+                             chip=CHIPS.get((value >> 12) & 7, "unknown"), cpu=CPUS.get((value >> 8) & 7, "unknown"),
+                             security=SECURITY.get((value >> 4) & 3, "unknown"))
+            elif kind == 0x44 and len(raw) >= 12 and "entry_point" not in facts:
+                facts.update(entry_point=f"{struct.unpack_from('<I', raw, 4)[0]:#x}",
+                             stack_pointer=f"{struct.unpack_from('<I', raw, 8)[0]:#x}")
+            elif name == "signature":
+                facts["signed"] = True
+        nxt = pos + link
+        if nxt == start:
+            break  # the loop is closed
+        pos = nxt
+    facts["blocks"] = blocks
+    facts["first_block"] = f"{start:#x}"
+    return facts
+
+
+# --- ESP-IDF NVS ------------------------------------------------------------------------------------------------------
+
+PAGE = 4096
+MAX_NVS = 16 << 20
+PAGE_STATES = {0xFFFFFFFE: "active", 0xFFFFFFFC: "full", 0xFFFFFFFA: "freeing"}
+ENTRIES = 126
+TYPE_STRING, TYPE_BLOB_DATA, TYPE_BLOB_OLD = 0x21, 0x42, 0x41
+
+
+def _crc(data: bytes) -> int:
+    return zlib.crc32(data, 0xFFFFFFFF)
+
+
+def _entry_ok(page: bytes, index: int, span_left: list) -> bool:
+    """Check the header entry at ``index`` of a page; ``span_left`` receives how many entries it holds data in."""
+    e = page[64 + 32 * index:96 + 32 * index]
+    ns, kind, span, _chunk, crc = struct.unpack_from("<BBBBI", e)
+    if crc != _crc(e[:4] + e[8:]) or span < 1 or index + span > ENTRIES or e[8] == 0:
+        return False
+    if kind in (TYPE_STRING, TYPE_BLOB_DATA, TYPE_BLOB_OLD):
+        length, _, dcrc = struct.unpack_from("<HHI", e, 24)
+        if length > 32 * (span - 1) or span < 2 and length:
+            return False
+        data = page[96 + 32 * index:96 + 32 * index + length]
+        if len(data) != length or dcrc != _crc(data):
+            return False
+    span_left.append(span)
+    return True
+
+
+def nvs_header(f, size: int) -> dict | None:
+    """The facts of an ESP-IDF NVS partition, or None: every page and every written entry is checked."""
+    if not 2 * PAGE <= size <= MAX_NVS or size % PAGE:
+        return None
+    data = read_at(f, 0, size)
+    pages, entries, seqs = 0, 0, set()
+    for off in range(0, size, PAGE):
+        page = data[off:off + PAGE]
+        if page.count(255) == PAGE:
+            continue
+        state, seq, version = struct.unpack_from("<IIB", page)
+        if state not in PAGE_STATES or version not in (0xFE, 0xFF) or seq in seqs \
+                or struct.unpack_from("<I", page, 28)[0] != _crc(page[4:28]) or page[9:28] != b"\xff" * 19:
+            return None
+        seqs.add(seq)
+        pages += 1
+        bitmap = int.from_bytes(page[32:64], "little")
+        i = 0
+        while i < ENTRIES:
+            st = (bitmap >> (2 * i)) & 3
+            if st == 2:  # written
+                span: list = []
+                if not _entry_ok(page, i, span):
+                    return None
+                entries += 1
+                i += span[0]
+                continue
+            if st == 3 and page[64 + 32 * i:96 + 32 * i] != b"\xff" * 32:
+                return None  # an entry flagged empty holds data
+            i += 1
+    if not pages:
+        return None
+    return {"pages": pages, "blank_pages": size // PAGE - pages, "entries": entries}
+
+
+# --- ESP-IDF otadata --------------------------------------------------------------------------------------------------
+
+OTA_STATES = {0: "new", 1: "pending-verify", 2: "valid", 3: "invalid", 4: "aborted", 0xFFFFFFFF: "undefined"}
+
+
+def otadata_header(f, size: int) -> dict | None:
+    """The facts of an ESP-IDF otadata partition (two sectors), or None."""
+    if size != 2 * PAGE:
+        return None
+    data = read_at(f, 0, size)
+    valid, info = 0, {}
+    for n in range(2):
+        sector = data[n * PAGE:(n + 1) * PAGE]
+        if sector.count(255) == PAGE:
+            continue
+        seq, state, crc = struct.unpack_from("<I20xII", sector)
+        if state not in OTA_STATES or crc != _crc(sector[:4]) or sector[32:].count(255) != PAGE - 32 or seq == 0xFFFFFFFF:
+            return None
+        valid += 1
+        info[f"sector{n}"] = {"sequence": seq, "state": OTA_STATES[state]}
+    return info if valid else None
+
+
+# --- blank fill -------------------------------------------------------------------------------------------------------
+
+MAX_BLANK = 1 << 30
+
+
+def blank_header(f, size: int) -> dict | None:
+    """A file of one repeated byte value, 0xFF or 0x00 (erased or zeroed flash), at least 256 bytes."""
+    if not 256 <= size <= MAX_BLANK:
+        return None
+    first = read_at(f, 0, 1)
+    if first not in (b"\xff", b"\x00"):
+        return None
+    block = first * (1 << 20)
+    pos = 0
+    f.seek(0)
+    while pos < size:
+        chunk = f.read(min(1 << 20, size - pos))
+        if not chunk or chunk != block[:len(chunk)]:
+            return None
+        pos += len(chunk)
+    return {"fill": f"{first[0]:#04x}"}
+
+
+class Rp2350Image(_Named):
+    name = fmt = "rp2350-image"
+    header = staticmethod(rp2350_header)
+
+
+class EspNvs(_Named):
+    name = fmt = "esp-nvs"
+    header = staticmethod(nvs_header)
+
+
+class EspOtadata(_Named):
+    name = fmt = "esp-otadata"
+    header = staticmethod(otadata_header)
+
+
+class BlankFill(_Named):
+    name = fmt = "blank-fill"
+    priority = 11
+    header = staticmethod(blank_header)
+
+
+HANDLERS = [Rp2350Image, EspNvs, EspOtadata, BlankFill]

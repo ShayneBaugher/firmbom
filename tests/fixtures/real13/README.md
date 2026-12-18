@@ -1,0 +1,8 @@
+# Fixtures for `tests/test_real13_named.py`
+
+| File | How it was obtained |
+|---|---|
+| `rp2350-head.bin` | the first 10,496 bytes of the flat flash image rebuilt from the UF2 `firmware-pico2-2.7.26.54e0d8d.uf2` in the Meshtastic 2.7.26 `firmware-rp2350.zip` (`https://github.com/meshtastic/firmware/releases`; family `0xe48bff59`, base `0x10000000`). Two picobin blocks (an IMAGE_DEF and an ignored block) closing a loop. |
+| `otadata.bin` | the 8,192-byte `otadata` partition (flash offset `0xe000`) of Meshtastic 2.7.26 `firmware-heltec-hru-3601-2.7.26.54e0d8d.factory.bin` (ESP32-C3), cut out with the factory image's own partition table. |
+| `nvs-test.bin` | built with Espressif's `esp-idf-nvs-partition-gen` (PyPI, run in WSL: `python -m esp_idf_nvs_partition_gen generate nvs.csv nvs-test.bin 0x4000`) from a CSV with one namespace, a string, a u32, a u8 and a 16-byte blob (NVS format version 2). |
+| `dfu-test.zip` | built with `adafruit-nrfutil` 0.5.3.post16 (PyPI, WSL): `adafruit-nrfutil dfu genpkg --dev-type 0x0052 --dev-revision 0xFFFF --application-version 0x00010203 --sd-req 0xB6,0xAB --application app-small.bin dfu-test.zip`, where `app-small.bin` is the first 6,000 bytes of the application of a Meshtastic nRF52840 OTA package. |
