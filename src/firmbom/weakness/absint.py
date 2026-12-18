@@ -41,6 +41,7 @@ from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
 from ..analyze.code_features import mips_decode, disasm_chunk
 from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
+from . import mipsview
 
 GP_OFFSET = 0x7FF0
 MAX_PLT_SIM = 8
@@ -756,10 +757,15 @@ _OP_TYPES = {
 }
 
 
-def _disasm_block(elf: Elf, cs: Cs, start: int, end: int) -> list:
+def _disasm_block(elf: Elf, cs: Cs, start: int, end: int, arch: Arch | None = None) -> list:
     data = elf.vaddr_read(start, end - start)
     if not data:
         return []
+    if arch is not None and arch.kind == "mips":
+        # (round 13) rebuilt from the words' templates; None: this block is decoded by Capstone
+        done = mipsview.block(cs, data, start, bool(arch.cs_mode & CS_MODE_BIG_ENDIAN))
+        if done is not None:
+            return done
     return list(cs.disasm(data, start))
 
 
@@ -1074,7 +1080,7 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
         sim.enter()
         before = sb[0]
         try:
-            for ins in _disasm_block(elf, cs, t, end):
+            for ins in _disasm_block(elf, cs, t, end, arch):
                 if ins.address >= end:
                     break
                 sim._reg_name = ins.reg_name
@@ -1134,7 +1140,7 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
                 sim.tainted = set(psim.tainted)
         before = budget[0]
         try:
-            for ins in _disasm_block(elf, cs, start, end):
+            for ins in _disasm_block(elf, cs, start, end, arch):
                 if ins.address >= end or (stop_at is not None and ins.address >= stop_at):
                     break
                 sim._reg_name = ins.reg_name
