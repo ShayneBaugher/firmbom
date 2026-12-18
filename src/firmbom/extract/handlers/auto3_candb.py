@@ -29,6 +29,12 @@ _SG = re.compile(r"(?m)^[ \t]*SG_[ \t]+([A-Za-z_]\w{0,127})[ \t]*(M|m\d{1,5}M?)?
                  r"\"([^\"\r\n]{0,64})\"[ \t]*([^\r\n]{0,400})")
 _HEAD_KEYS = re.compile(r'(?m)^[ \t]*(?:VERSION[ \t]+"|NS_[ \t]*:|BU_[ \t]*:|BS_[ \t]*:)')
 _BU = re.compile(r"(?m)^[ \t]*BU_[ \t]*:([^\r\n]{0,20000})")
+_NS = re.compile(r"(?m)^[ \t]*NS_[ \t]*:")
+_BS = re.compile(r"(?m)^[ \t]*BS_[ \t]*:")
+# names longer than 32 characters are stored short, with the full name in a "System...LongSymbol" attribute
+_LONG_SG = re.compile(r'(?m)^[ \t]*BA_[ \t]+"SystemSignalLongSymbol"[ \t]+SG_[ \t]+(\d{1,10})[ \t]+(\w+)[ \t]+"([^"\r\n]{1,256})"')
+_LONG_BO = re.compile(r'(?m)^[ \t]*BA_[ \t]+"SystemMessageLongSymbol"[ \t]+BO_[ \t]+(\d{1,10})[ \t]+"([^"\r\n]{1,256})"')
+_LONG_BU = re.compile(r'(?m)^[ \t]*BA_[ \t]+"SystemNodeLongSymbol"[ \t]+BU_[ \t]+(\w+)[ \t]+"([^"\r\n]{1,256})"')
 _VER = re.compile(r'(?m)^[ \t]*VERSION[ \t]+"([^"\r\n]{0,200})"')
 
 
@@ -39,7 +45,10 @@ def _text(src, offset, length, ctx) -> str:
         more = bool(f.read(1)) if length is None else length > MAX_TEXT
     if more:
         ctx.warn(f"database larger than {MAX_TEXT >> 20} MiB: only the first part is listed")
-    return raw.decode("utf-8", "replace") if raw[:3] == b"\xef\xbb\xbf" or b"\xff" not in raw[:4096] else raw.decode("latin-1")
+    try:  # UTF-8 when it decodes as such, otherwise Windows-1252 (the DBC default; a few bytes it leaves undefined map to U+FFFD)
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", "replace")
 
 
 class Dbc(Handler):
@@ -54,7 +63,9 @@ class Dbc(Handler):
         if b"\x00" in head[:4096]:
             return None
         text = head.decode("latin-1")
-        if _BO.search(text) is None or _HEAD_KEYS.search(text) is None:
+        if _HEAD_KEYS.search(text) is None:
+            return None
+        if _BO.search(text) is None and not (_NS.search(text) and _BS.search(text)):  # a database without messages has both
             return None
         return self.match(offset, None)
 
@@ -62,8 +73,11 @@ class Dbc(Handler):
         text = _text(src, offset, length, ctx)
         msgs, rows = [], []
         starts = [(mm.start(), mm) for mm in _BO.finditer(text)]
-        if not starts:
+        if not starts and not (_NS.search(text) and _BS.search(text)):
             raise NotThisFormat("no BO_ message definitions")
+        long_bo = {int(a): b for a, b in _LONG_BO.findall(text)}
+        long_bu = dict(_LONG_BU.findall(text))
+        long_sg = {(int(a), b): c for a, b, c in _LONG_SG.findall(text)}
         ext = 0
         for i, (pos, mm) in enumerate(starts[:MAX_ROWS]):
             ctx.check()
@@ -71,14 +85,15 @@ class Dbc(Handler):
             is_ext = bool(raw_id & 0x80000000)
             ext += is_ext
             can_id = raw_id & 0x1FFFFFFF if is_ext else raw_id
-            name = mm.group(2)
-            msgs.append(f"{can_id:#x}\t{'ext' if is_ext else 'std'}\t{name}\tdlc={mm.group(3)}\tsender={mm.group(4)}")
+            name = long_bo.get(raw_id, mm.group(2))
+            sender = long_bu.get(mm.group(4), mm.group(4))
+            msgs.append(f"{can_id:#x}\t{'ext' if is_ext else 'std'}\t{name}\tdlc={mm.group(3)}\tsender={sender}")
             stop = starts[i + 1][0] if i + 1 < len(starts) else len(text)
             for sm in _SG.finditer(text, mm.end(), stop):
                 if len(rows) >= MAX_ROWS:
                     break
                 mux = sm.group(2) or ""
-                rows.append("\t".join((name, sm.group(1), mux, f"{sm.group(3)}|{sm.group(4)}",
+                rows.append("\t".join((name, long_sg.get((raw_id, sm.group(1)), sm.group(1)), mux, f"{sm.group(3)}|{sm.group(4)}",
                                        "intel" if sm.group(5) == "1" else "motorola",
                                        "signed" if sm.group(6) == "-" else "unsigned",
                                        f"({sm.group(7)},{sm.group(8)})", f"[{sm.group(9)}|{sm.group(10)}]", sm.group(11),
@@ -91,11 +106,14 @@ class Dbc(Handler):
         for bm in _BU.finditer(text):
             nodes += bm.group(1).split()
         if nodes:
-            meta["dbc_nodes"] = nodes[:256]
+            meta["dbc_nodes"] = [long_bu.get(n, n) for n in nodes[:256]]
+        if not starts:
+            meta["opened_empty"] = True
         meta.update(dbc_messages=len(msgs), dbc_signals=len(rows), dbc_extended_ids=ext)
         if len(starts) > MAX_ROWS or len(rows) >= MAX_ROWS:
             ctx.warn(f"dbc: lists cut at {MAX_ROWS} rows")
-        ctx.add_file("messages.txt", ("\n".join(msgs) + "\n").encode("utf-8", "replace"))
+        if msgs:
+            ctx.add_file("messages.txt", ("\n".join(msgs) + "\n").encode("utf-8", "replace"))
         ctx.add_file("signals.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace") if rows else b"")
 
 

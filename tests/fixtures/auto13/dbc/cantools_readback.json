@@ -1,0 +1,1869 @@
+{
+ "abs.dbc": {
+  "messages": [
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 835,
+    "name": "BREMSE_33",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_FL",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 0,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_FR",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 16,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_RL",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 32,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_RR",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 48,
+      "unit": "m/s"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 320,
+    "name": "BREMSE_10",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 321,
+    "name": "BREMSE_11",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 322,
+    "name": "BREMSE_12",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 323,
+    "name": "BREMSE_13",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 117,
+    "name": "DRS_RX_ID0",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 112,
+    "name": "MM5_10_TX1",
+    "senders": [
+     "DRS_MM5_10"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "Yaw_Rate",
+      "offset": -163.84,
+      "scale": 0.005,
+      "signed": false,
+      "start": 0,
+      "unit": "\u00b0/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "AY1",
+      "offset": -4.1768,
+      "scale": 0.000127465,
+      "signed": false,
+      "start": 32,
+      "unit": "g"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 128,
+    "name": "MM5_10_TX2",
+    "senders": [
+     "DRS_MM5_10"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "Roll_Rate",
+      "offset": -163.84,
+      "scale": 0.005,
+      "signed": false,
+      "start": 0,
+      "unit": "\u00b0/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "AX1",
+      "offset": -4.1768,
+      "scale": 0.000127465,
+      "signed": false,
+      "start": 32,
+      "unit": "g"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1398,
+    "name": "MM5_10_TX3",
+    "senders": [
+     "DRS_MM5_10"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "AZ",
+      "offset": -4.1768,
+      "scale": 0.000127465,
+      "signed": false,
+      "start": 32,
+      "unit": "g"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 586,
+    "name": "BREMSE_2",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_FL_Bremse2",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 0,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_FR_Bremse2",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 16,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_RL_Bremse2",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 32,
+      "unit": "m/s"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "whlspeed_RR_Bremse2",
+      "offset": 0,
+      "scale": 0.015625,
+      "signed": false,
+      "start": 48,
+      "unit": "m/s"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 588,
+    "name": "ABS_Switch",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "ABS_Switchposition",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 832,
+    "name": "BREMSE_30",
+    "senders": [
+     "ABS"
+    ],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 833,
+    "name": "BREMSE_31",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "Idle_Time",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": "-"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 834,
+    "name": "BREMSE_32",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "acc_FA",
+      "offset": 0,
+      "scale": 0.05,
+      "signed": false,
+      "start": 0,
+      "unit": "cm3"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "acc_RA",
+      "offset": 0,
+      "scale": 0.05,
+      "signed": false,
+      "start": 8,
+      "unit": "cm3"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "WheelQuality_FL",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "WheelQuality_FR",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "WheelQuality_RL",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "WheelQuality_RR",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 56,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1345,
+    "name": "BREMSE_51",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "AX1_ABS_int",
+      "offset": -4.1768,
+      "scale": 0.00012742,
+      "signed": false,
+      "start": 0,
+      "unit": "g"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "AY1_ABS_int",
+      "offset": -4.1768,
+      "scale": 0.00012742,
+      "signed": false,
+      "start": 16,
+      "unit": "g"
+     },
+     {
+      "le": true,
+      "len": 6,
+      "mux": false,
+      "name": "IF_variant",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 6,
+      "mux": false,
+      "name": "IF_revision",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 54,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 4,
+      "mux": false,
+      "name": "IF_chksum",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 60,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1346,
+    "name": "BREMSE_52",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Mplx_SW_Info",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_High_upper",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig1",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_01",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_08",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_01",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_CAN_ident",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "HU_date_year",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_High_lower",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig2",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_02",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_09",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_02",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "HU_date_month",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 16,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_Mid_upper",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig3",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_03",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_10",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_03",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "HU_date_day",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_Mid_lower",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig4",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_04",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_11",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_04",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 32,
+      "mux": true,
+      "name": "Ecu_serial",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_Low_upper",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig5",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_05",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_12",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_05",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "SW_version_Low_lower",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig6",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_06",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_13",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_date_06",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 48,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "BB_dig7",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 56,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_07",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 56,
+      "unit": "ASCII"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": true,
+      "name": "Appl_Id_14",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 56,
+      "unit": "ASCII"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1376,
+    "name": "BREMSE_50",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "Brake_bal_at50",
+      "offset": 0,
+      "scale": 0.1,
+      "signed": false,
+      "start": 16,
+      "unit": "Bar"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Brake_bal_at50_advice",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": "Bar"
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "Brake_bal_pct",
+      "offset": 0,
+      "scale": 0.1,
+      "signed": false,
+      "start": 40,
+      "unit": "%"
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Brake_bal_pct_advice",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 56,
+      "unit": "%"
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1472,
+    "name": "BREMSE_53",
+    "senders": [
+     "ABS"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SwitchPosition",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "P_FA",
+      "offset": 0,
+      "scale": 0.01526,
+      "signed": true,
+      "start": 8,
+      "unit": "bar"
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "BLS",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "Bremse_53_cnt",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 26,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "ABS_Malfunction",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 28,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "ABS_Active",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 29,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "EBD_Lamp",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 30,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "ABS_Lamp",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 31,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "Diag_FL",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "Diag_FR",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 34,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "Diag_RL",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 36,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "Diag_RR",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 38,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_ABSUnit",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 40,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_FuseValve",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 41,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_FusePump",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 42,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_P_FA",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 43,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_P_RA",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 44,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": false,
+      "name": "Diag_YRS",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 45,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "ABS_fault_info",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 46,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 16,
+      "mux": false,
+      "name": "P_RA",
+      "offset": 0,
+      "scale": 0.01526,
+      "signed": true,
+      "start": 48,
+      "unit": "bar"
+     }
+    ]
+   }
+  ],
+  "nodes": [
+   "ABS",
+   "DRS_MM5_10"
+  ],
+  "version": ""
+ },
+ "bus_comment_bare.dbc": {
+  "messages": [],
+  "nodes": [],
+  "version": ""
+ },
+ "cp1252.dbc": {
+  "messages": [],
+  "nodes": [
+   "Node1"
+  ],
+  "version": ""
+ },
+ "empty_ns.dbc": {
+  "messages": [],
+  "nodes": [],
+  "version": ""
+ },
+ "j1939.dbc": {
+  "messages": [
+   {
+    "dlc": 8,
+    "ext": true,
+    "id": 355729921,
+    "name": "Message1",
+    "senders": [
+     "Node1"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Signal1",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": true,
+    "id": 368054274,
+    "name": "Message2",
+    "senders": [
+     "Node2"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Signal2",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   }
+  ],
+  "nodes": [
+   "Node2",
+   "Node1"
+  ],
+  "version": ""
+ },
+ "long_names.dbc": {
+  "messages": [
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 9,
+    "name": "SS12345678901234567890123458789012345",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 8,
+    "name": "SS1234567890123456789012345778901",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 7,
+    "name": "SS1234567890123456789012345878901234",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 6,
+    "name": "SS123456789012345678901234577890",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 5,
+    "name": "SS12345678901234567890123456789012",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 4,
+    "name": "S12345678901234567890123456789012",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 0,
+    "name": "M123456789012345678901234567890123",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SSS12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1,
+    "name": "M1234567890123456789012345678901",
+    "senders": [
+     "N1234567890123456789012345678901"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "S1234567890123456789012345678901",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "S123456789012345678901234567890123",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 16,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS1234567890123456789012345678901233",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS12345678901234567890123456789012332",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 32,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 2,
+    "name": "M12345678901234567890123456789012",
+    "senders": [
+     "N12345678901234567890123456789012"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "S123456789012345678901234567890123",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "S12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 16,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS12345678901234567890123456789012dw",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 24,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 3,
+    "name": "MM12345678901234567890123456789012",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SS1234567890123456789012345678901233",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "SSS12345678901234567890123456789012",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     }
+    ]
+   }
+  ],
+  "nodes": [
+   "NN123456789012345678901234567890123",
+   "N123456789012345678901234567890123",
+   "N1234567890123456789012345678901",
+   "N12345678901234567890123456789012"
+  ],
+  "version": ""
+ },
+ "long_names_multiple_relations.dbc": {
+  "messages": [
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 85,
+    "name": "Msg_Long_Name_56789_123456789_123456789_Copy_2",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 6,
+      "mux": false,
+      "name": "Sig_used_twice_efgh_abcdefghi_abcdefghi_abcdefghi",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "rx_twice_11111111111111111111111",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 18,
+      "mux": false,
+      "name": "rx_twice_short",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 16,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 2,
+    "ext": false,
+    "id": 6,
+    "name": "TX_twice",
+    "senders": [
+     "Node_6789_123456789_123456789_123456789",
+     "Sender_2_aaaaaaaaaaaaaaaaaaaaaaaAAAAAA"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "rx_twice_short",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "rx_twice_long_yyyyyyyyyyyyyyyyyyYYY",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 5,
+    "name": "RX_TX_1",
+    "senders": [
+     "Node_6789_123456789_123456789_123456789"
+    ],
+    "signals": [
+     {
+      "le": true,
+      "len": 9,
+      "mux": false,
+      "name": "Sig_used_twice_efgh_abcdefghi_abcdefghi_abcdefghi",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 4,
+    "name": "MSG_CASE_TEST",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 3,
+    "name": "msg_case_test",
+    "senders": [],
+    "signals": []
+   },
+   {
+    "dlc": 3,
+    "ext": false,
+    "id": 2,
+    "name": "Msg_with_value_table_sigs",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Sig_with_long_val_table_1",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Sig_with_long_val_table_2",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Sig_with_short_val_table",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 16,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 1,
+    "name": "Msg_Long_Name_56789_123456789_123456789_Copy_1",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "Sig_used_twice_efgh_abcdefghi_abcdefghi_abcdefghi",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 2,
+      "mux": false,
+      "name": "rx_twice_11111111111111111111111",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     }
+    ]
+   },
+   {
+    "dlc": 8,
+    "ext": false,
+    "id": 0,
+    "name": "Msg_Long_Name_56789_123456789_123456789",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 6,
+      "mux": false,
+      "name": "Sig_used_twice_efgh_abcdefghi_abcdefghi_abcdefghi",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 0,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 8,
+      "mux": false,
+      "name": "rx_twice_short",
+      "offset": 0,
+      "scale": 1,
+      "signed": true,
+      "start": 8,
+      "unit": ""
+     }
+    ]
+   }
+  ],
+  "nodes": [
+   "Sender_2_aaaaaaaaaaaaaaaaaaaaaaaAAAAAA",
+   "Receiver_2_zzzzzzzzzzzzzzzzzzzzzZZZ",
+   "Receiver_1",
+   "Node_6789_123456789_123456789_123456789"
+  ],
+  "version": ""
+ },
+ "multiplex.dbc": {
+  "messages": [
+   {
+    "dlc": 8,
+    "ext": true,
+    "id": 1193046,
+    "name": "Message1",
+    "senders": [],
+    "signals": [
+     {
+      "le": true,
+      "len": 6,
+      "mux": true,
+      "name": "Multiplexor",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 2,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_J",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 18,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_C",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 19,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_G",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 23,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_L",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 24,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_A",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 26,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_K",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 28,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_E",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 29,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_D",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 32,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_B",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 33,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_H",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 38,
+      "unit": ""
+     },
+     {
+      "le": true,
+      "len": 1,
+      "mux": true,
+      "name": "BIT_F",
+      "offset": 0,
+      "scale": 1,
+      "signed": false,
+      "start": 39,
+      "unit": ""
+     }
+    ]
+   }
+  ],
+  "nodes": [],
+  "version": ""
+ }
+}
