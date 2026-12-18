@@ -1,0 +1,34 @@
+﻿<?xml version='1.0' encoding='iso-8859-1' standalone='no'?>
+<!DOCTYPE CANDELA SYSTEM 'candela.dtd'>
+<!-- invented, structure as in public CANdela samples -->
+<CANDELA dtdvers='2.0.5'>
+  <ECUDOC doctype='inst' languages='(en-US,de-DE)'>
+    <DATATYPES><TEXTTBL id='_t1'/></DATATYPES>
+    <ECU id='_0x1'>
+      <VAR id='_0x2' base='1'>
+        <NAME><TUV xml:lang='en-US'>Base Variant</TUV></NAME>
+        <QUAL>Base_Variant</QUAL>
+        <DIAGCLASS id='_0x3'>
+          <NAME><TUV xml:lang='en-US'>Sessions</TUV></NAME>
+          <QUAL>Sessions</QUAL>
+          <DIAGINST id='_0x4'>
+            <NAME><TUV xml:lang='en-US'>Default Session</TUV></NAME>
+            <QUAL>DefaultSession</QUAL>
+          </DIAGINST>
+          <DIAGINST id='_0x5'>
+            <NAME><TUV xml:lang='en-US'>Programming Session</TUV><TUV xml:lang='de-DE'>Programmiersitzung</TUV></NAME>
+            <QUAL>ProgrammingSession</QUAL>
+          </DIAGINST>
+        </DIAGCLASS>
+        <DIAGCLASS id='_0x6'>
+          <NAME><TUV xml:lang='en-US'>Identification</TUV></NAME>
+          <QUAL>IDENTIFICATION</QUAL>
+          <DIAGINST id='_0x7'>
+            <NAME><TUV xml:lang='en-US'>Serial Number</TUV></NAME>
+            <QUAL>Serial_Number</QUAL>
+          </DIAGINST>
+        </DIAGCLASS>
+      </VAR>
+    </ECU>
+  </ECUDOC>
+</CANDELA>

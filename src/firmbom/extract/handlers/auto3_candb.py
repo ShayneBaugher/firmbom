@@ -9,7 +9,7 @@
 * **KCD** (Kayak, <https://github.com/julietkilo/kcd>, the project's XML schema): ``NetworkDefinition`` / ``Bus`` /
   ``Message`` (``id``, ``name``, ``length``, ``format``) / ``Signal`` (``name``, ``offset``, ``length``, ``endianess``).
   The XML is read with the standard library after refusing any DOCTYPE / entity declaration.
-* **CDD** (CANdelaStudio): no public schema and no confirmed magic, so it is not recognised (see docs/lanes/auto3.md).
+* **CDD** (CANdelaStudio): listed since round 12 by ``auto12_cdd.py`` (no public schema; element names from public samples).
 """
 
 from __future__ import annotations
