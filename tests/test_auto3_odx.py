@@ -38,7 +38,7 @@ def test_services_and_dtcs_are_listed(tmp_path):
     t = run(tmp_path, ODX_D, "acme.odx-d")
     assert t.nodes[0].fmt == "odx-doc" and t.nodes[0].meta["format_info"]["odx_dtcs"] == 2
     assert t.blob_path(kid(t, "services.txt")).read_text().splitlines() == [
-        "acme_base\tstart_session\tSESSION", "acme_base\tread_vin\t"]
+        "acme_base\tstart_session\tSESSION\t\t", "acme_base\tread_vin\t\t\t"]
     assert t.blob_path(kid(t, "dtcs.txt")).read_text().splitlines() == [
         "acme_base\tOverTemp\t4660\tP1234", "acme_base\tNoSignal\t22136\t"]
 
@@ -46,7 +46,7 @@ def test_services_and_dtcs_are_listed(tmp_path):
 def test_services_equal_odxtools_on_the_public_sample(tmp_path):
     """The (layer, service, semantic) rows equal odxtools 10.x listing of somersault.pdx (own services per layer)."""
     t = run(tmp_path, (FIX / "somersault.pdx").read_bytes(), "somersault.pdx")
-    rows = t.blob_path(kid(t, "services.txt")).read_text().splitlines()
+    rows = ["\t".join(r.split("\t")[:3]) for r in t.blob_path(kid(t, "services.txt")).read_text().splitlines()]  # request and response prefixes: test_auto13_odx
     assert rows == [
         "somersault_base_variant\tsession_start\tSESSION", "somersault_base_variant\tsession_stop\tSESSION",
         "somersault_base_variant\ttester_present\tTESTERPRESENT", "somersault_base_variant\tset_operation_params\tFUNCTION",

@@ -1,0 +1,532 @@
+{
+ "somersault.pdx": [
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "session_start"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "session_stop"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fd"
+   ],
+   "request": "bd",
+   "semantic": "FUNCTION",
+   "service": "set_operation_params"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fb"
+   ],
+   "request": "bb",
+   "semantic": "FUNCTION",
+   "service": "do_backward_flips"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "session_start"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "session_stop"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "session_start"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "session_stop"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fd"
+   ],
+   "request": "bd",
+   "semantic": "FUNCTION",
+   "service": "set_operation_params"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fb"
+   ],
+   "request": "bb",
+   "semantic": "FUNCTION",
+   "service": "do_backward_flips"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "01"
+   ],
+   "request": "03",
+   "semantic": "",
+   "service": "headstand"
+  }
+ ],
+ "somersault_modified.pdx": [
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "start_session"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "stop_session"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fd"
+   ],
+   "request": "bd",
+   "semantic": "FUNCTION",
+   "service": "set_operation_params"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "fb"
+   ],
+   "request": "bb",
+   "semantic": "FUNCTION",
+   "service": "do_backward_flips"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_base_variant",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "start_session"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "stop_session"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_lazy",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "start_session"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "stop_session"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fd"
+   ],
+   "request": "bd",
+   "semantic": "FUNCTION",
+   "service": "set_operation_params"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "fb"
+   ],
+   "request": "bb",
+   "semantic": "FUNCTION",
+   "service": "do_backward_flips"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_assiduous",
+   "negative": 1,
+   "positive": [
+    "01"
+   ],
+   "request": "03",
+   "semantic": "",
+   "service": "headstand"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1000",
+   "semantic": "SESSION",
+   "service": "start_session"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "50"
+   ],
+   "request": "1001",
+   "semantic": "SESSION",
+   "service": "stop_session"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "7e"
+   ],
+   "request": "3e00",
+   "semantic": "TESTERPRESENT",
+   "service": "tester_present"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "fa"
+   ],
+   "request": "ba",
+   "semantic": "FUNCTION",
+   "service": "do_forward_flips"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "fb"
+   ],
+   "request": "bb",
+   "semantic": "FUNCTION",
+   "service": "do_backward_flips"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "62"
+   ],
+   "request": "2200",
+   "semantic": "CURRENTDATA",
+   "service": "report_status"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 0,
+   "positive": [],
+   "request": "",
+   "semantic": "ROUTINE",
+   "service": "schroedinger"
+  },
+  {
+   "layer": "somersault_young",
+   "negative": 1,
+   "positive": [
+    "fe"
+   ],
+   "request": "be",
+   "semantic": "FUNCTION",
+   "service": "flic_flac"
+  }
+ ]
+}

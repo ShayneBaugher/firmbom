@@ -59,7 +59,43 @@ _SEMANTIC = re.compile(r'\bSEMANTIC="([^"]{1,100})"')
 _TROUBLE = re.compile(r"<TROUBLE-CODE>\s*([^<]{1,40}?)\s*</TROUBLE-CODE>")
 _DISPLAY = re.compile(r"<DISPLAY-TROUBLE-CODE>\s*([^<]{1,40}?)\s*</DISPLAY-TROUBLE-CODE>")
 _JOB = re.compile(r"<SINGLE-ECU-JOB(?=[\s>])")
+_REQUEST = re.compile(r"<REQUEST(?=[\s>])[^<>]{0,500}>")
+_POSRESP = re.compile(r"<POS-RESPONSE(?=[\s>])[^<>]{0,500}>")
+_PARAM = re.compile(r"<PARAM(?=[\s>])([^<>]{0,500})>")
+_CODED = re.compile(r"<CODED-VALUE>\s*([^<]{1,40}?)\s*</CODED-VALUE>")
+_BYTEPOS = re.compile(r"<BYTE-POSITION>\s*(\d{1,6})\s*</BYTE-POSITION>")
+_BITLEN = re.compile(r"<BIT-LENGTH>\s*(\d{1,4})\s*</BIT-LENGTH>")
+_REQ_REF = re.compile(r'<REQUEST-REF(?=[\s/>])[^<>]{0,300}?\bID-REF="([^"]{1,300})"')
+_POS_REF = re.compile(r'<POS-RESPONSE-REF(?=[\s/>])[^<>]{0,300}?\bID-REF="([^"]{1,300})"')
 _MODEL = re.compile(r'<ODX\b[^<>]{0,300}\bMODEL-VERSION="([^"]{1,20})"')
+
+
+def _message_prefixes(body: str, opener: re.Pattern, closer: str) -> dict[str, str]:
+    """{id: hex} of the constant bytes each request / positive response starts with: ``CODED-CONST`` parameters in byte
+    order from byte 0 while they follow each other (a variable or reserved parameter ends the prefix)."""
+    out: dict[str, str] = {}
+    for om, mb, _e in blocks(body, opener, closer):
+        ident = _first(_ID, om.group(0))
+        if not ident or len(out) >= MAX_LISTED:
+            continue
+        consts: dict[int, bytes] = {}
+        for pm, pb, _pe in blocks(mb, _PARAM, "</PARAM>"):
+            if "CODED-CONST" not in pm.group(1):
+                continue
+            pos, val, bits = _BYTEPOS.search(pb), _CODED.search(pb), _BITLEN.search(pb)
+            if not (pos and val and bits) or int(bits.group(1)) % 8 or not 8 <= int(bits.group(1)) <= 64:
+                continue
+            try:
+                v = int(val.group(1), 0)
+                consts[int(pos.group(1))] = v.to_bytes(int(bits.group(1)) // 8, "big")
+            except (ValueError, OverflowError):
+                continue
+        at, prefix = 0, b""
+        while at in consts:
+            prefix += consts[at]
+            at += len(consts[at])
+        out[ident] = prefix.hex()
+    return out
 
 
 # ----------------------------------------------------------------------------------------------------- catalogue
@@ -291,16 +327,23 @@ class OdxDocument(Handler):
 
     @staticmethod
     def _services_and_dtcs(ctx, body: str, kinds: tuple[str, ...]) -> None:
-        """``services.txt`` (layer, service, semantic) and ``dtcs.txt`` (layer, short name, trouble code, display code)."""
+        """``services.txt`` (layer, service, semantic, request prefix, positive response prefixes) and ``dtcs.txt`` (layer,
+        short name, trouble code, display code). The prefixes are the constant bytes a message starts with (service id,
+        sub-function or identifier), in hex."""
         services: list[str] = []
         dtcs: list[str] = []
+        requests = _message_prefixes(body, _REQUEST, "</REQUEST>")
+        responses = _message_prefixes(body, _POSRESP, "</POS-RESPONSE>")
         for kind in kinds:
             for _m, layer_body, _e in blocks(body, _ITEM_OPEN[kind], f"</{kind}>"):
                 ctx.check()
                 layer = _first(_SN, layer_body) or ""
                 for sm, sb, _se in blocks(layer_body, _SERVICE, "</DIAG-SERVICE>"):
                     if len(services) < MAX_LISTED:
-                        services.append("\t".join((layer, _first(_SN, sb) or "", _first(_SEMANTIC, sm.group(0)) or "")))
+                        req = _REQ_REF.search(sb)
+                        pos = [responses.get(r, "") for r in _POS_REF.findall(sb)]
+                        services.append("\t".join((layer, _first(_SN, sb) or "", _first(_SEMANTIC, sm.group(0)) or "",
+                                                   requests.get(req.group(1), "") if req else "", "|".join(p for p in pos if p))))
                 for _dm, db, _de in blocks(layer_body, _DTC, "</DTC>"):
                     if len(dtcs) < MAX_LISTED:
                         dtcs.append("\t".join((layer, _first(_SN, db) or "", _first(_TROUBLE, db) or "",
