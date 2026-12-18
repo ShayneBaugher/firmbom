@@ -97,6 +97,7 @@ class RuleSet:
     info: dict[str, RuleInfo] = field(default_factory=dict)  # "<file index>:<identifier>" -> info
     files: list[str] = field(default_factory=list)
     paths: list[str] = field(default_factory=list)  # the rule files that compiled (a failing one is left out)
+    _combined: Any = field(default=None, repr=False, compare=False)  # all of ``rules`` in one set (built on first use)
 
     def entries(self) -> list[dict[str, Any]]:
         """Signature entries the rules define (sorted by id; one per id)."""
@@ -106,11 +107,26 @@ class RuleSet:
                 out.setdefault(ri.sig, ri.entry)
         return [out[k] for k in sorted(out)]
 
-    def match_data(self, data: bytes) -> list[tuple[str, str | None, int, str]]:
-        """(signature id, version, offset, text) for every match, ordered by offset then signature id. Raises
-        MatchTimeout when the rules take longer than MATCH_TIMEOUT_S on the data (the caller records it)."""
+    def _matches(self, data: bytes) -> list:
+        """(file index, match) of every rule that matches ``data``, in the order of the rule files and, within a
+        file, the order YARA reports them. One pass of one compiled set over the data (each rule file is a
+        namespace of it) instead of one pass per rule file: the matches are the same, a pass is the cost of the
+        data's size, and a scan of a firmware image made one per file per rule file. Without the combined set (it
+        does not compile, or a rule file times out) each file is matched on its own."""
         import yara
-        found: list[tuple[str, str | None, int, str]] = []
+        if self._combined is None:
+            try:
+                self._combined = yara.compile(filepaths={f"n{i}": p for i, p in enumerate(self.paths)}) \
+                    if len(self.paths) == len(self.rules) else False
+            except yara.Error:
+                self._combined = False
+        if self._combined:
+            try:
+                got = [(int(m.namespace[1:]), m) for m in self._combined.match(data=data, timeout=MATCH_TIMEOUT_S)]
+                got.sort(key=lambda t: t[0])  # (stable: YARA's own order within a file)
+                return got
+            except yara.TimeoutError:
+                pass  # which file is slow is told by matching them one by one (and raising for it)
         matches = []
         for i, rules in enumerate(self.rules):
             try:
@@ -118,6 +134,13 @@ class RuleSet:
             except yara.TimeoutError as exc:
                 raise MatchTimeout(f"YARA rules {self.files[i] if i < len(self.files) else i} took over "
                                    f"{MATCH_TIMEOUT_S} s") from exc
+        return matches
+
+    def match_data(self, data: bytes) -> list[tuple[str, str | None, int, str]]:
+        """(signature id, version, offset, text) for every match, ordered by offset then signature id. Raises
+        MatchTimeout when the rules take longer than MATCH_TIMEOUT_S on the data (the caller records it)."""
+        found: list[tuple[str, str | None, int, str]] = []
+        matches = self._matches(data)
         for idx, m in matches:
             ri = self.info.get(f"{idx}:{m.rule}")
             if ri is None:

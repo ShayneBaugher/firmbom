@@ -492,7 +492,9 @@ class Database:
         # The regex reports the longest anchor starting at each position; shorter
         # anchors that are prefixes of it are added through this map.
         self._anchor_ids: dict[str, tuple[str, ...]] = {
-            a: tuple(sorted({sid for b, sids in owners.items() if a.startswith(b) for sid in sids}))
+            # (the anchors that are prefixes of ``a``, looked up by prefix: a pass over every owner for every
+            # anchor was 2.9 million ``startswith`` calls)
+            a: tuple(sorted({sid for k in range(len(a) + 1) for sid in owners.get(a[:k], ())}))
             for a in owners
         }
         self._anchor_re: re.Pattern | None = None

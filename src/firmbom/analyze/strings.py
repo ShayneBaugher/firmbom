@@ -33,8 +33,7 @@ def extract_strings(path, offset: int = 0, length: int | None = None, min_len: i
     if start >= end:
         return []
     min_len = max(1, int(min_len or 1))
-    ascii_pat = re.compile(rb"[\x20-\x7e\t]{%d,}" % min_len)
-    wide_pat = re.compile(rb"(?:[\x20-\x7e\t]\x00){%d,}" % min_len)
+    ascii_pat, wide_pat = _patterns(min_len)
 
     results: list[tuple[int, str]] = []
     with open(path, "rb") as f:
@@ -45,6 +44,16 @@ def extract_strings(path, offset: int = 0, length: int | None = None, min_len: i
             results.extend(_scan(f, start, end, pat, wide, budget))
     results.sort(key=lambda t: t[0])
     return results[:MAX_STRINGS]
+
+
+def _patterns(min_len: int) -> tuple[re.Pattern, re.Pattern]:
+    """The run patterns. ``X{n,}`` and ``(?:X){n,}`` are written as n copies of X followed by ``X*`` (the same
+    language and the same greedy leftmost spans; the engine runs the plain sequence about three times faster than
+    the counted repeat of a two-byte group, which is most of the cost of a scan of an executable)."""
+    if min_len > 16:
+        return (re.compile(rb"[\x20-\x7e\t]{%d,}" % min_len), re.compile(rb"(?:[\x20-\x7e\t]\x00){%d,}" % min_len))
+    one, two = rb"[\x20-\x7e\t]", rb"[\x20-\x7e\t]\x00"
+    return (re.compile(one * min_len + one + b"*"), re.compile(two * min_len + b"(?:" + two + b")*"))
 
 
 def _pieces(s: int, e: int, cap: int, wide: bool) -> list[int]:
