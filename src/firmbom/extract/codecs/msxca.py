@@ -22,6 +22,8 @@ libfwnt and dissect.util (``tests/fixtures/cod4/README.md``).
 
 from __future__ import annotations
 
+from typing import Callable
+
 from . import CodecError, OutputLimit
 
 BLOCK = 1 << 16
@@ -189,10 +191,12 @@ def _table(lens: list[int]) -> list[int]:
     return table
 
 
-def _block(data: bytes, pos: int, out: bytearray, end: int, cross: int = 0) -> tuple[int, int]:
+def _block(data: bytes, pos: int, out: bytearray, end: int, cross: int = 0,
+           check: Callable[[], None] | None = None) -> tuple[int, int]:
     """Decode one block into ``out`` until it holds ``end`` bytes; (input position, unused bits in the window).
 
-    With ``cross`` (the total output size) the last match of the block may run past ``end`` (Windows encoders do that in\n    multi-block streams) but never past ``cross``."""
+    With ``cross`` (the total output size) the last match of the block may run past ``end`` (Windows encoders do that in\n    multi-block streams) but never past ``cross``. ``check`` (the caller's time and size check) is called at the start of the block and every 16,384
+    symbols; it may raise, and has no other effect on the output."""
     n = len(data)
     if pos + 256 > n:
         raise CodecError("Xpress-Huffman block header cut short")
@@ -209,7 +213,13 @@ def _block(data: bytes, pos: int, out: bytearray, end: int, cross: int = 0) -> t
     bitbuf = (word(pos) << 16) | word(pos + 2)
     pos += 4
     left = 32
+    ticks = 0
+    if check is not None:
+        check()
     while len(out) < end:
+        ticks += 1
+        if check is not None and not ticks & 0x3FFF:
+            check()
         if pos > n + 8:
             raise CodecError("Xpress-Huffman stream cut short")
         e = table[(bitbuf >> 17) & 0x7FFF]
@@ -266,7 +276,7 @@ def _block(data: bytes, pos: int, out: bytearray, end: int, cross: int = 0) -> t
     return pos, left
 
 
-def xpress_huffman(data: bytes, out_size: int) -> bytes:
+def xpress_huffman(data: bytes, out_size: int, check: Callable[[], None] | None = None) -> bytes:
     """Xpress-Huffman: one block (``out_size`` at most 65536, the unit WIM and NTFS-WOF chunks use) or a Windows
     multi-block stream (Prefetch, SuperFetch and hibernation data), where each block holds 64 KiB of output.
 
@@ -277,7 +287,7 @@ def xpress_huffman(data: bytes, out_size: int) -> bytes:
     when it has exactly ``out_size`` bytes and uses exactly all of ``data``."""
     if out_size <= BLOCK:
         out = bytearray()
-        _block(data, 0, out, out_size)
+        _block(data, 0, out, out_size, check=check)
         return bytes(out)
     last: CodecError | None = None
     for absolute in (False, True):
@@ -285,7 +295,7 @@ def xpress_huffman(data: bytes, out_size: int) -> bytes:
         try:
             while len(out) < out_size:
                 base = len(out) // BLOCK * BLOCK if absolute else len(out)
-                pos, _left = _block(data, pos, out, min(out_size, base + BLOCK), cross=out_size)
+                pos, _left = _block(data, pos, out, min(out_size, base + BLOCK), cross=out_size, check=check)
         except CodecError as e:
             last = e
             continue
