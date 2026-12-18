@@ -419,7 +419,9 @@ def _mips_learn(md, memo: dict, words: list[int], big_endian: bool) -> None:
     :class:`_AddressDependent` and nothing is recorded."""
     order = "big" if big_endian else "little"
     recs = _mips_decode(md, words, order, 0)
-    cand = [i for i, r in enumerate(recs) if r is not None and r[5]]
+    # (``ori`` and ``addiu`` take a literal: no address is in them, so only the other words with an immediate are
+    # decoded again)
+    cand = [i for i, r in enumerate(recs) if r is not None and r[5] and r[0] != 2]
     if cand:
         sub = [words[i] for i in cand]
         shifted = [(b, _mips_decode(md, sub, order, b, _mips_probe)) for b in (0x40, 0x10000000)]
