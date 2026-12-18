@@ -236,7 +236,7 @@ class GroupProposals:
         if unread:
             # listed by name and hash only: the content could not be read, so nothing in it was identified
             props["firmbom:unreadable_files"] = str(unread)
-        code = [(n, self._code_blob(n)) for n in nodes if n.fmt in (None, "data")]
+        code = [(n, self._code_blob(n)) for n in nodes if n.is_data]
         if any(info for _, info in code):
             # firmware for other processors: which CPU each image's own boot structure names
             props["firmbom:code_architectures"] = ", ".join(sorted({i["architecture"] for _, i in code if i}))

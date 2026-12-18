@@ -33,6 +33,11 @@ class Node:
     extracted: bool = False  # True if this node was unpacked into children
     meta: dict[str, Any] = field(default_factory=dict)
 
+    @property
+    def is_data(self) -> bool:
+        """A leaf no format claimed: unknown (`data`), or a raw image the engine only named (`meta['named_leaf']`)."""
+        return self.fmt in (None, "data") or "named_leaf" in self.meta
+
 
 # --- evidence & components ---------------------------------------------------
 

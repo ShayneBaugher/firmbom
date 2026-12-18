@@ -142,7 +142,7 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
     out = []
     checked = 0
     for n in tree.nodes:
-        if n.kind != "file" or n.extracted or n.rel is not None or n.fmt not in (None, "data") or n.size < 64:
+        if n.kind != "file" or n.extracted or n.rel is not None or not n.is_data or n.size < 64:
             continue
         checked += 1
         if checked > MAX_RAW_CHECKS:

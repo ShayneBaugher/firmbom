@@ -65,7 +65,7 @@ def _candidate_files(view, facts):
             size = node.size or 0
             if not MIN_FILE <= size <= MAX_FILE:
                 continue
-            if node.fmt in EXEC_FORMATS or (node.fmt in (None, "data") and node.root is None):
+            if node.fmt in EXEC_FORMATS or (node.is_data and node.root is None):
                 if node.fmt == "elf" and ((facts.elf(node) or {}).get("rust_deps")):
                     continue  # cargo-auditable list is authoritative
                 yield node, sorted(n.path for n in nodes)

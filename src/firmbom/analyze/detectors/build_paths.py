@@ -319,7 +319,7 @@ def detect_build_paths(view, facts) -> list[Candidate]:
             size = node.size or 0
             if not MIN_FILE <= size <= MAX_FILE:
                 continue
-            if node.fmt not in EXEC_FORMATS and not (node.fmt in (None, "data") and node.root is None):
+            if node.fmt not in EXEC_FORMATS and not (node.is_data and node.root is None):
                 continue
             try:
                 with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:

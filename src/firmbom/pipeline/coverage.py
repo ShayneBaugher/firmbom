@@ -18,7 +18,7 @@ def _opaque_bytes(tree: Tree, leafs: list, min_size: int = 1 << 20, samples: int
 
     total = 0
     for n in leafs:
-        if n.fmt not in (None, "data") or (n.size or 0) < min_size or not n.sha256:
+        if not n.is_data or (n.size or 0) < min_size or not n.sha256:
             continue
         try:
             with open(tree.blob_path(n), "rb") as f:
@@ -83,7 +83,7 @@ def _opaque_blob(view: ScanView, node) -> bool:
         # a carved stream's tail (past what its format consumed) is its parent's: unexplained when the parent
         # is an opaque blob, the parent format's own structure otherwise
         return _opaque_blob(view, view.tree.nodes[node.parent])
-    if node.fmt not in (None, "data"):
+    if not node.is_data:
         return False
     try:
         with open(view.tree.blob_path(node), "rb") as f:
