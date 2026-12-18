@@ -26,3 +26,11 @@ symlink.
 `late.txt` and a 4 KiB `fsyncme` with `conv=fsync` (a journal commit without a checkpoint) and power off without unmounting.
 `ext3_unclean_expect.json` is the manifest of the same tree plus those two files, taken from the source (`mktree.py manifest`).
 The journal of an ext3 volume is block-mapped; before this lane its replay failed ("journal superblock magic is wrong").
+
+## BFS (SCO UnixWare boot file system)
+
+`bfs_a.img.xz` (`mkfs.bfs -N 48 -V vol -F fsn IMG 8192`, util-linux 2.39) and `bfs_b.img.xz` (`mkfs.bfs -N 200 IMG 8192`), 4 MiB each,
+populated by the Ubuntu 6.8 kernel's `bfs` module in QEMU/TCG (`mkvm.sh NAME bfs 4M "<mkfs command>" fs/bfs/bfs defaults TREE`,
+tree from `bfstree.sh`: 14 files of 0 to 33,333 bytes, 25 small text files, 14-character and 1-character names; BFS holds only a
+root directory and names of up to 14 bytes). `bfs_expect.json` is the manifest of the source tree (`mktree.py manifest` of the
+unpacked tar), not firmbom's view.
