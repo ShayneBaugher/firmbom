@@ -398,6 +398,11 @@ def _zstd_decoder(folder: _Folder):
     return feed, flush
 
 
+def _is_filter(c: _Coder) -> bool:
+    """A coder that only rewrites its input (branch converters, Delta, ARM64, RISC-V, Swap2/4)."""
+    return c.cid in _BRANCH or c.cid in (DELTA, ARM64_7Z, SWAP2, SWAP4, RISCV_7Z)
+
+
 def _post_filter(c: _Coder, raw: bytes) -> bytes:
     """One filter coder (branch, delta, ARM64, Swap2/4) run over a whole decoded stream."""
     if c.cid == ARM64_7Z:
@@ -427,20 +432,32 @@ def _post_filter(c: _Coder, raw: bytes) -> bytes:
 
 def _staged_decoder(folder: _Folder, order: list[int], tick):
     """A chain that liblzma cannot run as one filter chain (the first coder is not LZMA, or two LZMA coders follow each
-    other): each coder is decoded as a folder of its own over the whole output of the one before; filters run over it."""
-    dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [folder.unpack_sizes[order[0]]]), tick)
+    other): each coder is decoded as a folder of its own over the whole output of the one before; filters run over it.
+    A filter may also come first (``7z a -m0=LZMA -m1=BCJ`` lists the filter second and so applies it to the packed
+    stream: decoding runs the filter over the pack stream, then LZMA): the packed stream is gathered and the filter
+    runs over it."""
+    filter_first = _is_filter(folder.coders[order[0]])
     parts: list[bytes] = []
+    if filter_first:
+        def feed(b: bytes) -> Iterator[bytes]:
+            parts.append(b)
+            return iter(())
 
-    def feed(b: bytes) -> Iterator[bytes]:
-        parts.extend(dec(b))
-        return iter(())
+        flush = None
+    else:
+        dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [folder.unpack_sizes[order[0]]]), tick)
+
+        def feed(b: bytes) -> Iterator[bytes]:
+            parts.extend(dec(b))
+            return iter(())
 
     def finish(written: int) -> bytes:
         raw = b"".join(parts)
-        raw += flush(len(raw))
-        for i in order[1:]:
+        if flush is not None:
+            raw += flush(len(raw))
+        for i in order[0 if filter_first else 1:]:
             c = folder.coders[i]
-            if c.cid in _BRANCH or c.cid in (DELTA, ARM64_7Z, SWAP2, SWAP4, RISCV_7Z):
+            if _is_filter(c):
                 raw = _post_filter(c, raw)
                 continue
             d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
