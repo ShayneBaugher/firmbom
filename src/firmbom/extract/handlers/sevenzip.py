@@ -430,6 +430,9 @@ def _post_filter(c: _Coder, raw: bytes) -> bytes:
     return res + raw[len(res):]  # the last few bytes a branch filter holds back pass through unchanged
 
 
+STAGE_SLACK = 64  # an LZMA1 stream without an end marker may decode a few bytes of the range coder's flush past its size
+
+
 def _staged_decoder(folder: _Folder, order: list[int], tick):
     """A chain that liblzma cannot run as one filter chain (the first coder is not LZMA, or two LZMA coders follow each
     other): each coder is decoded as a folder of its own over the whole output of the one before; filters run over it.
@@ -450,31 +453,31 @@ def _staged_decoder(folder: _Folder, order: list[int], tick):
         dec, flush = _decoder(_Folder([folder.coders[order[0]]], [], [0], [first_cap]), tick)
 
         def feed(b: bytes) -> Iterator[bytes]:
-            for piece in dec(b):  # a coder stage may not produce more than the header says it does
+            for piece in dec(b):
                 got[0] += len(piece)
-                if got[0] > first_cap:
-                    raise _Bad("a coder produced more than its stated size")
+                if got[0] > first_cap + STAGE_SLACK:
+                    raise _Bad(f"a coder produced more than its stated size ({first_cap})")
                 parts.append(piece)
             return iter(())
 
     def finish(written: int) -> bytes:
         raw = b"".join(parts)
         if flush is not None:
-            raw += flush(len(raw))
+            raw = (raw + flush(len(raw)))[:first_cap]
         for i in order[0 if filter_first else 1:]:
             c = folder.coders[i]
             if _is_filter(c):
                 raw = _post_filter(c, raw)
                 continue
-            d2, f2 = _decoder(_Folder([c], [], [0], [folder.unpack_sizes[i]]), tick)
+            cap = folder.unpack_sizes[i]
+            d2, f2 = _decoder(_Folder([c], [], [0], [cap]), tick)
             out, n = [], 0
             for piece in d2(raw):
                 n += len(piece)
-                if n > folder.unpack_sizes[i]:
-                    raise _Bad("a coder produced more than its stated size")
+                if n > cap + STAGE_SLACK:
+                    raise _Bad(f"a coder produced more than its stated size ({cap})")
                 out.append(piece)
-            tail = f2(n)
-            raw = b"".join(out) + tail
+            raw = (b"".join(out) + f2(n))[:cap]
         return raw[written:]
 
     return feed, finish
