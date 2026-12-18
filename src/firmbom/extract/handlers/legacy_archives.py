@@ -265,14 +265,18 @@ def parse_lha_header(f, pos: int, end: int):
         w = 2 if level == 2 else 4
         if level == 3:
             p = 28
+        closed = False
         while p + w <= total:
             sz = int.from_bytes(raw[p:p + w], "little")
             if sz == 0:
+                closed = True
                 break
             if sz < w + 1 or p + sz > total:
                 break
             _ext(ent, raw[p + w:p + sz])
             p += sz
+        if level == 2 and not closed and p == total and read_at(f, pos + total, 2) == b"\0\0":
+            total += 2  # OS-9 LHA leaves the closing zero word out of the header size
         ent["data"] = pos + total
     else:
         raise NotThisFormat("unknown LHA header level")
@@ -345,7 +349,8 @@ class Lzh(Handler):
 
     @staticmethod
     def _one(f, e: dict, ctx: ExtractContext) -> None:
-        name = (e["dir"] + e["name"]).replace("\\", "/") if e["dir"] else e["name"].replace("\\", "/")
+        d = e["dir"].replace("\\", "/")
+        name = (d if d.endswith("/") else d + "/") + e["name"].replace("\\", "/") if d else e["name"].replace("\\", "/")
         method = e["method"]
         meta = {"mtime": e["mtime"]} if e["mtime"] else {}
         mode = e["mode"] & 0xFFF if e["mode"] else None
@@ -384,7 +389,28 @@ class Lzh(Handler):
             ctx.add_other(name, "lzh-crc-mismatch")
             ctx.warn(f"{name}: CRC-16 mismatch after extraction; content not stored")
             return
+        if e["os"] == b"m":
+            data = _strip_macbinary(data, e["name"])
         ctx.add_file(name, data, mode=mode, meta=meta)
+
+
+def _strip_macbinary(data: bytes, name: str) -> bytes:
+    """MacLHA (OS id ``m``) puts a 128-byte MacBinary header before the data fork; keep the data fork only.
+
+    There is no magic: the header is taken only when its fixed fields are zero, its name equals the member name and its two
+    fork lengths add up to the rest of the data, less padding to a multiple of 128 (the checks MacLHA's own output satisfies).
+    """
+    if len(data) < 128 or data[0] or data[0x4A] or data[0x52] or data[0x63:0x65] != b"\0\0" or any(data[0x65:0x80]):
+        return data
+    n = data[1]
+    raw = name.rsplit("/", 1)[-1].encode("cp932", "replace")
+    if not 1 <= n <= 63 or data[2:2 + n] != raw or any(data[2 + n:0x41]):
+        return data
+    dl, rl = struct.unpack_from(">II", data, 0x53)
+    rest = len(data) - 128
+    if not 0 <= rest - dl - rl < 256 or rest % 128:  # the forks, padded to a multiple of 128
+        return data
+    return data[128:128 + dl]
 
 
 # ------------------------------------------------------------------------------------------------- ARJ
