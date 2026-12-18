@@ -51,3 +51,10 @@ sparse file with a 1.5 MB hole, random data); `mkvm.sh f2fs_rle f2fs 64M "mkfs.f
 "compress_algorithm=lzo-rle,compress_extension=*,compress_mode=fs,compress_log_size=2" TREE` (f2fs-tools 1.16, Ubuntu 6.8 kernel
 in QEMU/TCG) so the kernel compressed every file with its own `lzo-rle`. `f2fs_lzorle_expect.json` is the manifest of the source
 tree. The decoder test patches `f2fs.decompress_cluster` in process (handlers run un-isolated).
+
+## EROFS plain chunk format (no chunk index)
+
+`erofs_chunk_plain.img.xz`: `mkfs.erofs --chunksize=4096 IMG TREE` (erofs-utils 1.7.1) on the `smalltree.sh` tree (`mkerofs.sh`); the
+file's chunks are a table of 4-byte block addresses (no `CHUNK_INDEXES` flag). `erofs_chunk_plain_expect.json` is the manifest of the
+source tree. `erofs.py` (not this lane's scope) reports such files as "chunk-based file without an index table"; the test is
+`xfail` until the patch in `docs/lanes/fs10.md` is applied there.

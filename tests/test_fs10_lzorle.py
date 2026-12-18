@@ -97,3 +97,16 @@ def test_round_trip_against_the_lzo_library_for_plain_streams():
     comp = lzallright.LZOCompressor().compress(data)
     assert fs10_lzorle.decompress(bytes(comp), len(data) + 10) == data
     assert struct.calcsize("<H") == 2
+
+
+@pytest.mark.xfail(reason="erofs.py (u2/android scope) reports chunk-based files without an index table; patch in docs/lanes/fs10.md",
+                   strict=False)
+def test_erofs_plain_chunk_format_files_are_read(tmp_path):
+    p = tmp_path / "v.img"
+    p.write_bytes(lzma.decompress((FIX / "erofs_chunk_plain.img.xz").read_bytes()))
+    tree = Extractor(tmp_path / "w").scan(p)
+    want = json.loads((FIX / "erofs_chunk_plain_expect.json").read_text())
+    got = {n.path[len("v.img/"):]: n for n in tree.nodes if n.path.startswith("v.img/")}
+    for rel, w in want.items():
+        if w[0] == "file":
+            assert hashlib.sha256(tree.blob_path(got[rel]).read_bytes()).hexdigest() == w[1], rel
