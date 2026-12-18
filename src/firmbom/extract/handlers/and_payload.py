@@ -8,9 +8,12 @@ DISCARD) into ``<name>.img``. What the payload carries to check the result is us
 
 A partition that fails either check is not emitted (a decoder's output counts only when a checksum agrees) and the
 failure is named in a warning and in the metadata. A partition that has delta operations (SOURCE_COPY, SOURCE_BSDIFF,
-PUFFDIFF, BROTLI_BSDIFF, ZUCCHINI, LZ4DIFF_*, the deprecated MOVE/BSDIFF) is closed: it is patched onto the build
-named by ``old_partition_info.hash``, which is not in the payload, so the metadata lists its name and the hash of the
-base it needs. The manifest's block size, minor version, partial-update flag, security patch level, maximum timestamp,
+BROTLI_BSDIFF, PUFFDIFF, ZUCCHINI, LZ4DIFF_*, the deprecated MOVE/BSDIFF) is patched onto the build named by
+``old_partition_info.hash``, which is not in the payload. When the payload is the scanned input and a file beside it
+has that hash (``eng13_payloaddelta.py``), SOURCE_COPY, SOURCE_BSDIFF and BROTLI_BSDIFF (bsdiff patches,
+``eng13_bspatch.py``) are applied to it and the result is checked like a full partition. Otherwise (no such file, or an
+operation that is not applied: PUFFDIFF, ZUCCHINI, LZ4DIFF_*, MOVE, BSDIFF) the partition is closed and the metadata
+lists its name and the hash of the base it needs. The manifest's block size, minor version, partial-update flag, security patch level, maximum timestamp,
 dynamic-partition groups, VABC settings, APEX table and signature blob location are recorded.
 
 Layout: ``system/update_engine/update_metadata.proto`` and the payload header description in
@@ -24,9 +27,13 @@ import bz2
 import hashlib
 import lzma
 import struct
+from contextlib import nullcontext
+from pathlib import Path
 from typing import Any, BinaryIO, Iterator
 
 from ..base import CHUNK, ExtractContext, Handler, LimitExceeded, NotThisFormat, read_at
+from . import eng13_payloaddelta
+from .eng13_payloaddelta import DELTA_OPS, MAX_PATCH
 from .partitions import budget, file_end, safe_name
 
 MAGIC = b"CrAU"
@@ -98,7 +105,8 @@ def _extent(buf: bytes) -> tuple[int, int]:
 
 
 def _operation(buf: bytes) -> dict[str, Any]:
-    op: dict[str, Any] = {"type": 0, "off": 0, "len": 0, "dst": [], "sha": b"", "src": False}
+    op: dict[str, Any] = {"type": 0, "off": 0, "len": 0, "dst": [], "sha": b"", "src": False, "src_ext": [],
+                          "src_sha": b"", "dst_len": 0}
     for fno, wt, v in _fields(buf):
         if wt == 0 and fno == 1:
             op["type"] = v
@@ -108,10 +116,15 @@ def _operation(buf: bytes) -> dict[str, Any]:
             op["len"] = v
         elif wt == 2 and fno == 4:
             op["src"] = True
+            op["src_ext"].append(_extent(v))
         elif wt == 2 and fno == 6:
             op["dst"].append(_extent(v))
+        elif wt == 0 and fno == 7:
+            op["dst_len"] = v
         elif wt == 2 and fno == 8:
             op["sha"] = v
+        elif wt == 2 and fno == 9:
+            op["src_sha"] = v
     return op
 
 
@@ -268,17 +281,35 @@ class _Extents:
             self.cur += k
 
 
-def _closed_reason(part: dict[str, Any]) -> str | None:
-    kinds = sorted({OP_NAMES.get(op["type"], f"type {op['type']}") for op in part["ops"] if op["type"] not in FULL_OPS})
+def _kinds(part: dict[str, Any]) -> list[str]:
+    return sorted({OP_NAMES.get(op["type"], f"type {op['type']}") for op in part["ops"] if op["type"] not in FULL_OPS})
+
+
+def _applicable(part: dict[str, Any]) -> bool:
+    """A delta partition whose every operation is one this reader can apply onto a base."""
+    return any(op["type"] in DELTA_OPS for op in part["ops"]) and all(
+        op["type"] in FULL_OPS or op["type"] in DELTA_OPS for op in part["ops"])
+
+
+def _closed_reason(part: dict[str, Any], looked: int | None = None) -> str | None:
+    kinds = _kinds(part)
     if not kinds:
         return None
     base = part["old"].get("hash")
     need = f"the base build with partition hash {base}" if base else "the previous build's partition"
-    return f"incremental update ({', '.join(kinds)}): patched onto {need}, which is not in the payload"
+    why = f"incremental update ({', '.join(kinds)}): patched onto {need}, which is not in the payload"
+    if looked is not None:
+        why += (f"; no file beside the input has that hash ({looked} hashed)" if looked
+                else "; no file beside the input could be the base")
+    elif not _applicable(part):
+        why += "; this reader applies SOURCE_COPY, SOURCE_BSDIFF and BROTLI_BSDIFF only"
+    return why
 
 
-def _build(ctx: ExtractContext, f: BinaryIO, base: int, end: int, bs: int, part: dict[str, Any], tmp) -> dict[str, Any]:
-    """Rebuild one full partition into ``tmp``; returns its metadata. Raises ValueError with the reason on failure."""
+def _build(ctx: ExtractContext, f: BinaryIO, base: int, end: int, bs: int, part: dict[str, Any], tmp,
+           delta: Path | None = None) -> dict[str, Any]:
+    """Rebuild one partition into ``tmp``; returns its metadata. Raises ValueError with the reason on failure.
+    ``delta``: the base partition image that SOURCE_* operations are applied to."""
     ops = part["ops"]
     top = max((s + n for op in ops for s, n in op["dst"]), default=0)
     if any(s == HOLE or s + n > (1 << 40) for op in ops for s, n in op["dst"]):
@@ -288,8 +319,9 @@ def _build(ctx: ExtractContext, f: BinaryIO, base: int, end: int, bs: int, part:
         raise ValueError("the partition has no destination blocks")
     if size > budget(ctx):
         raise LimitExceeded(f"partition {part['name']!r} of {size} bytes exceeds the output budget")
-    checked = bad = 0
-    with open(tmp, "w+b") as out:
+    checked = bad = src_checked = src_bad = 0
+    bsize = eng13_payloaddelta.size_of(part)
+    with open(tmp, "w+b") as out, (open(delta, "rb") if delta is not None else nullcontext()) as bf:
         out.truncate(size)
         for op in ops:
             ctx.check()
@@ -301,6 +333,21 @@ def _build(ctx: ExtractContext, f: BinaryIO, base: int, end: int, bs: int, part:
                 raise ValueError("operation data lies past the end of the payload (payload truncated)")
             sha = hashlib.sha256()
             ext = _Extents(out, op["dst"], bs)
+            if t in DELTA_OPS:
+                if bf is None or n > MAX_PATCH:
+                    raise ValueError("a delta operation has no base image to apply to")
+
+                def blob(pos=pos, n=n, sha=sha) -> bytes:
+                    data = read_at(f, pos, n)
+                    sha.update(data)
+                    return data
+                c, b = eng13_payloaddelta.apply(ctx, op, blob, bf, bsize, bs, ext, Path(tmp).parent)
+                src_checked += c
+                src_bad += b
+                if n and len(op["sha"]) == 32:
+                    checked += 1
+                    bad += sha.digest() != op["sha"]
+                continue
             try:
                 for piece in _blob_pieces(f, pos, n, t, sha):
                     ext.write(piece)
@@ -314,6 +361,8 @@ def _build(ctx: ExtractContext, f: BinaryIO, base: int, end: int, bs: int, part:
     if bad:
         raise ValueError(f"{bad} of {checked} operation blobs fail their SHA-256")
     res: dict[str, Any] = {"size": size, "operations": len(ops), "operation_hashes_checked": checked}
+    if delta is not None:
+        res.update(base_image=delta.name, source_hashes_checked=src_checked, source_hashes_mismatch=src_bad)
     want = part["new"].get("hash")
     if want:
         h = hashlib.sha256()
@@ -339,6 +388,7 @@ class AndroidPayload(Handler):
     fmt = "android-ota"
     magics = [(0, MAGIC)]
     priority = 70  # above the older android-ota reader, which this one supersedes
+    sibling_pattern = staticmethod(lambda name: ".*")  # the files beside the input: a base image for delta operations
 
     @staticmethod
     def _header(f: BinaryIO, offset: int, end: int) -> tuple[int, int] | None:
@@ -374,6 +424,8 @@ class AndroidPayload(Handler):
                 raise NotThisFormat(f"bad payload block size {bs}")
             base = offset + 24 + mlen + sig
             work = ctx.tempdir()
+            names = [n for n in m.info.get("siblings", ()) if isinstance(n, str)] if offset == 0 else []
+            hashed: dict[tuple[str, int], str] = {}  # (file, size) -> SHA-256, shared by the partitions
             done: list[dict[str, Any]] = []
             closed: list[dict[str, str]] = []
             for idx, part in enumerate(man["partitions"], 1):
@@ -382,9 +434,15 @@ class AndroidPayload(Handler):
                 why = _closed_reason(part)
                 label = safe_name(name, f"partition{idx}")
                 tmp = work / f"part{idx}.tmp"
-                if not why:
+                basefile = None
+                if why and names and _applicable(part):
+                    basefile, looked = eng13_payloaddelta.find_base(ctx, part, Path(src).parent, names, hashed)
+                    if basefile is None:
+                        why = _closed_reason(part, looked)
+                if not why or basefile is not None:
+                    why = None
                     try:
-                        res = _build(ctx, f, base, end, bs, part, tmp)
+                        res = _build(ctx, f, base, end, bs, part, tmp, basefile)
                     except ValueError as e:
                         why = f"not rebuilt: {e}"
                         tmp.unlink(missing_ok=True)
