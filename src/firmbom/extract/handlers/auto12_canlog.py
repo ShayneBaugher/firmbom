@@ -27,6 +27,7 @@ import struct
 import zlib
 
 from ..base import Handler, NotThisFormat, read_at
+from .auto13_blfbus import BusAcc
 
 MAX_KEYS = 100_000  # distinct (channel, id) pairs listed
 MAX_LINE = 4096
@@ -152,7 +153,7 @@ class Blf(Handler):
             avail = remaining if length is None else min(length, remaining)
             acc = _Acc()
             types: dict[int, int] = {}
-            state = {"inflated": 0, "containers": 0, "bad": 0, "objects": 0, "pending": b"", "mismatch": 0}
+            state = {"inflated": 0, "containers": 0, "bad": 0, "objects": 0, "pending": b"", "mismatch": 0, "bus": BusAcc(acc)}
             pos = hsize
             consumed = hsize
             f.seek(offset + hsize)
@@ -202,6 +203,7 @@ class Blf(Handler):
         if state["mismatch"]:
             ctx.meta["blf_container_size_mismatches"] = state["mismatch"]
         acc.publish(ctx, "blf")
+        state["bus"].publish(ctx)
         ctx.add_file("summary.txt", ("\n".join(f"{k}\t{v}" for k, v in ctx.meta.items()) + "\n").encode())
 
     def _container(self, body, state, types, acc, ctx):
@@ -250,7 +252,7 @@ class Blf(Handler):
         n = len(buf)
         while pos + OBJ_BASE.size <= n:
             if buf[pos:pos + 4] != b"LOBJ":
-                nxt = buf.find(b"LOBJ", pos, pos + 8)  # padding between objects
+                nxt = buf.find(b"LOBJ", pos, pos + 12)  # padding between objects (up to 8 zero bytes seen from writers)
                 if nxt < 0:
                     if buf[pos:].strip(b"\0"):
                         ctx.warn("blf: bytes that are not an object inside a container; the rest is skipped")
@@ -266,6 +268,8 @@ class Blf(Handler):
             types[otype] = types.get(otype, 0) + 1
             if otype in (1, 86, 73, 100, 101) and hver in (1, 2):
                 self._can(buf, pos, osize, otype, hver, acc)
+            else:
+                state["bus"].add(otype, buf, pos, osize, hver)
             pos += osize
             ctx.check()
         return pos
