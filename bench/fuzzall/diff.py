@@ -102,7 +102,7 @@ def cmd_report(lst: str, ref: str, fb: str, md: str | None) -> int:
                 c["missing_bytes"][tool] += sum(x[1] for x in miss)
                 if len(c["examples"][tool]) < 2:
                     c["examples"][tool].append(Path(s).name)
-    tools = ["7z", "unblob", "binwalk"]
+    tools = ["7z", "unblob", "binwalk", "bsdtar"]
     lines = ["| class | samples | firmbom fmt | " + " | ".join(f"{t} gaps (files, KiB)" for t in tools) + " | firmbom errors |",
              "|---|---|---|" + "---|" * len(tools) + "---|"]
     for name in sorted(classes):

@@ -26,6 +26,8 @@ CMD = {
     # unblob 26.x refuses to write into a directory that exists ("-f" then makes it skip the sample silently): it is
     # given a path that does not exist yet (see FRESH below)
     "unblob": lambda s, o: ["unblob", "-e", o, s],
+    # libarchive's bsdtar reads tar, cpio, ar, rpm, zip and the stream compressors; -P keeps member names as written
+    "bsdtar": lambda s, o: ["bsdtar", "-x", "-f", s, "-C", o, "--no-same-owner", "--no-same-permissions"],
     "binwalk": lambda s, o: ["binwalk", "-e", "-q", "--run-as=root", "-C", o, s],
 }
 
