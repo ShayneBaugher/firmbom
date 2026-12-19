@@ -1,0 +1,14 @@
+{
+ "xz-arm64-delta3.xz": {
+  "stream": "64cd99a2ee940b97a1a1ab9d58fa63945332ec3a7d9789d6b9142780c979a3d5"
+ },
+ "xz-delta1-arm64-sha256-blocks.xz": {
+  "stream": "64cd99a2ee940b97a1a1ab9d58fa63945332ec3a7d9789d6b9142780c979a3d5"
+ },
+ "xz-delta2-arm64.xz": {
+  "stream": "64cd99a2ee940b97a1a1ab9d58fa63945332ec3a7d9789d6b9142780c979a3d5"
+ },
+ "xz-delta4-arm64-crc64.xz": {
+  "stream": "64cd99a2ee940b97a1a1ab9d58fa63945332ec3a7d9789d6b9142780c979a3d5"
+ }
+}

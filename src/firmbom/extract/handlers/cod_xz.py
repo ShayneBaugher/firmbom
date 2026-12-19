@@ -5,8 +5,7 @@ the filter chain, LZMA2 data, padding, check), index, footer. The LZMA2 data is 
 filters it lacks (ARM64, id 0x0A; RISC-V, id 0x0B) are run by ``cod_filters`` on the result. Every block's check (CRC-32, CRC-64,
 SHA-256) is verified, and so are the header and index CRCs and the sizes the index lists.
 
-Only a filter chain whose unsupported filter comes first (xz and 7-Zip always write it first) is decoded; others are
-named and left. No handler of its own.
+The unsupported filter may sit anywhere before LZMA2; filters listed before it must be Delta (`xz --delta=dist=N --arm64\n--lzma2`, run by `cod15_xzchain`), those after it go to liblzma. Other arrangements are named and left. No handler of its own.
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ import zlib
 from typing import Iterator
 
 from ..base import read_at
+from .cod15_xzchain import post_filter
 from .cod_filters import Arm64, Riscv
 from .cod_stream import OUT_STEP, READ_STEP
 
@@ -103,17 +103,31 @@ def needs_own(f, offset: int) -> list[str] | None:
 
 
 def _chain(filters: list[tuple[int, bytes]]):
-    """(liblzma raw filter list, own filter object or None) for a block's chain, in decoding terms."""
+    """(liblzma raw filter list, own filter object or None, filters to run after it) for a block's chain, in decoding terms.
+    The own filter (ARM64, RISC-V) may sit anywhere before LZMA2; those listed before it are Delta filters run by this module
+    on its output, those listed after it go to liblzma together with LZMA2."""
     if not filters or filters[-1][0] != FILTER_LZMA2:
         raise XzError("the last filter is not LZMA2")
     own = None
+    post: list = []
+    mid = filters[:-1]
+    idx = [i for i, (fid, _) in enumerate(mid) if fid in OWN_FILTERS]
+    if len(idx) > 1:
+        raise XzError("two filters this decoder runs itself in one chain")
+    if idx:
+        k = idx[0]
+        fid, props = mid[k]
+        if len(props) not in (0, 4):
+            raise XzError(f"{OWN_FILTERS[fid]} filter with odd properties")
+        own = (Arm64 if fid == 0x0A else Riscv)(struct.unpack("<I", props)[0] if props else 0)
+        try:
+            post = [post_filter(f, p) for f, p in reversed(mid[:k])]
+        except ValueError as e:
+            raise XzError(f"{OWN_FILTERS[fid]} filter in an arrangement this decoder does not run ({e})") from None
+        mid = mid[k + 1:]
     lib: list[dict] = []
-    for i, (fid, props) in enumerate(filters[:-1]):
-        if fid in OWN_FILTERS:
-            if i != 0 or len(props) not in (0, 4):
-                raise XzError(f"{OWN_FILTERS[fid]} filter in an arrangement this decoder does not run")
-            own = (Arm64 if fid == 0x0A else Riscv)(struct.unpack("<I", props)[0] if props else 0)
-        elif fid in LIBLZMA:
+    for fid, props in mid:
+        if fid in LIBLZMA:
             if fid == 0x03:
                 lib.append({"id": lzma.FILTER_DELTA, "dist": (props[0] + 1) if props else 1})
             elif props:
@@ -125,7 +139,7 @@ def _chain(filters: list[tuple[int, bytes]]):
     ds = lzma._decode_filter_properties(lzma.FILTER_LZMA2, filters[-1][1])  # noqa: SLF001 - liblzma's own props decoder
     if ds.get("dict_size", 0) > DICT_CAP:
         raise XzError("LZMA2 dictionary larger than the decoder's cap")
-    return lib + [ds], own
+    return lib + [ds], own, post
 
 
 def streams(f, start: int, end: int, state: dict) -> Iterator[bytes]:
@@ -155,7 +169,7 @@ def streams(f, start: int, end: int, state: dict) -> Iterator[bytes]:
                 break
             hlen = (first[0] + 1) * 4
             bh = block_header(read_at(f, cur, hlen))
-            lib, own = _chain(bh["filters"])
+            lib, own, post = _chain(bh["filters"])
             dec = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=lib)
             body = cur + hlen
             c_crc = zlib.crc32(b"")
@@ -175,6 +189,8 @@ def streams(f, start: int, end: int, state: dict) -> Iterator[bytes]:
                 if out:
                     if own is not None:
                         out = own.run(out)
+                        for pf in post:
+                            out = pf.run(out)
                     produced += len(out)
                     c_crc = zlib.crc32(out, c_crc)
                     if check == 4:
@@ -185,6 +201,8 @@ def streams(f, start: int, end: int, state: dict) -> Iterator[bytes]:
                         yield out
             if own is not None:
                 tail = own.run(b"", True)
+                for pf in post:
+                    tail = pf.run(tail, True)
                 if tail:
                     produced += len(tail)
                     c_crc = zlib.crc32(tail, c_crc)
