@@ -5,7 +5,8 @@
 LIST.txt holds one sample path per line. For each sample and tool (7z, unblob, binwalk) the tool extracts into a fresh
 directory under WORKROOT (a timeout of 180 s each); the manifest records every regular non-empty file as
 [relative path, size, sha256]. The extraction directory is removed afterwards. Results are merged into OUT.json,
-keyed by sample path, so an interrupted run resumes."""
+keyed by sample path, so an interrupted run resumes. unblob is given a fresh, not yet existing directory under /tmp
+(it refuses an existing one and fails on a /mnt drive mount)."""
 
 from __future__ import annotations
 
@@ -15,12 +16,16 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 TIMEOUT = 180
+FRESH = {"unblob"}  # tools whose output directory must not exist before the run
 CMD = {
     "7z": lambda s, o: ["7z", "x", "-y", "-bd", "-aou", f"-o{o}", s],
-    "unblob": lambda s, o: ["unblob", "-e", o, "-f", s],
+    # unblob 26.x refuses to write into a directory that exists ("-f" then makes it skip the sample silently): it is
+    # given a path that does not exist yet (see FRESH below)
+    "unblob": lambda s, o: ["unblob", "-e", o, s],
     "binwalk": lambda s, o: ["binwalk", "-e", "-q", "--run-as=root", "-C", o, s],
 }
 
@@ -63,9 +68,15 @@ def main() -> int:
         for tool in tools:
             if tool in rec:
                 continue
-            o = os.path.join(work, tool)
-            wipe(o)
-            os.makedirs(o, exist_ok=True)
+            if tool in FRESH:
+                # a path that does not exist, on the Linux file system: unblob creates directories with modes that a
+                # /mnt/<drive> mount refuses ("Permission denied"); the outputs are small and wiped after the run
+                scratch = tempfile.mkdtemp(prefix="refrun-")
+                o = os.path.join(scratch, tool)
+            else:
+                o = os.path.join(work, tool)
+                wipe(o)
+                os.makedirs(o, exist_ok=True)
             t0 = time.time()
             try:
                 p = subprocess.run(CMD[tool](s, o), capture_output=True, timeout=TIMEOUT, cwd=work)
@@ -75,7 +86,7 @@ def main() -> int:
             except FileNotFoundError:
                 rc = "missing"
             rec[tool] = {"rc": rc, "secs": round(time.time() - t0, 1), "files": manifest(o)}
-            wipe(o)
+            wipe(scratch if tool in FRESH else o)
         json.dump(res, open(outp, "w"))
     return 0
 
