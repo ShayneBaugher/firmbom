@@ -149,7 +149,7 @@ def _inflate(f, s: _Seg, size: int, ctx) -> bytes | None:
 
 
 class _Group:
-    __slots__ = ("dg", "idx", "name", "flags", "rid", "size", "declared", "derived", "master", "vlsd", "channels")
+    __slots__ = ("dg", "idx", "name", "flags", "rid", "size", "declared", "derived", "master", "vlsd", "channels", "svl")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -227,6 +227,7 @@ def describe(f, size: int, ctx, unfin: int) -> None:
                         f"{','.join(f'{k2}x{v}' for k2, v in sorted(kinds.items())) or '-'}\t{stored}\t{data}")
     if len(rows) > 1:
         ctx.add_file("structure.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
+    _vlsd_table(f, size, ctx, dg_info, budget)
     ctx.meta.update(mdf_data_groups=len(dg_info), mdf_unsorted_data_groups=unsorted, mdf_compressed_blocks=compressed,
                     mdf_data_bytes=total_data, mdf_records=total_records,
                     mdf_master_channels=sum(g.master for g in groups), mdf_vlsd_channels=sum(g.vlsd for g in groups),
@@ -237,6 +238,55 @@ def describe(f, size: int, ctx, unfin: int) -> None:
         left = [v for b, v in _UNFIN.items() if unfin & b and b not in (0x1, 0x4)]
         if left:
             ctx.warn("mdf4: unfinalized updates not repaired here: " + ", ".join(left))
+
+
+def _sd_entries(blob: bytes, ctx) -> tuple[int, int, int, bool]:
+    """(entries, shortest, longest, intact) of a signal-data stream: each entry is a 4-byte length then that many bytes."""
+    pos, n, count, lo, hi = 0, len(blob), 0, 1 << 32, 0
+    while pos + 4 <= n:
+        if count % 4096 == 4095:
+            ctx.check()
+        ln = struct.unpack_from("<I", blob, pos)[0]
+        if pos + 4 + ln > n:
+            return count, lo if count else 0, hi, False
+        pos += 4 + ln
+        count, lo, hi = count + 1, min(lo, ln), max(hi, ln)
+    return count, lo if count else 0, hi, pos == n
+
+
+def _vlsd_table(f, size: int, ctx, dg_info, budget: int) -> None:
+    """``vlsd.txt``: one row per variable-length channel whose values sit in ##SD blocks (MDF 4.0 style, ``cn_data``)."""
+    rows = ["data_group\tgroup\tchannel\tdata_blocks\tstored_bytes\tentries\tshortest\tlongest\tdeclared_records\tstatus"]
+    for n, (_dg, _rid, _segs, gl) in enumerate(dg_info):
+        for g in gl:
+            for name, link in g.svl:
+                ctx.check()
+                h = _head(f, link, size)
+                if h is None or h[0] == b"##CG":
+                    continue  # another channel group carries the values (counted in structure.txt)
+                segs = _segments(f, link, size, ctx)
+                stored = sum(s.stored for s in segs)
+                data = sum(s.data for s in segs)
+                if not segs or any(s.cut or s.kind not in ("SD", "DZ") for s in segs):
+                    status, ent = "not counted (blocks missing or cut)", None
+                elif data > budget:
+                    status, ent = "not counted (inflate limit)", None
+                else:
+                    budget -= data
+                    parts = [_inflate(f, s, size, ctx) for s in segs]
+                    if any(p is None for p in parts):
+                        status, ent = "not counted (a block disagrees with its declared length)", None
+                    else:
+                        ent = _sd_entries(b"".join(parts), ctx)
+                        status = ("verified" if ent[3] and ent[0] == g.declared else
+                                  "entries differ from the record count" if ent[3] else "damaged entry stream")
+                rows.append(f"{n}\t{g.idx}\t{name.replace(chr(9), ' ')}\t{len(segs)}\t{stored}\t"
+                            f"{'' if ent is None else ent[0]}\t{'' if ent is None else ent[1]}\t{'' if ent is None else ent[2]}\t"
+                            f"{g.declared}\t{status}")
+                if len(rows) > MAX_BLOCKS:
+                    break
+    if len(rows) > 1:
+        ctx.add_file("vlsd.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
 
 
 def _status(g: _Group, unfin: int, note: str | None) -> str:
@@ -266,7 +316,7 @@ def _groups(f, cg: int, size: int, ctx, dg_idx: int, rid_size: int) -> list[_Gro
             break
         rid, cycles, flags, _sep, _r, dbytes, ibytes = struct.unpack("<QQHHIII", d)
         g = _Group(dg=dg_idx, idx=len(out), name=_plain(_text(f, h[2][2], size)), flags=flags, rid=rid,
-                   size=dbytes + ibytes, declared=cycles, derived=None, master=0, vlsd=0)
+                   size=dbytes + ibytes, declared=cycles, derived=None, master=0, vlsd=0, svl=[])
         cn, cnseen = h[2][1], set()
         while cn and cn not in cnseen and len(cnseen) < MAX_BLOCKS:
             ctx.check()
@@ -277,6 +327,8 @@ def _groups(f, cg: int, size: int, ctx, dg_idx: int, rid_size: int) -> list[_Gro
             ctype = _read(f, cn + 24 + 8 * len(c[2]), 1)[:1] or b"\xff"
             g.master += ctype[0] in (2, 3)
             g.vlsd += ctype[0] in (1, 7)
+            if ctype[0] == 1 and len(c[2]) > 5 and c[2][5]:  # signal data (##SD, ##DZ, ##DL) or a VLSD channel group
+                g.svl.append((_plain(_text(f, c[2][2], size)), c[2][5]))
             cn = c[2][0]
         out.append(g)
         cg = h[2][0]
