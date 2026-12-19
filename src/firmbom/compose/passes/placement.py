@@ -12,33 +12,24 @@ from ...core.names import (ALIASES, base_name as _base, norm as _norm, hint_in_n
 from ...core.versions import (SO_RELEASE as _SO_RELEASE, release_named as _release_named, release_off_series as _release_off_series,
                              upstream_version, versions_agree)
 from ..comp import _Comp, _recipe_of
+from .memberindex import MemberIndex
 from ..passes.unowned import (LIB_EXT, _DWZ_PACKAGE, _SO_SUFFIX)
 from ..passes.notices import (_RECIPE_PREFIX, _add_prop, _two_projects, names_match)
 
 _SLASHES: dict[Any, int] = {}
+_MEMBER_TABLES: dict[int, MemberIndex] = {}
 
 
 def _member_hits(index, parts: list[str], plugin_dir: bool) -> list:
     """Each project signature whose member list names the file: ``(signature, its components, its most specific
     matching pattern)`` ("security/pam_oath.so" over "pam_oath.so"). In a plugin directory only the patterns that name
     a directory count. The file's last ``k + 1`` path parts are joined once per ``k``, not per pattern."""
-    hits = []
-    tails: dict[int, str] = {}
-    slashes = _slash_counts
-    for sig, comps in index:
-        own = []
-        for rx in sig.members:
-            k = slashes(rx)
-            if plugin_dir and not k:
-                continue
-            tail = tails.get(k)
-            if tail is None:
-                tail = tails[k] = "/".join(parts[-(k + 1):])
-            if rx.fullmatch(tail):
-                own.append(rx)
-        if own:
-            hits.append((sig, comps, max(own, key=slashes)))
-    return hits
+    table = _MEMBER_TABLES.get(id(index))
+    if table is None or table.index is not index:
+        if len(_MEMBER_TABLES) >= 4:
+            _MEMBER_TABLES.clear()
+        table = _MEMBER_TABLES[id(index)] = MemberIndex(index)
+    return table.hits(parts, plugin_dir, _slash_counts)
 
 
 def _slash_counts(rx) -> int:

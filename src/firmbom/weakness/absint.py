@@ -401,25 +401,26 @@ class Simulator:
         done.add(name)
 
     # --- one instruction --------------------------------------------------------------------------
-    def step(self, ins) -> None:
+    def step(self, ins) -> None:  # (see _ARM_MODELLED)
         self._reg_name = ins.reg_name
         self.pc = _pc_of(ins, self.arch, self.thumb)
         self.budget[0] -= 1
         if self.budget[0] < 0:
             raise _Budget()
-        ops = ins.operands
         self._size = self.arch.word
         # (round 13) ``ins.group(g)`` is ``g in ins.groups``, and ``groups`` builds a list on every access: read once
         groups = ins.groups
         if CS_GRP_CALL in groups:
-            self._call(ins, ops)  # clobbers caller-saved registers and sets the return value itself
+            self._call(ins, ins.operands)  # clobbers caller-saved registers and sets the return value itself
             return
         done: set[str] = set()
         if CS_GRP_JUMP in groups or CS_GRP_RET in groups:
             self._groups = groups
-            self._jump(ins, ops)
-        else:
-            getattr(self, "_" + self.arch.kind)(ins, ops, done)
+            self._jump(ins, ins.operands)
+        elif self.arch.kind != "arm" or _arm_models(ins.mnemonic):
+            # (round 15: an ARM instruction `_arm` has no case for only clobbers what it writes, so its operands are
+            # not read)
+            getattr(self, "_" + self.arch.kind)(ins, ins.operands, done)
         written = {self._canon_id(r, ins.reg_name) for r in ins.regs_write}
         for name in written:
             if name and name not in done and name not in _ZERO_NAMES and not self._pinned(name):
@@ -1195,6 +1196,14 @@ def _plus(addr: Value, n: int, mask: int) -> Value:
     if addr[0] == "frame":
         return ("frame", addr[1] + n)
     return None
+
+
+_ARM_MODELLED = frozenset({"push", "pop", "mov", "movs", "movw", "movt", "add", "adds", "sub", "subs", "rsb", "rsbs",
+                           "orr", "eor", "and", "lsl"})  # the mnemonics `Simulator._arm` has a case for, besides ldr*/str*
+
+
+def _arm_models(mnemonic: str) -> bool:
+    return mnemonic in _ARM_MODELLED or mnemonic.startswith(("ldr", "str"))
 
 
 def _pc_of(ins, arch: Arch, thumb: bool) -> int:
