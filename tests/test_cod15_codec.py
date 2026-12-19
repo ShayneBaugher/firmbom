@@ -172,3 +172,33 @@ def test_http_log_line_and_unknown_coding_are_not_decoded(tmp_path):
     q.write_bytes(b"HTTP/1.1 200 OK\r\nContent-Encoding: compress\r\nContent-Length: 11\r\n\r\nhello world")
     tree = scan(tmp_path / "q", q)
     assert any("not decoded" in w for w in tree.nodes[0].meta.get("warnings", []))
+
+
+# --- WOFF2: tables written by woff2_compress (Google's reference encoder, Ubuntu `woff2` 1.0.2) and by fontTools 4.46
+@pytest.mark.parametrize("name", sorted(n for n, w in EXPECT.items() if "woff2_tables" in w))
+def test_woff2_untransformed_tables_equal_the_source_font(tmp_path, name):
+    tree = scan(tmp_path, FIX / name)
+    assert tree.nodes[0].fmt == "woff2"
+    got = {n.path.split("/")[-1]: n for n in tree.nodes if n.kind == "file" and n.id}
+    import hashlib
+
+    for tag, want in EXPECT[name]["woff2_tables"].items():
+        node = got[tag]
+        if tag == "head":  # the encoder sets bit 11 of the flags and recomputes the checksum adjustment
+            data = bytearray(tree.blob_path(node).read_bytes())
+            data[8:12] = b"\0\0\0\0"
+            data[16] &= 0xF7
+            assert hashlib.sha256(bytes(data)).hexdigest() == want
+        else:
+            assert node.sha256 == want, tag
+    assert "glyf.transformed" in got and "loca.transformed" in got
+
+
+def test_woff2_with_a_damaged_brotli_block_is_not_opened(tmp_path):
+    raw = bytearray((FIX / "woff2-lato-sub.woff2").read_bytes())
+    for i in range(len(raw) - 600, len(raw) - 590):
+        raw[i] ^= 0x5A
+    p = tmp_path / "bad.woff2"
+    p.write_bytes(bytes(raw))
+    tree = scan(tmp_path, p)
+    assert tree.nodes[0].fmt != "woff2" or not [n for n in tree.nodes if n.kind == "file" and n.id]
