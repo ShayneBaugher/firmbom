@@ -119,13 +119,15 @@ def _sha256_file(path: Path) -> str:
 class Extractor:
     def __init__(self, workdir: Path, limits: Limits | None = None, isolate: bool = True, *,
                  deep_extract: bool = False, base_paths: Iterable[Any] | None = None):
-        # --base: files that may hold the base image of a delta (None: the FIRMBOM_BASE environment variable)
-        self.base_paths = salvage_siblings.base_files(base_paths if base_paths is not None
-                                                      else salvage_siblings.from_environment())
+        self.limits = limits or Limits()
+        # --base: files that may hold the base image of a delta (argument, else Limits.base_paths, else the
+        # FIRMBOM_BASE environment variable)
+        self.base_paths = salvage_siblings.base_files(
+            base_paths if base_paths is not None
+            else (self.limits.base_paths or salvage_siblings.from_environment()))
         # absolute: isolated workers run in another working directory and open job files by this path
         self.workdir = Path(workdir).resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
-        self.limits = limits or Limits()
         self.store = BlobStore(self.workdir / "blobs")
         self.tree = Tree(self.store)
         self.isolate = isolate

@@ -69,18 +69,15 @@ def _print_summary(a: argparse.Namespace, src: Path, res: Any, written: dict[str
         print(f"  {k}: {p}")
 
 
-def _set_bases(given: list[str] | None) -> bool:
-    """``--base``: the files that may hold the base image of a delta payload. The extractor reads them from the
-    environment (``extract/salvage/siblings.py``), which isolated workers inherit. False (and a message) when one is
-    missing."""
+def _base_paths(given: list[str] | None) -> tuple[str, ...] | None:
+    """``--base``: the files that may hold the base image of a delta payload, as ``Limits.base_paths``. None (and a
+    message) when one is missing."""
     bases = [Path(p) for p in (given or [])]
     for p in bases:
         if not p.exists():
             print(f"firmbom: {p}: no such base image file or directory", file=sys.stderr)
-            return False
-    if bases:
-        os.environ["FIRMBOM_BASE"] = os.pathsep.join(str(p.resolve()) for p in bases)
-    return True
+            return None
+    return tuple(str(p.resolve()) for p in bases)
 
 
 def _cmd_scan(a: argparse.Namespace) -> int:
@@ -109,9 +106,10 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         print("firmbom: the openvex and csaf formats need --vulndb (they are written from the findings)",
               file=sys.stderr)
         return 2
-    if not _set_bases(getattr(a, "base", None)):
+    base_paths = _base_paths(getattr(a, "base", None))
+    if base_paths is None:
         return 2
-    limits = Limits()
+    limits = Limits(base_paths=base_paths)
     if a.timeout:
         limits.container_timeout_s = a.timeout
     if a.max_depth:
