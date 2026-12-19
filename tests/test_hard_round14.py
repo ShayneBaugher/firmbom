@@ -221,3 +221,14 @@ def test_odx_document_cut_short_warns(tmp_path):
     tree, _s = R4.run(tmp_path, doc, "b.odx-c", leaf="b")
     odx = [n for n in tree.nodes if n.fmt == "odx-doc"]
     assert odx and not any("</ODX>" in str(w) for w in odx[0].meta.get("warnings") or [])
+
+
+def test_xar_toc_nested_deeper_than_the_limit_is_typed(tmp_path):
+    import zlib
+    depth = 30000
+    toc = (b'<?xml version="1.0"?><xar><toc>' + b'<file id="1"><name>d</name>' * depth + b"</file>" * depth + b"</toc></xar>")
+    ctoc = zlib.compress(toc)
+    data = struct.pack(">4sHHQQI", b"xar!", 28, 1, len(ctoc), len(toc), 1) + ctoc
+    tree, secs = R4.run(tmp_path, data, "a.xar")
+    R4.check(tree, secs, "xar deep toc", 15.0)
+    assert [e["error"] for e in tree.stats.errors] == ["NotThisFormat: XML nested deeper than 256 levels"]
