@@ -40,7 +40,7 @@ def test_services_and_dtcs_are_listed(tmp_path):
     assert t.blob_path(kid(t, "services.txt")).read_text().splitlines() == [
         "acme_base\tstart_session\tSESSION\t\t", "acme_base\tread_vin\t\t\t"]
     assert t.blob_path(kid(t, "dtcs.txt")).read_text().splitlines() == [
-        "acme_base\tOverTemp\t4660\tP1234", "acme_base\tNoSignal\t22136\t"]
+        "acme_base\tOverTemp\t4660\tP1234\tdtcs\t\t\t\t", "acme_base\tNoSignal\t22136\t\tdtcs\t\t\t\t"]  # + DTC-DOP, bits, level, temporary, text (auto14)
 
 
 def test_services_equal_odxtools_on_the_public_sample(tmp_path):

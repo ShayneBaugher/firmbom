@@ -55,6 +55,9 @@ _ITEM_OPEN = {k: re.compile(rf"<{k}(?=[\s>])[^<>]{{0,1000}}>") for _e, kinds in 
 _CATEGORY = re.compile(r"<(" + "|".join(CATEGORIES) + r")(?=[\s>])([^<>]{0,1000})>")
 _SERVICE = re.compile(r"<DIAG-SERVICE(?=[\s>])[^<>]{0,500}>")
 _DTC = re.compile(r"<DTC(?=[\s>])[^<>]{0,500}>")
+_DTC_DOP = re.compile(r"<DTC-DOP(?=[\s>])[^<>]{0,500}>")
+_LEVEL = re.compile(r"<LEVEL>\s*(\d{1,10})\s*</LEVEL>")
+_TEXT = re.compile(r"<TEXT(?:\s[^<>]{0,200})?>\s*([^<]{0,300}?)\s*</TEXT>")
 _SEMANTIC = re.compile(r'\bSEMANTIC="([^"]{1,100})"')
 _TROUBLE = re.compile(r"<TROUBLE-CODE>\s*([^<]{1,40}?)\s*</TROUBLE-CODE>")
 _DISPLAY = re.compile(r"<DISPLAY-TROUBLE-CODE>\s*([^<]{1,40}?)\s*</DISPLAY-TROUBLE-CODE>")
@@ -68,6 +71,31 @@ _BITLEN = re.compile(r"<BIT-LENGTH>\s*(\d{1,4})\s*</BIT-LENGTH>")
 _REQ_REF = re.compile(r'<REQUEST-REF(?=[\s/>])[^<>]{0,300}?\bID-REF="([^"]{1,300})"')
 _POS_REF = re.compile(r'<POS-RESPONSE-REF(?=[\s/>])[^<>]{0,300}?\bID-REF="([^"]{1,300})"')
 _MODEL = re.compile(r'<ODX\b[^<>]{0,300}\bMODEL-VERSION="([^"]{1,20})"')
+
+
+def _dtc_rows(layer: str, body: str, room: int) -> list[str]:
+    """``dtcs.txt`` rows of one layer: layer, short name, trouble code, display code, then the DTC-DOP that declares it
+    (``DTC-DOP`` short name), its coded bit length, the level, ``temporary`` (``IS-TEMPORARY``) and the text."""
+    rows: list[str] = []
+    spans: list[tuple[int, int]] = []
+    dops = [(dm.start(), end, db, _first(_SN, db) or "") for dm, db, end in blocks(body, _DTC_DOP, "</DTC-DOP>")]
+    spans = [(s, e) for s, e, _b, _n in dops]
+    scopes = [(b, n, b.find("<DTCS")) for _s, _e, b, n in dops] + [(body, "", -1)]
+    for k, (text, dop, dtcs_at) in enumerate(scopes):
+        bits = ""
+        if k < len(dops):
+            head = text[:dtcs_at] if dtcs_at >= 0 else text
+            bits = _first(_BITLEN, head) or ""
+        for dm, db, _de in blocks(text, _DTC, "</DTC>"):
+            if len(rows) >= room:
+                return rows
+            if k == len(dops) and any(s <= dm.start() < e for s, e in spans):
+                continue  # already listed with its DTC-DOP
+            opener = dm.group(0)
+            temp = re.search(r'\bIS-TEMPORARY="(true|1)"', opener)
+            rows.append("\t".join((layer, _first(_SN, db) or "", _first(_TROUBLE, db) or "", _first(_DISPLAY, db) or "", dop,
+                                   bits, _first(_LEVEL, db) or "", "temporary" if temp else "", _first(_TEXT, db) or "")))
+    return rows
 
 
 def _message_prefixes(body: str, opener: re.Pattern, closer: str) -> dict[str, str]:
@@ -344,10 +372,7 @@ class OdxDocument(Handler):
                         pos = [responses.get(r, "") for r in _POS_REF.findall(sb)]
                         services.append("\t".join((layer, _first(_SN, sb) or "", _first(_SEMANTIC, sm.group(0)) or "",
                                                    requests.get(req.group(1), "") if req else "", "|".join(p for p in pos if p))))
-                for _dm, db, _de in blocks(layer_body, _DTC, "</DTC>"):
-                    if len(dtcs) < MAX_LISTED:
-                        dtcs.append("\t".join((layer, _first(_SN, db) or "", _first(_TROUBLE, db) or "",
-                                               _first(_DISPLAY, db) or "")))
+                dtcs.extend(_dtc_rows(layer, layer_body, MAX_LISTED - len(dtcs)))
         if services:
             ctx.add_file("services.txt", ("\n".join(services) + "\n").encode("utf-8"))
         if dtcs:

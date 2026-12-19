@@ -1,0 +1,167 @@
+[
+ {
+  "layer": "somersault_base_variant",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "airflow_sensor",
+  "code": 256,
+  "display": "P0100",
+  "level": 2,
+  "temp": false,
+  "text": "Mass air flow circuit"
+ },
+ {
+  "layer": "somersault_base_variant",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "misfire",
+  "code": 768,
+  "display": "P0300",
+  "level": null,
+  "temp": true,
+  "text": "Random misfire detected"
+ },
+ {
+  "layer": "somersault_base_variant",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "lost_comm_ecm",
+  "code": 12583168,
+  "display": "U0100",
+  "level": 1,
+  "temp": false,
+  "text": "Lost communication with ECM"
+ },
+ {
+  "layer": "somersault_base_variant",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "wheel_speed_fl",
+  "code": 16437,
+  "display": "",
+  "level": null,
+  "temp": false,
+  "text": "Front left wheel speed sensor"
+ },
+ {
+  "layer": "somersault_base_variant",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "airbag_squib",
+  "code": 45056,
+  "display": "B1000",
+  "level": 4,
+  "temp": false,
+  "text": "Airbag squib circuit"
+ },
+ {
+  "layer": "somersault_lazy",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "airflow_sensor",
+  "code": 256,
+  "display": "P0100",
+  "level": 2,
+  "temp": false,
+  "text": "Mass air flow circuit"
+ },
+ {
+  "layer": "somersault_lazy",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "misfire",
+  "code": 768,
+  "display": "P0300",
+  "level": null,
+  "temp": true,
+  "text": "Random misfire detected"
+ },
+ {
+  "layer": "somersault_lazy",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "lost_comm_ecm",
+  "code": 12583168,
+  "display": "U0100",
+  "level": 1,
+  "temp": false,
+  "text": "Lost communication with ECM"
+ },
+ {
+  "layer": "somersault_lazy",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "wheel_speed_fl",
+  "code": 16437,
+  "display": "",
+  "level": null,
+  "temp": false,
+  "text": "Front left wheel speed sensor"
+ },
+ {
+  "layer": "somersault_lazy",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "airbag_squib",
+  "code": 45056,
+  "display": "B1000",
+  "level": 4,
+  "temp": false,
+  "text": "Airbag squib circuit"
+ },
+ {
+  "layer": "somersault_assiduous",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "airflow_sensor",
+  "code": 256,
+  "display": "P0100",
+  "level": 2,
+  "temp": false,
+  "text": "Mass air flow circuit"
+ },
+ {
+  "layer": "somersault_assiduous",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "misfire",
+  "code": 768,
+  "display": "P0300",
+  "level": null,
+  "temp": true,
+  "text": "Random misfire detected"
+ },
+ {
+  "layer": "somersault_assiduous",
+  "dop": "dtc24",
+  "bits": 24,
+  "short": "lost_comm_ecm",
+  "code": 12583168,
+  "display": "U0100",
+  "level": 1,
+  "temp": false,
+  "text": "Lost communication with ECM"
+ },
+ {
+  "layer": "somersault_assiduous",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "wheel_speed_fl",
+  "code": 16437,
+  "display": "",
+  "level": null,
+  "temp": false,
+  "text": "Front left wheel speed sensor"
+ },
+ {
+  "layer": "somersault_assiduous",
+  "dop": "dtc16",
+  "bits": 16,
+  "short": "airbag_squib",
+  "code": 45056,
+  "display": "B1000",
+  "level": 4,
+  "temp": false,
+  "text": "Airbag squib circuit"
+ }
+]
