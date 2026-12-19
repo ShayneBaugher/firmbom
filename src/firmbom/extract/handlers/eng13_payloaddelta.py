@@ -70,8 +70,9 @@ def find_base(ctx: ExtractContext, part: dict[str, Any], directory: Path, names:
                 continue
         except OSError:
             continue
-        stem = n.rsplit(".", 1)[0]
-        cands.append((0 if stem == label else 1 if label in n else 2, n, p))
+        leaf = p.name  # (a name given with --base is an absolute path)
+        stem = leaf.rsplit(".", 1)[0]
+        cands.append((0 if stem == label else 1 if label in leaf else 2, n, p))
     cands.sort(key=lambda c: (c[0], c[1]))
     tried = 0
     for _rank, n, p in cands[:MAX_CANDIDATES]:

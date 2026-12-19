@@ -28,7 +28,7 @@ from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
 from .salvage.known import known_stream
 from .salvage.runs import scan_spans
-from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, startonly, steps as salvage_steps, trailing as salvage_trailing
+from .salvage import blind as salvage_blind, endrecord as salvage_endrecord, header as vendor_header, zeroprobe as salvage_zeroprobe, magics as salvage_magics, report as salvage_report, siblings as salvage_siblings, startonly, steps as salvage_steps, trailing as salvage_trailing
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 # a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
@@ -43,8 +43,6 @@ MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
 SALVAGE_MIN = 64  # smallest firmware-level blob the salvage steps look at (each step has its own floor)
 SALVAGE_ELF_LIMIT = 1024  # ELF programs carved from one file system decoded from a damaged stream
-MAX_SIBLING_DIR = 200_000  # directory entries looked at when a handler asks for the files beside the input
-MAX_SIBLINGS = 4096  # names offered
 SALVAGE_ELF_MIN = 4 << 10  # a shared library of a small project (libuci, libubox) is a few tens of KiB
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
 FS_TAIL_FORMATS = frozenset({"fat", "exfat", "ntfs", "ext2", "ext3", "ext4"})  # volumes that a partition rounds up
@@ -120,7 +118,10 @@ def _sha256_file(path: Path) -> str:
 
 class Extractor:
     def __init__(self, workdir: Path, limits: Limits | None = None, isolate: bool = True, *,
-                 deep_extract: bool = False):
+                 deep_extract: bool = False, base_paths: Iterable[Any] | None = None):
+        # --base: files that may hold the base image of a delta (None: the FIRMBOM_BASE environment variable)
+        self.base_paths = salvage_siblings.base_files(base_paths if base_paths is not None
+                                                      else salvage_siblings.from_environment())
         # absolute: isolated workers run in another working directory and open job files by this path
         self.workdir = Path(workdir).resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
@@ -833,9 +834,11 @@ class Extractor:
             return True
         if not firmware:
             return False
-        if salvage_steps.try_transforms(self, node, path, depth, queue):
+        named = node.id in self._named  # a file whose own layout validated (terminfo, ld.so.cache): it is the file
+        if not named and salvage_steps.try_transforms(self, node, path, depth, queue):
             return True
-        covered = salvage_steps.try_streams(self, node, path, depth, queue)
+        covered = [] if named and node.size <= salvage_steps.SMALL_CLOSED else \
+            salvage_steps.try_streams(self, node, path, depth, queue)
         if covered:
             node.extracted = True
             self._record_gaps(node, _gaps(covered, node.size))
@@ -1212,8 +1215,11 @@ class Extractor:
             m.info.setdefault("src_name", src_name)
             if node.parent is None and h.sibling_pattern is not None:
                 m.info["siblings"] = self._siblings(path, src_name, h.sibling_pattern)
+            if self.base_paths and h.name in salvage_siblings.BASE_HANDLERS:  # --base: the handler hash-matches them
+                m.info["siblings"] = [*m.info.get("siblings", ()), *self.base_paths]
             try:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
+                warnings = salvage_siblings.stable(warnings)
             except ExtractionFailed as e:
                 msg = str(e)
                 if e.limited and self.external_tools:
@@ -1286,36 +1292,8 @@ class Extractor:
 
     @staticmethod
     def _siblings(path: Path, name: str, pattern_of: Any) -> list[str]:
-        """Names of the files beside the scanned input that belong to its set, as the handler's ``sibling_pattern``
-        describes them. Only the input's own directory is listed (that directory is the scan root: nothing above or
-        below it), only plain files (a link or reparse point could lead out of it), at most MAX_SIBLINGS names, sorted.
-        The names, not paths, go to the handler; it joins them to the input's directory itself."""
-        try:
-            pattern = pattern_of(name)
-            rx = re.compile(pattern, re.I) if pattern else None
-        except re.error:
-            rx = None
-        if rx is None:
-            return []
-        found: list[str] = []
-        try:
-            with os.scandir(path.parent) as it:
-                for i, e in enumerate(it):
-                    if i >= MAX_SIBLING_DIR:
-                        break
-                    if e.name == name or not rx.fullmatch(e.name):
-                        continue
-                    try:
-                        if e.is_symlink() or not e.is_file(follow_symlinks=False):
-                            continue
-                        if getattr(e.stat(follow_symlinks=False), "st_file_attributes", 0) & 0x400:
-                            continue
-                    except OSError:
-                        continue
-                    found.append(e.name)
-        except OSError:
-            return []
-        return sorted(found)[:MAX_SIBLINGS]
+        """Names of the files beside the scanned input that belong to its set (``salvage/siblings.py``)."""
+        return salvage_siblings.beside(path, name, pattern_of)
 
     def _attach(self, node: Node, entries: list[Entry], is_fs: bool, queue: deque[tuple[int, int]], depth: int) -> None:
         entries = entries + self._sibling_entries(node, entries)

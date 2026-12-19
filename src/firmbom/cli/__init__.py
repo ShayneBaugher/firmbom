@@ -39,6 +39,9 @@ def _add_scan(sub: Any) -> None:
     s.add_argument("--deep-extract", action="store_true", help="try optional unblob and Binwalk v3 on unresolved firmware")
     s.add_argument("--max-bytes", type=float, help="maximum total extracted size in GiB (default 64)")
     s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
+    s.add_argument("--base", action="append", metavar="PATH", default=[],
+                   help="a file, or a directory of files, that may hold the base image of an incremental Android "
+                        "payload.bin (found by its hash, as for a file beside the input); repeatable")
     s.add_argument("--oci-merged-view", action="store_true",
                    help="docker/OCI image archives: also list the merged root file system under merged/<n>/ (layers stay)")
     s.add_argument("--timings", action="store_true",
