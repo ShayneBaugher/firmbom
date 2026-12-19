@@ -15,6 +15,40 @@ from ..comp import _Comp, _recipe_of
 from ..passes.unowned import (LIB_EXT, _DWZ_PACKAGE, _SO_SUFFIX)
 from ..passes.notices import (_RECIPE_PREFIX, _add_prop, _two_projects, names_match)
 
+_SLASHES: dict[Any, int] = {}
+
+
+def _member_hits(index, parts: list[str], plugin_dir: bool) -> list:
+    """Each project signature whose member list names the file: ``(signature, its components, its most specific
+    matching pattern)`` ("security/pam_oath.so" over "pam_oath.so"). In a plugin directory only the patterns that name
+    a directory count. The file's last ``k + 1`` path parts are joined once per ``k``, not per pattern."""
+    hits = []
+    tails: dict[int, str] = {}
+    slashes = _slash_counts
+    for sig, comps in index:
+        own = []
+        for rx in sig.members:
+            k = slashes(rx)
+            if plugin_dir and not k:
+                continue
+            tail = tails.get(k)
+            if tail is None:
+                tail = tails[k] = "/".join(parts[-(k + 1):])
+            if rx.fullmatch(tail):
+                own.append(rx)
+        if own:
+            hits.append((sig, comps, max(own, key=slashes)))
+    return hits
+
+
+def _slash_counts(rx) -> int:
+    """The number of ``/`` in a member pattern, counted once per pattern (it is read for every unowned file)."""
+    try:
+        return _SLASHES[rx]
+    except KeyError:
+        count = _SLASHES[rx] = rx.pattern.count("/")
+        return count
+
 
 _ART_OUT = re.compile(r"\.(?:odex|vdex|oat|art)$")
 
@@ -1139,18 +1173,7 @@ class PlacementPasses:
         # a panel or effect plugin directory (xfce4/panel/plugins/libcpufreq.so is xfce4-cpufreq-plugin) holds
         # plugins of many projects: a library name there is the plugin's, not that of a project's shared library
         plugin_dir = bool(_HOST_PLUGIN_DIR.search(n.path.rsplit("/", 1)[0]))
-        hits = []
-        for sig, comps in self._member_index():
-            if plugin_dir:
-                own = [rx for rx in sig.members if "/" in rx.pattern
-                       and rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
-                if own:
-                    hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
-                continue
-            # each signature's most specific matching pattern ("security/pam_oath.so" over "pam_oath.so")
-            own = [rx for rx in sig.members if rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
-            if own:
-                hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
+        hits = _member_hits(self._member_index(), parts, plugin_dir)
         if hits and n.fmt == "elf":
             # a name the project ships only as a script: a compiled program of that name is someone else's
             hits = [h for h in hits if h[2].pattern not in h[0].scripts]
