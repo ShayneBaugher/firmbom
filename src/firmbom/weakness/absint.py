@@ -39,6 +39,7 @@ from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
 from capstone.mips import MIPS_OP_IMM, MIPS_OP_MEM, MIPS_OP_REG
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
+from ..analyze import armmemo
 from ..analyze.code_features import mips_decode, disasm_chunk
 from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
 from . import armsweep, mipsview
@@ -193,9 +194,23 @@ def _choose_arm_mode(elf: Elf, arch: Arch) -> bool:
     data = elf.vaddr_read(sec.addr, min(sec.size, 16384)) or b""
     best = {}
     for thumb in (False, True):
-        cov = sum(ins.size for ins in _sweep(_mkcs(arch, thumb), data, sec.addr, _step(arch, thumb)))
-        best[thumb] = cov
+        best[thumb] = _coverage(arch, thumb, data, sec.addr)
     return best[True] > best[False]
+
+
+def _coverage(arch: Arch, thumb: bool, data: bytes, base: int) -> int:
+    """The bytes of ``data`` the linear sweep decodes in one instruction set (round 14: from the word memos when the
+    section allows, else instruction by instruction)."""
+    cs = _mkcs(arch, thumb)
+    if thumb:
+        got = armmemo.thumb_coverage(data, base, cs)
+        if got is not None:
+            return got
+    else:
+        recs = armsweep.records(cs, data, base)
+        if recs is not None:
+            return 4 * (len(recs) - recs.count(None))
+    return sum(ins.size for ins in _sweep(cs, data, base, _step(arch, thumb)))
 
 
 def _canon_reg(arch: Arch, name: str | None) -> str | None:

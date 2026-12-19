@@ -320,21 +320,25 @@ def thumb_section_constants(sec, md) -> list[tuple[int, int]] | None:
     return out
 
 
-
-
-def _thumb_it_block(md, data, off, cend, sec, pending, add, state):
-    """Decode an ``it`` and the instructions it affects with Capstone, in one call, as the plain sweep does. An ``it``
-    changes the decoding of at most the next four instructions (checked against Capstone over random sequences of
-    ``it`` and plain instructions, nested ones included), so the call is read until four instructions follow the last
-    ``it`` in it. Returns ``(offset after the last instruction decoded, whole)`` where ``whole`` is False when the
-    call ended earlier (a rejected instruction or the end of the chunk)."""
+def _it_decode(md, data, off, cend, addr):
+    """The instructions of an ``it`` and of what it affects, decoded by Capstone in one call, as the plain sweep does.
+    An ``it`` changes the decoding of at most the next four instructions (checked against Capstone over random
+    sequences of ``it`` and plain instructions, nested ones included), so the call is read until four instructions
+    follow the last ``it`` in it. Returns ``(instructions, whole)``; ``whole`` is False when the call ended earlier (a
+    rejected instruction or the end of the chunk)."""
     count = 5
     while True:
-        got = list(md.disasm(data[off:cend], sec.addr + off, count))
+        got = list(md.disasm(data[off:cend], addr, count))
         last = max((k for k, insn in enumerate(got) if insn.mnemonic.startswith("it")), default=0)
         if len(got) < count or len(got) - 1 - last >= 4:
             break
         count = last + 5
+    return got, len(got) - 1 - last >= 4
+
+
+def _thumb_it_block(md, data, off, cend, sec, pending, add, state):
+    """:func:`_it_decode` applied to the sweep; returns ``(offset after the last instruction decoded, whole)``."""
+    got, whole = _it_decode(md, data, off, cend, sec.addr + off)
     for insn in got:
         state[0] += 1
         rec = arm_record(insn)
@@ -342,4 +346,55 @@ def _thumb_it_block(md, data, off, cend, sec, pending, add, state):
             _arm_apply(rec, insn.address, state[0], pending, add, sec, 4)
     if not got:
         return off, False
-    return got[-1].address - sec.addr + got[-1].size, len(got) - 1 - last >= 4
+    return got[-1].address - sec.addr + got[-1].size, whole
+
+
+def thumb_coverage(data: bytes, base: int, md) -> int | None:
+    """The bytes of ``data`` (at ``base``) the plain Thumb sweep decodes: the sum of the sizes of its instructions
+    (None: sweep instruction by instruction). The walk of :func:`thumb_section_constants` without the constants."""
+    n = len(data)
+    if base < 0 or base & 1 or base + n >= 1 << 32:
+        return None
+    m = n >> 1
+    hws = struct.unpack("<%dH" % m, data[:m << 1])
+    memo = _MEMO["thumb"]
+    if len(memo) > _LIMIT:
+        memo.clear()
+    miss = {h for h in set(hws) if h < 0xE800 and not (h & 0xFF00 == 0xBF00 and h & 0xF)}
+    miss.update(a | (b << 16) for a, b in zip(hws, hws[1:]) if a >= 0xE800)
+    missing = sorted(miss.difference(memo))
+    if missing:
+        _learn_thumb(md, memo, missing)
+    covered = 0
+    off = 0
+    while off < n:
+        cend = min(n, off + cf.SWEEP_CHUNK)
+        while off + 2 <= cend:
+            hw = hws[off >> 1]
+            if hw >= 0xE800:
+                if off + 4 > cend:
+                    break
+                rec = memo[hw | (hws[(off >> 1) + 1] << 16)]
+                size = 4
+            elif hw & 0xFF00 == 0xBF00 and hw & 0xF:
+                got, whole = _it_decode(md, data, off, cend, base + off)
+                if got:
+                    covered += sum(i.size for i in got)
+                    off = got[-1].address - base + got[-1].size
+                if whole:
+                    continue
+                break
+            else:
+                rec = memo[hw]
+                size = 2
+            if rec is _COMPLEX:
+                rec = _decode_one(md, data, off, base + off, arm_record)
+            if rec is None:
+                break
+            covered += size
+            off += size
+        if off < n:
+            if cend < n and off > cend - 16:
+                continue
+            off += 2
+    return covered

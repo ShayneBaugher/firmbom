@@ -136,3 +136,22 @@ def test_block_decoder_gives_capstones_instructions():
              tuple((o.type, o.imm if o.type == 2 else o.reg) for o in i.operands))
             for i in cs.disasm(data, 0x8000)]
     assert got == want and got
+
+
+def _plain_coverage(arch, thumb, data, base):
+    return sum(i.size for i in A._sweep(A._mkcs(arch, thumb), data, base, A._step(arch, thumb)))
+
+
+@pytest.mark.parametrize("base", [0x8000, 0x10002, 0x7FFFF000, 0x80000000, 0xFFFF0000, 0x30])
+def test_mode_choice_coverage_equals_the_sweep(base):
+    from test_speed14_arm_memo import _thumb_halfwords
+    arch = _arch()
+    rng = random.Random(base)
+    words = _words(rng, 3000)
+    arm = struct.pack("<%dI" % len(words), *words) + b"\x01"
+    hws = _thumb_halfwords(rng, 6000)
+    thumb = struct.pack("<%dH" % len(hws), *hws) + b"\x05"
+    big = struct.pack("<%dH" % (70000), *_thumb_halfwords(rng, 70000))  # past one Capstone call of the sweep
+    for data in (arm, thumb, big, b"", b"\x00\x00"):
+        for isthumb in (False, True):
+            assert A._coverage(arch, isthumb, data, base) == _plain_coverage(arch, isthumb, data, base)
