@@ -143,3 +143,32 @@ def test_ppmd_zip_members_equal_the_originals(tmp_path):
     tree = scan(tmp_path, FIX / name)
     for rel, want in EXPECT[name]["arch"].items():
         assert any(n.kind == "file" and n.path.endswith("/" + rel) and n.sha256 == want for n in tree.nodes), rel
+
+
+# --- a saved HTTP response opened to its decoded body (python http.server + curl -si --raw captured the files)
+@pytest.mark.parametrize("name", sorted(n for n in EXPECT if n.startswith("http-")))
+def test_http_response_body_is_decoded(tmp_path, name):
+    tree = scan(tmp_path, FIX / name)
+    assert tree.nodes[0].fmt == "http"
+    assert EXPECT[name]["stream"] in _kids(tree)
+    assert tree.nodes[0].meta["format_info"]["http_status"] == 200
+
+
+def test_http_response_cut_in_the_body_keeps_what_decodes(tmp_path):
+    raw = (FIX / "http-identity-chunked.http").read_bytes()
+    p = tmp_path / "cut.http"
+    p.write_bytes(raw[: len(raw) // 2])
+    tree = scan(tmp_path, p)
+    assert tree.nodes[0].fmt == "http"
+    assert any("cut short" in w for w in tree.nodes[0].meta.get("warnings", []))
+    assert EXPECT["http-identity-chunked.http"]["stream"] not in _kids(tree)
+
+
+def test_http_log_line_and_unknown_coding_are_not_decoded(tmp_path):
+    p = tmp_path / "log.txt"
+    p.write_bytes(b"HTTP/1.1 200 OK\r\n\r\nplain text, no header says anything about a body\r\n" * 3)
+    assert scan(tmp_path, p).nodes[0].fmt != "http"
+    q = tmp_path / "odd.http"
+    q.write_bytes(b"HTTP/1.1 200 OK\r\nContent-Encoding: compress\r\nContent-Length: 11\r\n\r\nhello world")
+    tree = scan(tmp_path / "q", q)
+    assert any("not decoded" in w for w in tree.nodes[0].meta.get("warnings", []))

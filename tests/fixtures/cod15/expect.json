@@ -1,4 +1,22 @@
 {
+ "http-br-chunked.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
+ "http-deflate-len.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
+ "http-gzip-br-chunked.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
+ "http-gzip-len.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
+ "http-identity-chunked.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
+ "http-zstd-len.http": {
+  "stream": "50b398463a7ebefdb36c47bb49ca89e102ebc62ca97c9dfd1dedecbf50c8a72b"
+ },
  "lz4-frame-frame-legacy.lz4": {
   "stream": "2f99af04feb49faaa0fb3ab7b0053db8d3efc6ff4b301ed3dc5afba60b6b5c4e"
  },
