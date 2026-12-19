@@ -17,8 +17,11 @@ import io
 import re
 import struct
 
-from ..base import ExtractContext, Handler, Match, Window, read_at
+from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
+from .and_avb import hashtree
+from .cable_modem import _envelope
 
+BLOCK = 4096
 SIGNED_DATA_OID = b"\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x07\x02"
 MAX_SIG = 1 << 20
 
@@ -26,6 +29,62 @@ MAX_SIG = 1 << 20
 def _name(m: Match) -> str:
     name = (m.info.get("src_name") or "bundle").rsplit("/", 1)[-1]
     return re.sub(r"\.(raucb|bundle)$", "", name, flags=re.I) or "bundle"
+
+
+def _manifest_verity(sig: bytes) -> dict[str, str] | None:
+    """``verity-hash`` / ``verity-salt`` / ``verity-size`` of the manifest the CMS signature carries (``[bundle]``)."""
+    try:
+        _, content = _envelope(sig)
+        text = content.decode("utf-8")
+    except (NotThisFormat, IndexError, UnicodeDecodeError):
+        return None
+    keys: dict[str, str] = {}
+    in_bundle = False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            in_bundle = line == "[bundle]"
+        elif in_bundle and "=" in line:
+            k, _, v = line.partition("=")
+            keys[k.strip()] = v.strip()
+    return keys if keys.get("verity-hash") else None
+
+
+def _verity(f, offset: int, payload: int, used: int, sig: bytes, ctx: ExtractContext) -> dict[str, object] | None:
+    """Re-compute the dm-verity tree (sha256, 4 KiB blocks, salt prepended, as RAUC writes it) over the payload."""
+    keys = _manifest_verity(sig)
+    if keys is None:
+        return None
+    out: dict[str, object] = {"root_hash": keys["verity-hash"], "salt": keys.get("verity-salt", "")}
+    try:
+        tree_bytes = int(keys.get("verity-size", ""))
+        salt = bytes.fromhex(keys.get("verity-salt", ""))
+        want = bytes.fromhex(keys["verity-hash"])
+    except ValueError:
+        out["hash_tree"] = "manifest values unreadable"
+        return out
+    out["tree_bytes"] = tree_bytes
+    data_len = payload - tree_bytes
+    if tree_bytes <= 0 or tree_bytes % BLOCK or data_len < used or data_len <= 0 or data_len % BLOCK or len(want) != 32:
+        out["hash_tree"] = "layout inconsistent with the payload size"
+        return out
+    try:
+        root, tree = hashtree(f, offset, data_len, "sha256", salt, BLOCK, BLOCK, ctx)
+        if len(tree) != tree_bytes:
+            out["hash_tree"] = f"layout inconsistent: the tree over the data is {len(tree)} bytes"
+            return out
+        f.seek(offset + data_len)
+        stored = f.read(tree_bytes)
+    except (OSError, NotThisFormat):
+        out["hash_tree"] = "not checked"
+        return out
+    if root != want:
+        out["hash_tree"] = "root hash differs from the manifest"
+    elif stored != tree:
+        out["hash_tree"] = "root hash matches; stored tree differs"
+    else:
+        out["hash_tree"] = "verified"
+    return out
 
 
 class RaucBundle(Handler):
@@ -58,13 +117,22 @@ class RaucBundle(Handler):
         base = _name(m)
         payload, sig_len = m.info["payload"], m.info["sig_len"]
         with open(src, "rb") as f:
-            ctx.add_file(f"{base}.squashfs", io.BufferedReader(Window(f, offset, payload), 1 << 16))
             f.seek(offset + payload)
-            ctx.add_file(f"{base}.p7s", f.read(sig_len))
+            sig = f.read(sig_len)
+            data_len = payload
+            verity = _verity(f, offset, payload, m.info["squashfs_bytes_used"], sig, ctx)
+            if verity:
+                ctx.meta["rauc_verity"] = verity
+                if verity["hash_tree"] == "verified":
+                    data_len = payload - verity["tree_bytes"]  # the tree is accounted for, not a payload member
+                else:
+                    ctx.warn("rauc: dm-verity hash tree does not match the signed manifest: " + verity["hash_tree"])
+            ctx.add_file(f"{base}.squashfs", io.BufferedReader(Window(f, offset, data_len), 1 << 16))
+            ctx.add_file(f"{base}.p7s", sig)
         ctx.meta["rauc_payload_bytes"] = payload
         ctx.meta["rauc_signature_bytes"] = sig_len
-        if m.info["squashfs_bytes_used"] < payload:
-            ctx.meta["rauc_trailing_payload_bytes"] = payload - m.info["squashfs_bytes_used"]  # verity tree / padding
+        if m.info["squashfs_bytes_used"] < data_len:
+            ctx.meta["rauc_trailing_payload_bytes"] = data_len - m.info["squashfs_bytes_used"]  # verity tree / padding
         ctx.meta["rauc_signature_verified"] = False  # no keyring
         ctx.consumed = length
 
