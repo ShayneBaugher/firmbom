@@ -122,3 +122,16 @@ def test_zip_variant_members(tmp_path, name):
     tree = scan(tmp_path, FIX / name)
     for rel, want in EXPECT[name]["arch"].items():
         assert any(n.kind == "file" and n.path.endswith("/" + rel) and n.sha256 == want for n in tree.nodes), rel
+
+
+# --- lzma-alone with a known size and the end marker (xz 5.4.5 decodes it; the 5.2 liblzma some Pythons bundle does not)
+@pytest.mark.parametrize("name", ["lzma-known-eopm.lzma", "lzma-known-eopm-junk.lzma"])
+def test_lzma_alone_known_size_with_end_marker(tmp_path, name):
+    tree = scan(tmp_path, FIX / name)
+    assert tree.nodes[0].fmt == "lzma"
+    assert EXPECT[name]["stream"] in _kids(tree)
+
+
+def test_lzma_alone_known_size_that_the_payload_does_not_match_is_refused(tmp_path):
+    tree = scan(tmp_path, FIX / "lzma-known-eopm-wrongsize.lzma")
+    assert tree.nodes[0].fmt == "data"
