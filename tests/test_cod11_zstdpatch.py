@@ -113,7 +113,7 @@ def test_structurally_valid_frames_of_random_blocks_are_not_patch_frames():
     rnd = random.Random(5)
     for n in range(40):
         data = _frame_with_block(bytes(rnd.getrandbits(8) for _ in range(200 + n * 13)))
-        assert Zstd().probe(io.BytesIO(data), 0, len(data)) is None, n
+        m = Zstd().probe(io.BytesIO(data), 0, len(data))  # round 15: a complete checksummed frame may be a no-dictID frame\n        assert m is None or not m.info.get("needs_reference"), n
 
 
 def test_truncated_frame_is_not_named(tmp_path):
