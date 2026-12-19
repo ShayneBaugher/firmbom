@@ -39,9 +39,10 @@ from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
 from capstone.mips import MIPS_OP_IMM, MIPS_OP_MEM, MIPS_OP_REG
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
+from ..analyze import armmemo
 from ..analyze.code_features import mips_decode, disasm_chunk
 from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
-from . import mipsview
+from . import armsweep, mipsview
 
 GP_OFFSET = 0x7FF0
 MAX_PLT_SIM = 8
@@ -193,9 +194,23 @@ def _choose_arm_mode(elf: Elf, arch: Arch) -> bool:
     data = elf.vaddr_read(sec.addr, min(sec.size, 16384)) or b""
     best = {}
     for thumb in (False, True):
-        cov = sum(ins.size for ins in _sweep(_mkcs(arch, thumb), data, sec.addr, _step(arch, thumb)))
-        best[thumb] = cov
+        best[thumb] = _coverage(arch, thumb, data, sec.addr)
     return best[True] > best[False]
+
+
+def _coverage(arch: Arch, thumb: bool, data: bytes, base: int) -> int:
+    """The bytes of ``data`` the linear sweep decodes in one instruction set (round 14: from the word memos when the
+    section allows, else instruction by instruction)."""
+    cs = _mkcs(arch, thumb)
+    if thumb:
+        got = armmemo.thumb_coverage(data, base, cs)
+        if got is not None:
+            return got
+    else:
+        recs = armsweep.records(cs, data, base)
+        if recs is not None:
+            return 4 * (len(recs) - recs.count(None))
+    return sum(ins.size for ins in _sweep(cs, data, base, _step(arch, thumb)))
 
 
 def _canon_reg(arch: Arch, name: str | None) -> str | None:
@@ -766,7 +781,9 @@ def _disasm_block(elf: Elf, cs: Cs, start: int, end: int, arch: Arch | None = No
         done = mipsview.block(cs, data, start, bool(arch.cs_mode & CS_MODE_BIG_ENDIAN))
         if done is not None:
             return done
-    return list(cs.disasm(data, start))
+    # (round 14) Capstone's own instruction objects over the decoder's result array, without a copy of each record and
+    # its detail; both callers read integers and strings off an instruction and keep none past their loop iteration
+    return disasm_chunk(cs, data, start)
 
 
 @dataclass
@@ -784,6 +801,7 @@ def _plt_namer(elf: Elf, arch: Arch, thumb: bool, cs: Cs,
                plt_ranges: list[tuple[int, int]]) -> Callable[[int], str | None]:
     """The function naming a PLT entry by the GOT slot its stub loads (None outside the PLT), with a cache."""
     name_cache: dict[int, str | None] = {}
+    stub_cs_cache: list = []  # (round 14) one decoder for the stubs, made on the first PLT address
 
     def plt_name(addr: int) -> str | None:
         if addr in name_cache:
@@ -792,12 +810,14 @@ def _plt_namer(elf: Elf, arch: Arch, thumb: bool, cs: Cs,
         if any(lo <= addr < hi for lo, hi in plt_ranges):
             # PLT stubs of ARM binaries are ARM code even when the caller is Thumb (reached by blx)
             stub_thumb = False if arch.is_arm else thumb
-            stub_cs = _mkcs(arch, stub_thumb) if arch.is_arm else cs
+            if not stub_cs_cache:
+                stub_cs_cache.append(_mkcs(arch, stub_thumb) if arch.is_arm else cs)
+            stub_cs = stub_cs_cache[0]
             sim = Simulator(elf, arch, stub_thumb, lambda a: None, [MAX_PLT_SIM * 4])
             sim.enter()
             data = elf.vaddr_read(addr, 4 * 16) or b""
             try:
-                for ins in list(stub_cs.disasm(data, addr))[:MAX_PLT_SIM]:
+                for ins in stub_cs.disasm(data, addr, MAX_PLT_SIM):
                     sim._reg_name = ins.reg_name
                     sim.pc = _pc_of(ins, arch, stub_thumb)
                     hit = None
@@ -914,9 +934,11 @@ def _mips_sweep_records(cs: Cs, data: bytes, base: int, big: bool) -> list | Non
 
 
 def _sweep_mips_section(sw: _SweepTables, recs: list, base: int, plt_ranges: list[tuple[int, int]],
-                        out: BinaryAnalysis, budget: list[int]) -> bool:
-    """The body of :func:`_sweep_text` for one MIPS section, from its word records (False, with nothing changed,
-    when a direct target would leave the 32-bit address space: sweep that section one by one)."""
+                        out: BinaryAnalysis, budget: list[int], delay: int = 8, clear_low: bool = False,
+                        limit: int = 1 << 32) -> bool:
+    """The body of :func:`_sweep_text` for one MIPS (or, round 14, ARM-mode: ``delay`` 4, ``clear_low``) section, from
+    its word records (False, with nothing changed, when a direct target would leave the 32-bit address space: sweep
+    that section one by one)."""
     starts, calls, pred_count, cond_pred, uncond_after = (sw.starts, sw.calls, sw.pred_count, sw.cond_pred,
                                                           sw.uncond_after)
     items = []
@@ -926,9 +948,9 @@ def _sweep_mips_section(sw: _SweepTables, recs: list, base: int, plt_ranges: lis
         kind, uncond, mode, v = r
         addr = base + 4 * i
         tgt = None if mode < 0 else (v if mode == 0 else (addr + v if mode == 1 else v | (addr & 0xF0000000)))
-        if tgt is not None and not 0 <= tgt < 1 << 32:
+        if tgt is not None and not 0 <= tgt < limit:
             return False
-        items.append((addr, kind, uncond, tgt))
+        items.append((addr, kind, uncond, tgt & ~1 if clear_low and tgt is not None else tgt))
     decoded = len(recs) - recs.count(None)
     if budget[0] - decoded < 0:
         out.decoded_insns += budget[0] + 1
@@ -950,8 +972,8 @@ def _sweep_mips_section(sw: _SweepTables, recs: list, base: int, plt_ranges: lis
             if any(lo <= tgt < hi for lo, hi in plt_ranges):
                 calls.append((addr, tgt))
         if uncond:
-            starts.add(addr + 8)
-            uncond_after.add(addr + 8)
+            starts.add(addr + delay)
+            uncond_after.add(addr + delay)
     return True
 
 
@@ -968,6 +990,10 @@ def _sweep_text(elf: Elf, text: list, cs: Cs, arch: Arch, thumb: bool, plt_range
         if arch.kind == "mips":
             recs = _mips_sweep_records(cs, data, sec.addr, bool(arch.cs_mode & CS_MODE_BIG_ENDIAN))
             if recs is not None and _sweep_mips_section(sw, recs, sec.addr, plt_ranges, out, budget):
+                continue
+        elif arch.is_arm and not thumb:  # (round 14) ARM mode: the same, one word at a time
+            recs = armsweep.records(cs, data, sec.addr)
+            if recs is not None and _sweep_mips_section(sw, recs, sec.addr, plt_ranges, out, budget, 4, True, 1 << 31):
                 continue
         for ins in _sweep(cs, data, sec.addr, _step(arch, thumb)):
             out.decoded_insns += 1

@@ -204,6 +204,14 @@ def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
         done = _mips_section_constants(sec, arch, md)
         if done is not None:
             return done
+    elif arch in ("arm", "thumb", "aarch64"):
+        # (round 14) each distinct instruction word decoded once; None keeps the sweep below
+        from . import armmemo
+        fast = {"arm": armmemo.arm_section_constants, "thumb": armmemo.thumb_section_constants,
+                "aarch64": armmemo.a64_section_constants}[arch]
+        done = fast(sec, md)
+        if done is not None:
+            return done
     out: list[tuple[int, int]] = []
     add = out.append
     mask = _mask(arch)
