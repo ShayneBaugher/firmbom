@@ -105,7 +105,11 @@ def overlapping(infos: list[zipfile.ZipInfo]) -> dict[int, str]:
         if zi.header_offset < end:
             out[id(zi)] = owner
             continue
-        end = zi.header_offset + 30 + len(zi.orig_filename.encode("utf-8", "replace")) + zi.compress_size
+        # zipfile decodes a name without the UTF-8 flag (bit 11) as CP437, which maps every byte, so encoding it back
+        # gives the stored length; a flagged name was decoded as UTF-8. Measuring a CP437 name as UTF-8 would make it
+        # longer than it is and an honest next entry would look overlapped.
+        name_len = len(zi.orig_filename.encode("utf-8" if zi.flag_bits & 0x800 else "cp437", "replace"))
+        end = zi.header_offset + 30 + name_len + zi.compress_size
         owner = zi.filename
     return out
 
