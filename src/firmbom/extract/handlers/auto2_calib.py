@@ -29,6 +29,7 @@ import zlib
 from ...core.textscan import strip_c_comments
 from ..base import Handler, NotThisFormat, Window, read_at
 from .auto13_mdf4 import describe
+from .auto15_arxml import MAX_DOM, can_matrix
 
 MAX_TEXT = 128 << 20
 MAX_LIST = 200_000
@@ -264,6 +265,11 @@ class Arxml(Handler):
             ctx.meta["arxml_definitions_only"] = True
         ctx.meta["arxml_items"] = counts
         ctx.add_file("components.txt", ("\n".join(rows) + "\n").encode("utf-8", "replace"))
+        if "CAN-CLUSTER" in text:
+            with open(src, "rb") as fh:
+                fh.seek(offset)
+                raw = fh.read(MAX_DOM + 1 if length is None else min(length, MAX_DOM + 1))
+            ctx.meta.update({f"arxml_{k}": v for k, v in can_matrix(raw, ctx).items()})
 
 
 # --------------------------------------------------------------------------------------------------------- MDF 4
