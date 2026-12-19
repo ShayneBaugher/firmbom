@@ -1,0 +1,160 @@
+{
+ "bz2-multi.bz2": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "compress-b12.Z": {
+  "stream": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf"
+ },
+ "crc.cpio": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "dir/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096",
+   "dir/sub/c": "c962fa1be311981f0f965857e89b000707f9cea07a069d073461308f3019200f",
+   "elf": "381c18f7508ce017dbcdabdbe4dcc5bb9166d7ebd5a0f7c0bba0ebfffb175e3f",
+   "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "link": "symlink:a.txt",
+   "very/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "c93f1e4d27896b82b0037047ef729b334aebde599ff77d6eb75728505b662597"
+  }
+ },
+ "empty.Z": {
+  "stream": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "gnu-sparse.tar": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "dir/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096",
+   "dir/sub/c": "c962fa1be311981f0f965857e89b000707f9cea07a069d073461308f3019200f",
+   "elf": "381c18f7508ce017dbcdabdbe4dcc5bb9166d7ebd5a0f7c0bba0ebfffb175e3f",
+   "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "link": "symlink:a.txt",
+   "sparse": "2e53920279a7285e9924821c10de91bcc3b4a300928a9a7abdcf9f36b4669227",
+   "very/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "c93f1e4d27896b82b0037047ef729b334aebde599ff77d6eb75728505b662597"
+  }
+ },
+ "gzip-flags-multi.gz": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "long-names.a": {
+  "arch": {
+   "a-quite-long-member-name-over-16-chars.o": "586794e9cf39ee7dd26194b42d1dedcc3ae6be073c450d5a7fb69c69f4d0d235",
+   "odd.o": "4b744335ae4103c1dd6f1983a3488386614211963be331f0ed7ace36137213e6",
+   "short.o": "97ca5175ac60b081b919120849da7d71fb00456ac6c32ebe96581ce34cfe2596"
+  }
+ },
+ "lz4-b4d-csize.lz4": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "lz4-legacy-concat.lz4": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "lz4-legacy.lz4": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "lz4-skip-concat.lz4": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "lzip-multi.lz": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "lzop-crc32.lzo": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "odc.cpio": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "dir/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096",
+   "dir/sub/c": "c962fa1be311981f0f965857e89b000707f9cea07a069d073461308f3019200f",
+   "elf": "381c18f7508ce017dbcdabdbe4dcc5bb9166d7ebd5a0f7c0bba0ebfffb175e3f",
+   "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "link": "symlink:a.txt",
+   "very/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "c93f1e4d27896b82b0037047ef729b334aebde599ff77d6eb75728505b662597"
+  }
+ },
+ "pax-sparse10.tar": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "dir/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096",
+   "dir/sub/c": "c962fa1be311981f0f965857e89b000707f9cea07a069d073461308f3019200f",
+   "elf": "381c18f7508ce017dbcdabdbe4dcc5bb9166d7ebd5a0f7c0bba0ebfffb175e3f",
+   "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "link": "symlink:a.txt",
+   "sparse": "2e53920279a7285e9924821c10de91bcc3b4a300928a9a7abdcf9f36b4669227",
+   "very/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/long-directory-name-0123456789/fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx": "c93f1e4d27896b82b0037047ef729b334aebde599ff77d6eb75728505b662597"
+  }
+ },
+ "payload-bzip2.rpm": {
+  "arch": {
+   "opt/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "opt/acme/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "payload-lzma.rpm": {
+  "arch": {
+   "opt/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "opt/acme/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "payload-xz.rpm": {
+  "arch": {
+   "opt/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "opt/acme/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "payload-zstd.rpm": {
+  "arch": {
+   "opt/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "opt/acme/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "pigz-independent.gz": {
+  "stream": "d500865818d139691c13ff59d8ea4cc4ef4b413a40225001965400873088497c"
+ },
+ "signed-zstd.rpm": {
+  "arch": {
+   "opt/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "opt/acme/b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "uniform-xz.deb": {
+  "arch": {
+   "usr/share/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "usr/share/acme/long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-.dat": "10bf7a12272b807eaaeddab8c6d7b5f87ab37c1ca33baea22f37920a9a776cb0"
+  }
+ },
+ "uniform-zstd.deb": {
+  "arch": {
+   "usr/share/acme/a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "usr/share/acme/long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-long-file-name-.dat": "10bf7a12272b807eaaeddab8c6d7b5f87ab37c1ca33baea22f37920a9a776cb0"
+  }
+ },
+ "xz-arm64.xz": {
+  "stream": "b72686af430a55d31c0cf98b281cb4b28049db639b17a104b56ef1d0cf85faba"
+ },
+ "xz-blocks-sha256.xz": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "xz-concat-pad.xz": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ },
+ "xz-sparc.xz": {
+  "stream": "b72686af430a55d31c0cf98b281cb4b28049db639b17a104b56ef1d0cf85faba"
+ },
+ "zip-datadesc.zip": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "zip64.zip": {
+  "arch": {
+   "a.txt": "028747e33e64ba034e7ed84f4c3c028d1ba40ead165457353b3d5eb70b2d91cf",
+   "b.bin": "c1cbcebaa4da51e07fbfdfbb8242f59c3713320226fd162d7961263e0c35f096"
+  }
+ },
+ "zstd-cut-first-block.zst": {
+  "cut": true
+ },
+ "zstd-skip-concat.zst": {
+  "stream": "55e6fc6087e502696d69904a9d173cf64b4fe602b1e50363938652954feabd7a"
+ }
+}
