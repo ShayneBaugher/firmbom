@@ -4,3 +4,4 @@
 *.gz binary
 *.xz binary
 *.sqfs binary
+*.http binary
