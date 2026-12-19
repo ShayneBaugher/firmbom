@@ -6,6 +6,8 @@ what follows (after zero padding) is a format the engine recognises at that exac
 carved as a member and the executable stays a leaf. Nothing is guessed: a tail whose first bytes are no known format is
 left as it was (the executable is still named, as before).
 
+Round 14 adds Mach-O (thin and universal), WebAssembly modules and Microsoft COFF objects (``trailing_ext.py``).
+
 Layouts: ELF (System V gABI, ``elf.h``: ``e_shoff``, ``e_phoff``, ``sh_offset``/``sh_size``, ``p_offset``/``p_filesz``);
 PE/COFF (Microsoft PE format: ``SizeOfRawData``/``PointerToRawData`` of every section, the certificate table data
 directory, whose offset is a file offset).
@@ -17,11 +19,14 @@ import struct
 from typing import Any
 
 from ..base import LimitExceeded, Match
+from ..identify import leaf_format
 from ..registry import by_name
+from .trailing_ext import coff_extent, macho_extent, wasm_extent
 
 MAX_TABLE = 4 << 20   # bytes of headers read to compute an extent
 MAX_PAD = 4095        # zero padding allowed between the executable and what follows it
 MIN_TAIL = 64
+MAX_CHAIN = 16  # members carved behind one executable
 HANDLER = "eng13-trailing"
 
 
@@ -142,7 +147,9 @@ def _dex_extent(f: Any, off: int, size: int) -> int | None:
     return total
 
 
-EXTENTS = {"elf": _elf_extent, "pe": _pe_extent, "dtb": _dtb_extent, "dex": _dex_extent}
+EXTENTS = {"elf": _elf_extent, "pe": _pe_extent, "dtb": _dtb_extent, "dex": _dex_extent, "macho": macho_extent,
+           "macho-fat": macho_extent, "wasm": wasm_extent, "coff": coff_extent}  # (round 14: the last four)
+OTHER_EXECUTABLES = ("macho", "macho-fat", "wasm", "coff")
 
 
 def extent(f: Any, fmt: str, size: int) -> int | None:
@@ -183,6 +190,12 @@ def tail_match(engine: Any, f: Any, start: int, size: int) -> Match | None:
             if ln:
                 return Match(HANDLER, at, ln, fmt, {"salvage": {"method": "trailing_executable", "after": start}})
             return None
+    f.seek(at)
+    kind = leaf_format(f.read(512))
+    if kind in OTHER_EXECUTABLES:  # another executable of a kind whose headers state its length
+        ln = EXTENTS[kind](f, at, size)
+        if ln and ln >= MIN_TAIL:
+            return Match(HANDLER, at, ln, kind, {"salvage": {"method": "trailing_executable", "after": start}})
     try:
         m = engine._identify_open(f, at, size)
     except LimitExceeded:
@@ -199,15 +212,24 @@ def tail_match(engine: Any, f: Any, start: int, size: int) -> Match | None:
 
 
 def find(engine: Any, path: Any, fmt: str, size: int, head: bytes) -> list[Match]:
-    """The member behind the executable ``path`` (format ``fmt``), as a one-item list, or []."""
+    """The members behind the executable ``path`` (format ``fmt``), in file order, or []."""
     if fmt == "elf" and _ends_at_table(head, size):
         return []  # the usual case: the section header table is the last thing in the file
     with open(path, "rb") as f:
         end = extent(f, fmt, size)
         if end is None or size - end < MIN_TAIL:
             return []
-        m = tail_match(engine, f, end, size)
-    return [m] if m is not None else []
+        out: list[Match] = []
+        pos = end
+        while len(out) < MAX_CHAIN:  # a member that ends before the file does may be followed by another (round 14)
+            m = tail_match(engine, f, pos, size)
+            if m is None:
+                break
+            out.append(m)
+            if m.length is None or size - (m.offset + m.length) < MIN_TAIL:
+                break
+            pos = m.offset + m.length
+    return out
 
 
 def carve(engine: Any, node: Any, path: Any, fmt: str, head: bytes, depth: int, queue: Any) -> bool:
