@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import bisect
+import functools
 import hashlib
 import json
 import re
@@ -163,6 +164,7 @@ def _fingerprint(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()[:12]
 
 
+@functools.lru_cache(maxsize=65536)
 def classify_key(key: str) -> str | None:
     """'password', 'api_token', 'secret' (a generic secret: a password unless JWT context says otherwise) or None."""
     words = [w for w in re.split(r"[^a-z0-9]+", key.lower()) if w]
@@ -244,8 +246,12 @@ def _ppp_shaped(fields: list[str]) -> bool:
 def _is_text(head: bytes) -> bool:
     if not head or b"\x00" in head:
         return False
-    printable = sum(1 for b in head if 32 <= b < 127 or b in (9, 10, 13))
+    # (the bytes left after deleting the printable ones are the others)
+    printable = len(head) - len(head.translate(None, _PRINTABLE))
     return printable >= 0.9 * len(head)
+
+
+_PRINTABLE = bytes(range(32, 127)) + b"\t\n\r"
 
 
 def _line_starts(text: str) -> list[int]:
@@ -261,9 +267,11 @@ def scan_content(data: bytes, name: str) -> list[dict[str, Any]]:
     """Findings in one file's bytes (already bounded by the caller). No path is set."""
     text = data.decode("latin-1")
     out: list[dict[str, Any]] = []
-    starts = _line_starts(text)
+    starts: list[int] = []  # the line starts, built when a match needs a line number
 
     def line_of(pos: int) -> int:
+        if not starts:
+            starts.extend(_line_starts(text))
         return bisect.bisect_right(starts, pos)
 
     # fixed-format tokens, any file
@@ -310,32 +318,36 @@ def scan_content(data: bytes, name: str) -> list[dict[str, Any]]:
         stripped = line.strip()
         if not stripped or stripped[0] in "#;" or stripped.startswith("//"):
             continue
-        for m in UCI_RE.finditer(line):
-            key = m.group(1)
-            value = next(g for g in m.groups()[1:] if g is not None)
-            cat = "password" if key == "key" else classify_key(key)
-            _assign(out, ln, key, value, cat, jwt_ctx, aws_lines, "uci option")
-        for m in XML_RE.finditer(line):
-            _assign(out, ln, m.group(1), m.group(2), classify_key(m.group(1)), jwt_ctx, aws_lines, "XML element")
-        for m in ASSIGN_RE.finditer(line):
-            key = m.group(1)
-            value = next(g for g in m.groups()[1:] if g is not None)
-            _assign(out, ln, key, value, classify_key(key), jwt_ctx, aws_lines, "assignment")
-        if netrc:
+        # (each pattern below contains a literal every match has: a line without it is not searched)
+        if "option" in line:
+            for m in UCI_RE.finditer(line):
+                key = m.group(1)
+                value = next(g for g in m.groups()[1:] if g is not None)
+                cat = "password" if key == "key" else classify_key(key)
+                _assign(out, ln, key, value, cat, jwt_ctx, aws_lines, "uci option")
+        if "</" in line:
+            for m in XML_RE.finditer(line):
+                _assign(out, ln, m.group(1), m.group(2), classify_key(m.group(1)), jwt_ctx, aws_lines, "XML element")
+        if "=" in line or ":" in line:
+            for m in ASSIGN_RE.finditer(line):
+                key = m.group(1)
+                value = next(g for g in m.groups()[1:] if g is not None)
+                _assign(out, ln, key, value, classify_key(key), jwt_ctx, aws_lines, "assignment")
+        if netrc and "password" in line:
             for m in NETRC_RE.finditer(line):
                 _assign(out, ln, "password", m.group(1), "password", jwt_ctx, aws_lines, "netrc entry")
         if ppp:  # client server secret [addresses] (chap-secrets, pap-secrets)
             fields = [f.strip('"\'') for f in stripped.split()]
             _assign(out, ln, "secret", fields[2], "password", jwt_ctx, aws_lines, "PPP secrets entry")
-        pg = PGPASS_RE.fullmatch(stripped)
+        pg = PGPASS_RE.fullmatch(stripped) if ":" in stripped else None
         if pg:  # host:port:database:user:password
             _assign(out, ln, "password", pg.group(1), "password", jwt_ctx, aws_lines, "pgpass entry")
-        snmp = SNMP_USER_RE.match(stripped)
+        snmp = SNMP_USER_RE.match(stripped) if "createUser" in stripped else None
         if snmp:  # createUser name auth-proto auth-pass [priv-proto priv-pass]
             for val in snmp.groups():
                 if val:
                     _assign(out, ln, "password", val, "password", jwt_ctx, aws_lines, "snmpd createUser")
-        com = SNMP_COMMUNITY_RE.match(stripped)
+        com = SNMP_COMMUNITY_RE.match(stripped) if "community" in stripped or "com2sec" in stripped else None
         if com:
             _assign(out, ln, "password", com.group(1) or com.group(2), "password", jwt_ctx, aws_lines,
                     "snmpd community")

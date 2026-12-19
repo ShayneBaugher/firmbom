@@ -56,6 +56,14 @@ def _patterns(min_len: int) -> tuple[re.Pattern, re.Pattern]:
     return (re.compile(one * min_len + one + b"*"), re.compile(two * min_len + b"(?:" + two + b")*"))
 
 
+def _decode_ascii(raw: bytes) -> str:
+    return raw.decode("latin-1")
+
+
+def _decode_wide(raw: bytes) -> str:
+    return raw[: len(raw) // 2 * 2].decode("utf-16-le", "replace")
+
+
 def _pieces(s: int, e: int, cap: int, wide: bool) -> list[int]:
     """Start offsets of the pieces a run is reported as: the run itself when it fits the cap; otherwise
     cap-long pieces overlapping by a quarter (so text crossing a cut is whole in one of them), the last one
@@ -104,12 +112,16 @@ def _scan(f, start: int, end: int, pat: re.Pattern, wide: bool, budget: int) -> 
                 k = len(data)  # run longer than MAX_CARRY: split it instead of carrying forever
             keep = k
 
+        decode = _decode_wide if wide else _decode_ascii
         for m in pat.finditer(data):
-            s = m.start()
+            s, e = m.span()
             if s >= keep or len(out) >= budget:
                 break
-            for ps in _pieces(s, m.end(), cap_bytes, wide):
-                raw = data[ps:min(ps + cap_bytes, m.end())]
+            if e - s <= cap_bytes:  # (the common case: the run is the string; no pieces to cut)
+                out.append((data_off + s, decode(m.group())))
+                continue
+            for ps in _pieces(s, e, cap_bytes, wide):
+                raw = data[ps:min(ps + cap_bytes, e)]
                 if wide:
                     raw = raw[: len(raw) // 2 * 2]
                     text = raw.decode("utf-16-le", "replace")
