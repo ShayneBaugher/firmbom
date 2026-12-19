@@ -135,3 +135,11 @@ def test_lzma_alone_known_size_with_end_marker(tmp_path, name):
 def test_lzma_alone_known_size_that_the_payload_does_not_match_is_refused(tmp_path):
     tree = scan(tmp_path, FIX / "lzma-known-eopm-wrongsize.lzma")
     assert tree.nodes[0].fmt == "data"
+
+
+# --- PPMd: the zip method 98 decoder, as rewritten for speed in round 15, still equals 7-Zip's input
+def test_ppmd_zip_members_equal_the_originals(tmp_path):
+    name = "zip-7z-ppmd-o6.zip"
+    tree = scan(tmp_path, FIX / name)
+    for rel, want in EXPECT[name]["arch"].items():
+        assert any(n.kind == "file" and n.path.endswith("/" + rel) and n.sha256 == want for n in tree.nodes), rel

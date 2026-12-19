@@ -16,6 +16,8 @@ inconsistency raises ``PpmdError`` (never anything else).
 from __future__ import annotations
 
 import sys
+from bisect import bisect_right
+from itertools import accumulate, compress, islice
 
 MAX_MODEL_MEMORY = 64 << 20
 MAX_FREQ = 124
@@ -147,6 +149,14 @@ class Ppmd8:
 
     def set_summ(self, c: int, v: int) -> None:
         self.h[(c + 2) >> 1] = v & 0xFFFF
+
+    def find_state(self, c: int, sym: int) -> int:
+        """Address of the state of context ``c`` (more than one symbol) that holds ``sym``."""
+        st = self.w[(c + 4) >> 2]
+        try:
+            return st + 6 * self.m[st:st + 6 * (self.m[c] + 1):6].index(sym)
+        except ValueError:
+            raise PpmdError("PPMd model is inconsistent") from None
 
     def copy_units(self, dst: int, src: int, nu: int) -> None:
         n = nu * UNIT
@@ -494,10 +504,7 @@ class Ppmd8:
             if s1 is not None:
                 s, s1 = s1, None
             elif m[c] != 0:
-                sym = m[found]
-                s = self.stats(c)
-                while m[s] != sym:
-                    s += 6
+                s = self.find_state(c, m[found])
                 if m[s + 1] < MAX_FREQ - 9:
                     m[s + 1] += 1
                     self.set_summ(c, self.summ_freq(c) + 1)
@@ -518,9 +525,7 @@ class Ppmd8:
         if m[c] == 0:
             new_freq = m[c + 3]
         else:
-            s = self.stats(c)
-            while m[s] != new_sym:
-                s += 6
+            s = self.find_state(c, new_sym)
             cf = m[s + 1] - 1
             s0 = self.summ_freq(c) - m[c] - cf
             new_freq = (1 + (1 if 5 * cf > s0 else 0)) if 2 * cf <= s0 else 1 + (cf + 2 * s0 - 3) // s0
@@ -563,10 +568,7 @@ class Ppmd8:
                     return c
                 c = self.suffix(c)
                 if m[c]:
-                    s = self.stats(c)
-                    sym = m[found]
-                    while m[s] != sym:
-                        s += 6
+                    s = self.find_state(c, m[found])
                     if m[s + 1] < MAX_FREQ - 9:
                         m[s + 1] += 2
                         self.set_summ(c, self.summ_freq(c) + 2)
@@ -601,15 +603,10 @@ class Ppmd8:
             if m[s + 1] < 32:
                 m[s + 1] += 1
             return s
-        sym = m[found]
-        s = self.stats(c)
-        if m[s] != sym:
-            s += 6
-            while m[s] != sym:
-                s += 6
-            if m[s + 1] >= m[s - 5]:
-                self.swap_states(s, s - 6)
-                s -= 6
+        s = self.find_state(c, m[found])
+        if s != self.stats(c) and m[s + 1] >= m[s - 5]:
+            self.swap_states(s, s - 6)
+            s -= 6
         if m[s + 1] < MAX_FREQ - 9:
             m[s + 1] += 2
             self.set_summ(c, self.summ_freq(c) + 2)
@@ -855,6 +852,19 @@ class Ppmd8:
         self.code = (self.code - start) & M32
         self.rng = (self.rng * size) & M32
 
+    def _decode_norm(self, start: int, size: int) -> None:
+        """``_decode`` followed by ``_norm`` in one call (the common case: most steps shift nothing)."""
+        rng = self.rng
+        start = (start * rng) & M32
+        low = (self.low + start) & M32
+        code = (self.code - start) & M32
+        rng = (rng * size) & M32
+        if (low ^ ((low + rng) & M32)) >= TOP and rng >= BOT:
+            self.low, self.code, self.rng = low, code, rng
+            return
+        self.low, self.code, self.rng = low, code, rng
+        self._norm()
+
     def _threshold(self, total: int) -> int:
         total = min(total, self.rng)
         if total <= 0:
@@ -869,44 +879,48 @@ class Ppmd8:
         """The next byte, -1 at the end-of-data code; PpmdError on a data error."""
         m = self.m
         mc = self.min_ctx
-        mask = bytearray(b"\x01" * 256)
+        mask = None
         if m[mc] != 0:
-            s = self.stats(mc)
-            count, summ = self._threshold(self.summ_freq(mc))
+            s = self.w[(mc + 4) >> 2]
+            count, summ = self._threshold(self.h[(mc + 2) >> 1])
             hi_cnt = count
             count -= m[s + 1]
             if count < 0:
-                self._decode(0, m[s + 1])
-                self._norm()
+                self._decode_norm(0, m[s + 1])
                 self.found = s
                 sym = m[s]
                 self.update1_0()
                 return sym
             self.prev_success = 0
-            for _ in range(m[mc]):
-                s += 6
-                count -= m[s + 1]
-                if count < 0:
-                    self._decode(hi_cnt - count - m[s + 1], m[s + 1])
-                    self._norm()
+            n = m[mc]
+            if n:
+                # cumulative frequencies of the states after the first (C-speed prefix sums, bisected)
+                cum = list(accumulate(m[s + 7:s + 2 + 6 * n:6], initial=m[s + 1]))
+                i = bisect_right(cum, hi_cnt, 1)
+                if i <= n:
+                    s += 6 * i
+                    self._decode_norm(cum[i - 1], cum[i] - cum[i - 1])
                     self.found = s
                     sym = m[s]
                     self.update1()
                     return sym
+                hi_cnt = cum[n]
             if hi_cnt >= summ:
                 raise PpmdError("PPMd data error")
-            hi_cnt -= count
             self._decode(hi_cnt, summ - hi_cnt)
             base = self.stats(mc)
-            for k in range(m[mc] + 1):
-                mask[m[base + 6 * k]] = 0
+            mask = bytearray(b"\x01" * 256)
+            for sym in m[base:base + 6 * m[mc] + 1:6]:
+                mask[sym] = 0
         else:
-            sym = self._decode_binary(mask)
+            sym = self._decode_binary()
             if sym >= 0:
                 return sym
+            mask = bytearray(b"\x01" * 256)
+            mask[m[mc + 2]] = 0
         return self._decode_escaped(mask)
 
-    def _decode_binary(self, mask: bytearray) -> int:
+    def _decode_binary(self) -> int:
         m = self.m
         mc = self.min_ctx
         s = mc + 2
@@ -936,7 +950,6 @@ class Ppmd8:
         self.low = (self.low + size0) & M32
         self.code = (self.code - size0) & M32
         self.rng = ((self.rng & ~(BIN_SCALE - 1)) - size0) & M32
-        mask[m[s]] = 0
         self.prev_success = 0
         return -1
 
@@ -955,27 +968,18 @@ class Ppmd8:
                     break
             base = self.stats(mc)
             n = m[mc] + 1
-            hi_cnt = 0
-            for k in range(n):
-                st = base + 6 * k
-                if mask[m[st]]:
-                    hi_cnt += m[st + 1]
+            syms = m[base:base + 6 * n:6]
+            masked = list(compress(m[base + 1:base + 6 * n:6], map(mask.__getitem__, syms)))  # the unmasked states' frequencies
+            hi_cnt = sum(masked)
             self.min_ctx = mc
             see, freq_sum = self.make_esc_freq(num_masked)
             freq_sum += hi_cnt
             count, total = self._threshold(freq_sum)
             if count < hi_cnt:
-                s = base
-                hi_cnt = count
-                while True:
-                    if mask[m[s]]:
-                        count -= m[s + 1]
-                    s += 6
-                    if count < 0:
-                        break
-                s -= 6
-                self._decode(hi_cnt - count - m[s + 1], m[s + 1])
-                self._norm()
+                cum = list(accumulate(masked))
+                j = bisect_right(cum, count)  # index among the unmasked states
+                s = base + 6 * next(islice(compress(range(n), map(mask.__getitem__, syms)), j, None))
+                self._decode_norm(cum[j] - m[s + 1], m[s + 1])
                 if self.see_shift[see] < 7:
                     self.see_count[see] -= 1
                     if self.see_count[see] == 0:
@@ -990,8 +994,8 @@ class Ppmd8:
                 raise PpmdError("PPMd data error")
             self._decode(hi_cnt, total - hi_cnt)
             self.see_summ[see] = (self.see_summ[see] + freq_sum) & 0xFFFF
-            for k in range(n):
-                mask[m[base + 6 * k]] = 0
+            for sy in syms:
+                mask[sy] = 0
 
 
 def decode_zip(data: bytes, size: int, tick=None, cap: int = MAX_MODEL_MEMORY) -> bytes:
