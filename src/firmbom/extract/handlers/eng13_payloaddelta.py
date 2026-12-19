@@ -123,6 +123,12 @@ def apply(ctx: ExtractContext, op: dict[str, Any], blob: Callable[[], bytes], ba
     out = _Count(sink)
     want = op.get("src_sha") if len(op.get("src_sha") or b"") == 32 else None
     sha = hashlib.sha256() if want else None
+    # The work is bounded before it starts: the source cannot be much larger than the base or the destination, and a
+    # patch may only produce what the destination holds (a size field of 2^62 would otherwise be run to the time limit).
+    want_out = {sum(n for _s, n in op["dst"]) * bs, op.get("dst_len") or sum(n for _s, n in op["dst"]) * bs}
+    src_total = sum(n for _s, n in src) * bs
+    if src_total > 2 * max(base_size, max(want_out)) + MEMORY_SOURCE:
+        raise ValueError(f"an operation's source ({src_total} bytes) is far larger than the base and the destination")
     if t == OP_SOURCE_COPY:
         for piece in _source(base, src, bs, base_size):
             ctx.check()
@@ -133,6 +139,8 @@ def apply(ctx: ExtractContext, op: dict[str, Any], blob: Callable[[], bytes], ba
         patch = blob()
         tmp = None
         try:
+            if eng13_bspatch.new_size(patch) not in want_out:
+                raise eng13_bspatch.PatchError("the patch's new size is not what the destination holds")
             total = sum(n for _s, n in src) * bs
             if total <= MEMORY_SOURCE:
                 data = b"".join(_source(base, src, bs, base_size))

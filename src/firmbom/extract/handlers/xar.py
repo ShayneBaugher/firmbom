@@ -17,10 +17,10 @@ import bz2
 import lzma
 import struct
 import zlib
-import xml.etree.ElementTree as ET
 from typing import Iterator
 
 from ..base import CHUNK, Handler, NotThisFormat, read_at
+from ..xmlsafe import parse_bounded
 from ._fsio import MAX_DEPTH, add_stream, fit, read_region, room
 from .partitions import GenReader
 
@@ -101,8 +101,8 @@ def _small_xml(data: bytes):
     if b"<!DOCTYPE" in data[:4096].upper() or b"<!ENTITY" in data.upper():
         return None
     try:
-        return ET.fromstring(data)
-    except ET.ParseError:
+        return parse_bounded(data)
+    except NotThisFormat:
         return None
 
 
@@ -150,10 +150,7 @@ class Xar(Handler):
                 raise NotThisFormat(f"xar TOC: {ex}") from ex
             if len(toc) > toc_u or b"<!ENTITY" in toc.upper() or b"<!DOCTYPE" in toc.upper():
                 raise NotThisFormat("xar TOC rejected (size or DTD)")
-            try:
-                root = ET.fromstring(toc)
-            except ET.ParseError as ex:
-                raise NotThisFormat(f"xar TOC XML: {ex}") from ex
+            root = parse_bounded(toc, check=ctx.check)
             heap = offset + hsize + toc_c
             toc_el = root.find("toc")
             if toc_el is None:
