@@ -40,6 +40,7 @@ _J_INODE = 0xE002
 _J_NODE_TYPES = {0xE001, 0xE002, 0x2003, 0x2004, 0x2006}  # dirent, inode, cleanmarker, padding, summary
 _J_MAX_NODE = 1 << 24
 _J_MAX_NODES = 2_000_000
+_J_MAX_BAD_RUN = 1 << 16  # typed magic candidates in a row that fail their header: 256 KiB of such noise ends the walk
 # a lookahead, so that overlapping matches are all reported: "\x85\x19" at p and "\x19\x85" at p+1 both count
 # (a plain alternation consumes the first, and a node that begins right after a stray byte pair was lost)
 # and the node type must be one of _J_NODE_TYPES (a run of bare magic bytes then yields one candidate per 4 bytes at most)
@@ -114,7 +115,7 @@ def _j_nodes(f: BinaryIO, start: int, end: int, stop_gap: int | None = None,
     behind the end of the last node: whatever follows is a later volume or noise, and the caller wants only the end of
     this one."""
     last_end = start
-    seen = 0
+    seen = bad = 0
     for pos, hdr in _j_candidate_headers(f, start, end):
         if stop_gap is not None and pos - last_end > stop_gap:
             return
@@ -125,7 +126,11 @@ def _j_nodes(f: BinaryIO, start: int, end: int, stop_gap: int | None = None,
             continue
         info = _j_header(hdr)
         if info is None:
+            bad += 1
+            if bad > _J_MAX_BAD_RUN:  # the work is bounded, not only the time: this is not a volume any more
+                return
             continue
+        bad = 0
         e, ntype, totlen = info
         if pos + totlen > end:
             continue

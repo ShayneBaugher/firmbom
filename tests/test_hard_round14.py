@@ -144,3 +144,29 @@ def test_delta_copy_still_applies():
     op = _op([(0, 1)], [(0, 1)])
     op["type"] = pd.OP_SOURCE_COPY
     assert _apply(op) == (0, 0)
+
+
+# ---- JFFS2 typed-candidate walk -------------------------------------------------------------------------------------
+
+
+def test_jffs2_walk_over_sixteen_mib_of_typed_candidates_is_bounded_by_work(tmp_path):
+    """4 M candidates of ``85 19 01 e0`` each cost a header test (29 s in the walks that have no gap stop). After 65,536
+    candidates in a row that are not nodes the walk ends; the nodes before the noise are all found."""
+    import time
+    from pathlib import Path
+
+    from firmbom.extract.handlers import fs_b
+    fix = Path(__file__).parent / "fixtures" / "fs_b" / "jffs2_le.img"
+    j = fix.read_bytes().rstrip(b"\xff")
+    j += b"\0" * ((-len(j)) % 4)
+    blob = j + b"\x85\x19\x01\xe0" * ((16 << 20) // 4)
+    img = tmp_path / "t.bin"
+    img.write_bytes(blob)
+    clean = tmp_path / "c.bin"
+    clean.write_bytes(j)
+    t0 = time.time()
+    with open(img, "rb") as f, open(clean, "rb") as g:
+        got = list(fs_b._j_nodes(f, 0, len(blob)))
+        want = list(fs_b._j_nodes(g, 0, len(j)))
+    assert time.time() - t0 < 8.0
+    assert got == want and len(want) > 4
