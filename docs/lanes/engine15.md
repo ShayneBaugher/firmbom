@@ -44,6 +44,13 @@ package in the `binsbom` distro, and the PyPI name `puffin` is an unrelated pack
 
 ## Verified
 
-See the final report of the lane for the numbers (fixture byte-identity before/after, determinism run). Closed-source bench
+* Byte identity: all 1,324 fixture files of 4 bytes to 3 MB that are not documents were scanned (all node fields hashed,
+  `isolate=False`) with the round-14 tree (`4cb8862a`) and with this one: 0 of 1,324 differ.
+* Determinism: every one of the 1,324 files scanned twice with this tree: 0 differ (including the four fuzz seeds that
+  differed in round 14). Handlers not covered: those that run only in isolated workers (`isolate=False` was used) and files
+  over 3 MB.
+* Tests: `test_eng15_base.py` (6), `test_eng15_determinism.py` (4), with `test_eng14_base/trailing/named`, `test_architecture`,
+  `test_size_ratchet`, `test_scan_config` green. `engine.py` is 1,390 lines (ratchet 1,500).
+* Closed-source bench
 (767/767): not run, images absent; the coordinator runs it. The only way this lane can change a node on that bench is a
 `0xcafebabf` file (now named `macho-fat`) or a `--base` caller.
