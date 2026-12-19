@@ -1,0 +1,2991 @@
+{
+"example_lin22.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"ErrorEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"FaultStateEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"LightEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 1
+}
+},
+"event": {
+"Node_Status_Event": [
+6,
+"Collision_resolver",
+[
+"RSM_Frm1",
+"LSM_Frm1"
+]
+]
+},
+"frames": [
+[
+"CEM_Frm1",
+1,
+"CEM",
+1,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"LeftIntLightsSwitch",
+8
+]
+]
+],
+[
+"LSM_Frm2",
+3,
+"LSM",
+1,
+[
+[
+"IntTest",
+1
+],
+[
+"LSMerror",
+0
+]
+]
+],
+[
+"RSM_Frm1",
+4,
+"RSM",
+2,
+[
+[
+"RightIntLightsSwitch",
+8
+]
+]
+],
+[
+"RSM_Frm2",
+5,
+"RSM",
+1,
+[
+[
+"RSMerror",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"LSMerror": "ErrorEncoding",
+"LeftIntLightsSwitch": "LightEncoding",
+"RSMerror": "ErrorEncoding",
+"RightIntLightsSwitch": "LightEncoding"
+},
+"schedules": {
+"Collision_resolver": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm1",
+10.0
+],
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm1",
+10.0
+]
+],
+"Configuration_Schedule": [
+[
+"AssignNadEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm2",
+15.0
+]
+],
+"MRF_schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"Node_Status_Event",
+10.0
+]
+],
+"SRF_schedule": [
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"IntTest",
+2,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM",
+"RSM"
+]
+],
+[
+"LSMerror",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LeftIntLightsSwitch",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"RSMerror",
+1,
+"RSM",
+[
+"CEM"
+]
+],
+[
+"RightIntLightsSwitch",
+8,
+"RSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"iso17987.ldf": {
+"diag": {
+"MasterReq": 60,
+"SlaveResp": 61
+},
+"encodings": {
+"encError": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"encState": {
+"ascii": 0,
+"bcd": 0,
+"logical": 0,
+"physical": 1
+},
+"encTemperature": {
+"ascii": 0,
+"bcd": 0,
+"logical": 0,
+"physical": 1
+},
+"encoding1": {
+"ascii": 0,
+"bcd": 0,
+"logical": 1,
+"physical": 1
+}
+},
+"event": {
+"ETF_MotorState_Cycl": [
+55,
+"CollisionResolver1",
+[
+"MotorState_Cycl",
+"MotorState_Cycl_2"
+]
+],
+"ETF_MotorState_Event": [
+56,
+"CollisionResolver2",
+[
+"MotorState_Event",
+"MotorState_Event_2"
+]
+]
+},
+"frames": [
+[
+"MotorControl",
+4,
+"VectorMasterNode",
+2,
+[
+[
+"signal1",
+0
+]
+]
+],
+[
+"MotorControl_2",
+6,
+"VectorMasterNode",
+2,
+[
+[
+"signal1_2",
+0
+]
+]
+],
+[
+"MotorQuery",
+5,
+"VectorMasterNode",
+5,
+[
+[
+"sig_MotorQuery1",
+0
+]
+]
+],
+[
+"MotorQuery_2",
+7,
+"VectorMasterNode",
+1,
+[
+[
+"sig_MotorQuery1_2",
+0
+]
+]
+],
+[
+"MotorState_Cycl",
+0,
+"VectorSlave_ISO",
+6,
+[
+[
+"MotorLinError",
+40
+],
+[
+"MotorTemp",
+8
+]
+]
+],
+[
+"MotorState_Cycl_2",
+1,
+"VectorSlave2_0",
+6,
+[
+[
+"MotorLinError_2",
+40
+],
+[
+"MotorTemp_2",
+8
+]
+]
+],
+[
+"MotorState_Event",
+2,
+"VectorSlave_ISO",
+3,
+[
+[
+"sigMotorState1",
+8
+]
+]
+],
+[
+"MotorState_Event_2",
+3,
+"VectorSlave2_0",
+3,
+[
+[
+"sigMotorState1_2",
+8
+]
+]
+]
+],
+"representation": {
+"MotorLinError": "encError",
+"MotorTemp": "encTemperature",
+"sigMotorState1": "encState",
+"signal1": "encoding1"
+},
+"schedules": {
+"CollisionResolver1": [
+[
+"LinFrameEntry",
+"MotorState_Cycl",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorState_Cycl_2",
+10.0
+]
+],
+"CollisionResolver2": [
+[
+"LinFrameEntry",
+"MotorState_Event",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorState_Event_2",
+10.0
+]
+],
+"ETF_Table": [
+[
+"LinFrameEntry",
+"ETF_MotorState_Cycl",
+20.0
+],
+[
+"LinFrameEntry",
+"ETF_MotorState_Event",
+20.0
+]
+],
+"InitTable": [
+[
+"LinFrameEntry",
+"MotorQuery",
+7.0
+],
+[
+"LinFrameEntry",
+"MotorQuery_2",
+7.0
+],
+[
+"LinFrameEntry",
+"MotorControl_2",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorControl",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorState_Cycl",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorState_Cycl_2",
+10.0
+],
+[
+"LinFrameEntry",
+"MotorState_Event",
+6.0
+],
+[
+"LinFrameEntry",
+"MotorState_Event_2",
+6.0
+]
+],
+"Table4": [
+[
+"AssignNadEntry",
+null,
+10.0
+],
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"MotorLinError",
+1,
+"VectorSlave_ISO",
+[
+"VectorMasterNode"
+]
+],
+[
+"MotorLinError_2",
+1,
+"VectorSlave2_0",
+[
+"VectorMasterNode"
+]
+],
+[
+"MotorTemp",
+8,
+"VectorSlave_ISO",
+[
+"VectorMasterNode"
+]
+],
+[
+"MotorTemp_2",
+8,
+"VectorSlave2_0",
+[
+"VectorMasterNode"
+]
+],
+[
+"sigMotorState1",
+8,
+"VectorSlave_ISO",
+[
+"VectorMasterNode"
+]
+],
+[
+"sigMotorState1_2",
+8,
+"VectorSlave2_0",
+[
+"VectorMasterNode"
+]
+],
+[
+"sig_MotorQuery1",
+40,
+"VectorMasterNode",
+[
+"VectorSlave_ISO"
+]
+],
+[
+"sig_MotorQuery1_2",
+8,
+"VectorMasterNode",
+[
+"VectorSlave2_0"
+]
+],
+[
+"signal1",
+16,
+"VectorMasterNode",
+[
+"VectorSlave_ISO"
+]
+],
+[
+"signal1_2",
+16,
+"VectorMasterNode",
+[
+"VectorSlave2_0"
+]
+]
+],
+"sporadic": {}
+},
+"j2602_1.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+}
+},
+"event": {},
+"frames": [
+[
+"VL1_CEM_Frm1",
+1,
+"CEM",
+2,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"VL1_LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"InternalLightsSwitch",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"InternalLightsSwitch": "Dig2Bit"
+},
+"schedules": {
+"MySchedule1": [
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+]
+]
+},
+"signals": [
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"InternalLightsSwitch",
+2,
+"LSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"j2602_1_no_values.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+}
+},
+"event": {},
+"frames": [
+[
+"VL1_CEM_Frm1",
+1,
+"CEM",
+2,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"VL1_LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"InternalLightsSwitch",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"InternalLightsSwitch": "Dig2Bit"
+},
+"schedules": {
+"MySchedule1": [
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+]
+]
+},
+"signals": [
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"InternalLightsSwitch",
+2,
+"LSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"ldf_with_sporadic_frames.ldf": {
+"diag": {},
+"encodings": {
+"POST_RUN_DURATION_Encoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 3,
+"physical": 1
+}
+},
+"event": {},
+"frames": [
+[
+"REQ_POST_RUN",
+30,
+"MASTER",
+4,
+[
+[
+"REQ_POST_RUN_DURATION",
+16
+],
+[
+"REQ_POST_RUN_RPM",
+0
+]
+]
+]
+],
+"representation": {
+"REQ_POST_RUN_DURATION": "POST_RUN_DURATION_Encoding"
+},
+"schedules": {
+"POST_RUN": [
+[
+"LinFrameEntry",
+"SF_REQ_POST_RUN",
+10.0
+]
+]
+},
+"signals": [
+[
+"CYC_READ_STATUS_LIN_RESPONSE",
+1,
+"SLAVE",
+[
+"MASTER"
+]
+],
+[
+"REQ_POST_RUN_DURATION",
+12,
+"MASTER",
+[
+"SLAVE"
+]
+],
+[
+"REQ_POST_RUN_RPM",
+16,
+"MASTER",
+[
+"SLAVE"
+]
+]
+],
+"sporadic": {
+"SF_REQ_POST_RUN": [
+"REQ_POST_RUN"
+]
+}
+},
+"lin13.ldf": {
+"diag": {},
+"encodings": {
+"Speed": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 2
+},
+"State1": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"State2": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"Temp": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 2
+}
+},
+"event": {},
+"frames": [
+[
+"VL1_CEM_Frm1",
+32,
+"CEM",
+3,
+[
+[
+"FrontFogLampInd",
+2
+],
+[
+"IgnitionKeyPos",
+3
+],
+[
+"LSMFuncIllum",
+8
+],
+[
+"LSMSymbolIllum",
+12
+],
+[
+"PositionLampInd",
+1
+],
+[
+"RearFogLampInd",
+0
+],
+[
+"StartHeater",
+16
+]
+]
+],
+[
+"VL1_CEM_Frm2",
+48,
+"CEM",
+8,
+[
+[
+"CPMReqB0",
+0
+],
+[
+"CPMReqB1",
+8
+],
+[
+"CPMReqB2",
+16
+],
+[
+"CPMReqB3",
+24
+],
+[
+"CPMReqB4",
+32
+],
+[
+"CPMReqB5",
+40
+],
+[
+"CPMReqB6",
+48
+],
+[
+"CPMReqB7",
+56
+]
+]
+],
+[
+"VL1_CPM_Frm1",
+50,
+"CPM",
+8,
+[
+[
+"CPMFanPWM",
+24
+],
+[
+"CPMFuelPump",
+56
+],
+[
+"CPMGlowPlug",
+16
+],
+[
+"CPMOutputs",
+0
+],
+[
+"HeaterStatus",
+10
+],
+[
+"WaterTempHigh",
+40
+],
+[
+"WaterTempLow",
+32
+]
+]
+],
+[
+"VL1_CPM_Frm2",
+34,
+"CPM",
+4,
+[
+[
+"CPMRunTime",
+0
+],
+[
+"FanIdealSpeed",
+16
+],
+[
+"FanMeasSpeed",
+24
+]
+]
+],
+[
+"VL1_CPM_Frm3",
+51,
+"CPM",
+8,
+[
+[
+"CPMRespB0",
+0
+],
+[
+"CPMRespB1",
+8
+],
+[
+"CPMRespB2",
+16
+],
+[
+"CPMRespB3",
+24
+],
+[
+"CPMRespB4",
+32
+],
+[
+"CPMRespB5",
+40
+],
+[
+"CPMRespB6",
+48
+],
+[
+"CPMRespB7",
+56
+]
+]
+],
+[
+"VL1_LSM_Frm1",
+33,
+"LSM",
+4,
+[
+[
+"FrontFogLampSw",
+8
+],
+[
+"HBLShortLow",
+17
+],
+[
+"HBLSortHigh",
+16
+],
+[
+"HeadLampBeamLev",
+4
+],
+[
+"MLSHeadLight",
+11
+],
+[
+"MLSOff",
+10
+],
+[
+"MLSPosLight",
+12
+],
+[
+"RearFogLampSw",
+9
+],
+[
+"ReoShortHigh",
+18
+],
+[
+"ReoShortLow",
+19
+],
+[
+"ReostatPos",
+0
+]
+]
+],
+[
+"VL1_LSM_Frm2",
+49,
+"LSM",
+6,
+[
+[
+"LSMHWPartNoB0",
+0
+],
+[
+"LSMHWPartNoB1",
+8
+],
+[
+"LSMHWPartNoB2",
+16
+],
+[
+"LSMHWPartNoB3",
+32
+],
+[
+"LSMSWPartNo",
+40
+]
+]
+]
+],
+"representation": {
+"FanIdealSpeed": "Speed",
+"FanMeasSpeed": "Speed",
+"FrontFogLampInd": "State1",
+"PositionLampInd": "State1",
+"RearFogLampInd": "State1",
+"WaterTempHigh": "Temp",
+"WaterTempLow": "Temp"
+},
+"schedules": {
+"VL1_ST1": [
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_CPM_Frm1",
+20.0
+],
+[
+"LinFrameEntry",
+"VL1_CPM_Frm2",
+20.0
+]
+],
+"VL1_ST2": [
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_CEM_Frm2",
+20.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm2",
+20.0
+],
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_CPM_Frm1",
+20.0
+],
+[
+"LinFrameEntry",
+"VL1_CPM_Frm2",
+20.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_CPM_Frm3",
+20.0
+]
+]
+},
+"signals": [
+[
+"CPMFanPWM",
+8,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMFuelPump",
+7,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMGlowPlug",
+7,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMOutputs",
+10,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMReqB0",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB1",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB2",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB3",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB4",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB5",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB6",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMReqB7",
+8,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"CPMRespB0",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB1",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB2",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB3",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB4",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB5",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB6",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRespB7",
+1,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"CPMRunTime",
+13,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"FanIdealSpeed",
+8,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"FanMeasSpeed",
+8,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"FrontFogLampInd",
+1,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"FrontFogLampSw",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"HBLShortLow",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"HBLSortHigh",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"HeadLampBeamLev",
+4,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"HeaterStatus",
+4,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"IgnitionKeyPos",
+3,
+"CEM",
+[
+"CPM",
+"LSM"
+]
+],
+[
+"LSMFuncIllum",
+4,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"LSMHWPartNoB0",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LSMHWPartNoB1",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LSMHWPartNoB2",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LSMHWPartNoB3",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LSMSWPartNo",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LSMSymbolIllum",
+4,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"MLSHeadLight",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"MLSOff",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"MLSPosLight",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"PositionLampInd",
+1,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"RearFogLampInd",
+1,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"RearFogLampSw",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"ReoShortHigh",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"ReoShortLow",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"ReostatPos",
+4,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"StartHeater",
+3,
+"CEM",
+[
+"CPM"
+]
+],
+[
+"WaterTempHigh",
+8,
+"CPM",
+[
+"CEM"
+]
+],
+[
+"WaterTempLow",
+8,
+"CPM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"lin20.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+}
+},
+"event": {},
+"frames": [
+[
+"VL1_CEM_Frm1",
+1,
+"CEM",
+2,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"VL1_LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"InternalLightsSwitch",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"InternalLightsSwitch": "Dig2Bit"
+},
+"schedules": {
+"MySchedule1": [
+[
+"LinFrameEntry",
+"VL1_CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"VL1_LSM_Frm1",
+15.0
+]
+]
+},
+"signals": [
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM"
+]
+],
+[
+"InternalLightsSwitch",
+2,
+"LSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"lin21.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"ErrorEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"FaultStateEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"LightEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 1
+}
+},
+"event": {
+"Node_Status_Event": [
+6,
+"Collision_resolver",
+[
+"RSM_Frm1",
+"LSM_Frm1"
+]
+]
+},
+"frames": [
+[
+"CEM_Frm1",
+1,
+"CEM",
+1,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"LeftIntLightsSwitch",
+0
+]
+]
+],
+[
+"LSM_Frm2",
+3,
+"LSM",
+1,
+[
+[
+"IntError",
+1
+],
+[
+"LSMerror",
+0
+]
+]
+],
+[
+"RSM_Frm1",
+4,
+"RSM",
+2,
+[
+[
+"RightIntLightsSwitch",
+0
+]
+]
+],
+[
+"RSM_Frm2",
+5,
+"RSM",
+1,
+[
+[
+"RSMerror",
+0
+]
+]
+]
+],
+"representation": {
+"IntError": "FaultStateEncoding",
+"InternalLightsRequest": "Dig2Bit",
+"LSMerror": "ErrorEncoding",
+"LeftIntLightsSwitch": "LightEncoding",
+"RSMerror": "ErrorEncoding",
+"RightIntLightsSwitch": "LightEncoding"
+},
+"schedules": {
+"Collision_resolver": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm1",
+10.0
+],
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm1",
+10.0
+]
+],
+"Configuration_Schedule": [
+[
+"AssignNadEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"ConditionalChangeNadEntry",
+null,
+15.0
+],
+[
+"DataDumpEntry",
+null,
+15.0
+],
+[
+"SaveConfigurationEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm2",
+15.0
+]
+],
+"MRF_schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"Node_Status_Event",
+10.0
+]
+],
+"SRF_schedule": [
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"IntError",
+2,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM",
+"RSM"
+]
+],
+[
+"LSMerror",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LeftIntLightsSwitch",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"RSMerror",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"RightIntLightsSwitch",
+8,
+"RSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"lin22.ldf": {
+"diag": {},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"ErrorEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"FaultStateEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"LightEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 1
+}
+},
+"event": {
+"Node_Status_Event": [
+6,
+"Collision_resolver",
+[
+"RSM_Frm1",
+"LSM_Frm1"
+]
+]
+},
+"frames": [
+[
+"CEM_Frm1",
+1,
+"CEM",
+1,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"LeftIntLightsSwitch",
+8
+]
+]
+],
+[
+"LSM_Frm2",
+3,
+"LSM",
+1,
+[
+[
+"IntTest",
+1
+],
+[
+"LSMerror",
+0
+]
+]
+],
+[
+"RSM_Frm1",
+4,
+"RSM",
+2,
+[
+[
+"RightIntLightsSwitch",
+8
+]
+]
+],
+[
+"RSM_Frm2",
+5,
+"RSM",
+1,
+[
+[
+"RSMerror",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"LSMerror": "ErrorEncoding",
+"LeftIntLightsSwitch": "LightEncoding",
+"RSMerror": "ErrorEncoding",
+"RightIntLightsSwitch": "LightEncoding"
+},
+"schedules": {
+"Collision_resolver": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm1",
+10.0
+],
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm1",
+10.0
+]
+],
+"Configuration_Schedule": [
+[
+"AssignNadEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"ConditionalChangeNadEntry",
+null,
+15.0
+],
+[
+"DataDumpEntry",
+null,
+15.0
+],
+[
+"SaveConfigurationEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"FreeFormatEntry",
+null,
+15.0
+]
+],
+"MRF_schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"Node_Status_Event",
+10.0
+]
+],
+"SRF_schedule": [
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"IntTest",
+2,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM",
+"RSM"
+]
+],
+[
+"LSMerror",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LeftIntLightsSwitch",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"RSMerror",
+1,
+"RSM",
+[
+"CEM"
+]
+],
+[
+"RightIntLightsSwitch",
+8,
+"RSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"lin_diagnostics.ldf": {
+"diag": {
+"MasterReq": 60,
+"SlaveResp": 61
+},
+"encodings": {
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"ErrorEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"FaultStateEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"LightEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 1
+}
+},
+"event": {
+"Node_Status_Event": [
+6,
+"Collision_resolver",
+[
+"RSM_Frm1",
+"LSM_Frm1"
+]
+]
+},
+"frames": [
+[
+"CEM_Frm1",
+1,
+"CEM",
+1,
+[
+[
+"InternalLightsRequest",
+0
+]
+]
+],
+[
+"LSM_Frm1",
+2,
+"LSM",
+2,
+[
+[
+"LeftIntLightsSwitch",
+8
+]
+]
+],
+[
+"LSM_Frm2",
+3,
+"LSM",
+1,
+[
+[
+"IntTest",
+1
+],
+[
+"LSMerror",
+0
+]
+]
+],
+[
+"RSM_Frm1",
+4,
+"RSM",
+2,
+[
+[
+"RightIntLightsSwitch",
+8
+]
+]
+],
+[
+"RSM_Frm2",
+5,
+"RSM",
+1,
+[
+[
+"RSMerror",
+0
+]
+]
+]
+],
+"representation": {
+"InternalLightsRequest": "Dig2Bit",
+"LSMerror": "ErrorEncoding",
+"LeftIntLightsSwitch": "LightEncoding",
+"RSMerror": "ErrorEncoding",
+"RightIntLightsSwitch": "LightEncoding"
+},
+"schedules": {
+"Collision_resolver": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm1",
+10.0
+],
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm1",
+10.0
+]
+],
+"Configuration_Schedule": [
+[
+"AssignNadEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+15.0
+],
+[
+"ConditionalChangeNadEntry",
+null,
+15.0
+],
+[
+"DataDumpEntry",
+null,
+15.0
+],
+[
+"SaveConfigurationEntry",
+null,
+15.0
+],
+[
+"AssignFrameIdEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm1",
+15.0
+],
+[
+"AssignFrameIdEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"FreeFormatEntry",
+null,
+15.0
+]
+],
+"MRF_schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"CEM_Frm1",
+15.0
+],
+[
+"LinFrameEntry",
+"LSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"RSM_Frm2",
+15.0
+],
+[
+"LinFrameEntry",
+"Node_Status_Event",
+10.0
+]
+],
+"SRF_schedule": [
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"IntTest",
+2,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"InternalLightsRequest",
+2,
+"CEM",
+[
+"LSM",
+"RSM"
+]
+],
+[
+"LSMerror",
+1,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"LeftIntLightsSwitch",
+8,
+"LSM",
+[
+"CEM"
+]
+],
+[
+"RSMerror",
+1,
+"RSM",
+[
+"CEM"
+]
+],
+[
+"RightIntLightsSwitch",
+8,
+"RSM",
+[
+"CEM"
+]
+]
+],
+"sporadic": {}
+},
+"lin_encoders.ldf": {
+"diag": {},
+"encodings": {
+"AsciiEncoding": {
+"ascii": 1,
+"bcd": 0,
+"logical": 0,
+"physical": 0
+},
+"BCDEncoding": {
+"ascii": 0,
+"bcd": 1,
+"logical": 0,
+"physical": 0
+},
+"Dig2Bit": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"ErrorEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+},
+"FaultStateEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 4,
+"physical": 0
+},
+"LightEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 1
+},
+"ScientificEncoding": {
+"ascii": 0,
+"bcd": 0,
+"logical": 0,
+"physical": 5
+},
+"V_battery": {
+"ascii": 0,
+"bcd": 0,
+"logical": 3,
+"physical": 3
+},
+"power_state": {
+"ascii": 0,
+"bcd": 0,
+"logical": 2,
+"physical": 0
+}
+},
+"event": {},
+"frames": [
+[
+"dummy_frame",
+37,
+"remote_node",
+8,
+[
+[
+"ascii_signal",
+16
+],
+[
+"bcd_signal",
+0
+]
+]
+]
+],
+"representation": {
+"ascii_signal": "AsciiEncoding",
+"bcd_signal": "BCDEncoding"
+},
+"schedules": {
+"MRF_schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"dummy_frame",
+15.0
+]
+],
+"SRF_schedule": [
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+]
+},
+"signals": [
+[
+"ascii_signal",
+16,
+"remote_node",
+[
+"main_node"
+]
+],
+[
+"bcd_signal",
+16,
+"remote_node",
+[
+"main_node"
+]
+]
+],
+"sporadic": {}
+},
+"lin_schedules.ldf": {
+"diag": {},
+"encodings": {},
+"event": {
+"LightErrorEvent": [
+57,
+"Collision_Resolver_Schedule",
+[
+"LeftLightError",
+"RightLightError"
+]
+]
+},
+"frames": [
+[
+"LeftLightError",
+68,
+"LeftLight",
+8,
+[
+[
+"LeftLightError_signal",
+0
+]
+]
+],
+[
+"LeftLightSet",
+66,
+"LightController",
+8,
+[
+[
+"SetLeftLight_signal",
+0
+]
+]
+],
+[
+"LeftLightStatus",
+64,
+"LeftLight",
+8,
+[
+[
+"LeftLight_signal",
+0
+]
+]
+],
+[
+"RightLightError",
+69,
+"RightLight",
+8,
+[
+[
+"RightLightError_signal",
+0
+]
+]
+],
+[
+"RightLightSet",
+67,
+"LightController",
+8,
+[
+[
+"SetRightLight_signal",
+0
+]
+]
+],
+[
+"RightLightStatus",
+65,
+"RightLight",
+8,
+[
+[
+"RightLight_signal",
+0
+]
+]
+]
+],
+"representation": {},
+"schedules": {
+"AddressConfiguration_Schedule": [
+[
+"AssignNadEntry",
+null,
+10.0
+],
+[
+"SaveConfigurationEntry",
+null,
+10.0
+],
+[
+"AssignNadEntry",
+null,
+10.0
+],
+[
+"SaveConfigurationEntry",
+null,
+10.0
+],
+[
+"ConditionalChangeNadEntry",
+null,
+10.0
+]
+],
+"Collision_Resolver_Schedule": [
+[
+"LinFrameEntry",
+"LeftLightError",
+10.0
+],
+[
+"LinFrameEntry",
+"RightLightError",
+10.0
+]
+],
+"Diagnostic_Schedule": [
+[
+"MasterRequestEntry",
+null,
+10.0
+],
+[
+"SlaveResponseEntry",
+null,
+10.0
+]
+],
+"FrameConfiguration_Schedule": [
+[
+"AssignFrameIdRangeEntry",
+null,
+10.0
+],
+[
+"SaveConfigurationEntry",
+null,
+10.0
+],
+[
+"AssignFrameIdRangeEntry",
+null,
+10.0
+],
+[
+"SaveConfigurationEntry",
+null,
+10.0
+],
+[
+"AssignFrameIdEntry",
+"LeftLightStatus",
+10.0
+],
+[
+"UnassignFrameIdEntry",
+"LeftLightStatus",
+10.0
+],
+[
+"AssignFrameIdEntry",
+"RightLightStatus",
+10.0
+],
+[
+"UnassignFrameIdEntry",
+"RightLightStatus",
+10.0
+]
+],
+"Information_Schedule": [
+[
+"DataDumpEntry",
+null,
+10.0
+],
+[
+"DataDumpEntry",
+null,
+10.0
+],
+[
+"FreeFormatEntry",
+null,
+10.0
+]
+],
+"Normal_Schedule": [
+[
+"LinFrameEntry",
+"LeftLightSet",
+20.0
+],
+[
+"LinFrameEntry",
+"LeftLightStatus",
+20.0
+],
+[
+"LinFrameEntry",
+"RightLightSet",
+20.0
+],
+[
+"LinFrameEntry",
+"RightLightStatus",
+20.0
+]
+]
+},
+"signals": [
+[
+"LeftLightError_signal",
+1,
+"LeftLight",
+[
+"LightController"
+]
+],
+[
+"LeftLight_signal",
+8,
+"LeftLight",
+[
+"LightController"
+]
+],
+[
+"RightLightError_signal",
+1,
+"RightLight",
+[
+"LightController"
+]
+],
+[
+"RightLight_signal",
+8,
+"RightLight",
+[
+"LightController"
+]
+],
+[
+"SetLeftLight_signal",
+8,
+"LightController",
+[
+"LeftLight"
+]
+],
+[
+"SetRightLight_signal",
+8,
+"LightController",
+[
+"RightLight"
+]
+]
+],
+"sporadic": {}
+},
+"no_signal_subscribers.ldf": {
+"diag": {},
+"encodings": {},
+"event": {},
+"frames": [
+[
+"DummyFrame",
+59,
+"master",
+8,
+[
+[
+"DummySignal_0",
+0
+]
+]
+]
+],
+"representation": {},
+"schedules": {
+"RUN_MAIN": [
+[
+"LinFrameEntry",
+"DummyFrame",
+10.0
+]
+]
+},
+"signals": [
+[
+"DummySignal_0",
+8,
+"master",
+[]
+]
+],
+"sporadic": {}
+}
+}

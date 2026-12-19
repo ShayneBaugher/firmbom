@@ -18,6 +18,7 @@ import re
 
 from ..base import Handler, NotThisFormat, read_at
 from ..xmlsafe import parse_bounded
+from .auto15_ldf import describe as ldf_describe
 
 MAX_TEXT = 128 << 20
 MAX_ROWS = 500_000
@@ -259,12 +260,15 @@ class Ldf(Handler):
             if len(sigs) >= MAX_ROWS:
                 break
         frames = []
-        for fm in re.finditer(r"([A-Za-z_]\w*)\s*:\s*(0[xX][0-9A-Fa-f]{1,4}|\d{1,3})\s*,\s*([A-Za-z_]\w*)\s*,\s*(\d{1,2})"
+        for fm in re.finditer(r"([A-Za-z_]\w*)\s*:\s*(0[xX][0-9A-Fa-f]{1,4}|\d{1,3})\s*,\s*([A-Za-z_]\w*)\s*(?:,\s*(\d{1,2}))?"
                               r"\s*\{([^{}]{0,8000})\}", sections.get("Frames", "")):
             ctx.check()
             packed = ",".join(f"{a}@{b}" for a, b in re.findall(r"([A-Za-z_]\w*)\s*,\s*(\d{1,3})\s*;", fm.group(5)))
-            frames.append("\t".join((fm.group(1), f"id={int(fm.group(2), 0):#x}", f"publisher={fm.group(3)}",
-                                     f"length={fm.group(4)}", packed)))
+            fid = int(fm.group(2), 0)
+            # LIN 1.3 / 2.0 descriptions may leave the size out: it then follows from the identifier range
+            length = fm.group(4) or str(2 if fid < 32 else 4 if fid < 48 else 8)
+            frames.append("\t".join((fm.group(1), f"id={fid:#x}", f"publisher={fm.group(3)}",
+                                     f"length={length}" + ("" if fm.group(4) else " (by id range)"), packed)))
             if len(frames) >= MAX_ROWS:
                 break
         attrs = []
@@ -280,6 +284,7 @@ class Ldf(Handler):
         ctx.add_file("signals.txt", ("\n".join(sigs) + "\n").encode("utf-8", "replace") if sigs else b"")
         if attrs:
             ctx.add_file("node_attributes.txt", ("\n".join(attrs) + "\n").encode("utf-8", "replace"))
+        meta.update({f"ldf_{k}": v for k, v in ldf_describe(text, ctx).items()})
 
 
 HANDLERS = [Dbc, Kcd, Ldf]
