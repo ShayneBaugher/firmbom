@@ -41,6 +41,27 @@ def _headers_agree(zf: zipfile.ZipFile, n: int = 3) -> bool:
     return True
 
 
+def _end_record_window(f, start: int, length: int | None) -> int | None:
+    """Window length that makes ``zipfile`` find the right end record. zipfile takes the last end-record signature (``PK`` 05 06) of the final 64 KiB, so an
+    archive comment that itself contains that signature hides the real record (no member is listed). When the tail holds
+    several candidates and one of them is exactly the record whose comment length reaches the end of the data, the window
+    is cut to that record's 22 bytes (the comment is not needed); otherwise the length is returned as it was."""
+    f.seek(0, os.SEEK_END)
+    end = f.tell() if length is None else start + length
+    tail_at = max(start, end - (65535 + 22))
+    tail = read_at(f, tail_at, end - tail_at)
+    if tail.count(b"PK\x05\x06") < 2:
+        return length
+    i = tail.rfind(b"PK\x05\x06")
+    last = i
+    while i != -1:
+        if i + 22 <= len(tail) and i + 22 + struct.unpack_from("<H", tail, i + 20)[0] == len(tail):
+            if i == last:
+                return length
+            return tail_at + i + 22 - start
+        i = tail.rfind(b"PK\x05\x06", 0, i)
+    return length
+
 def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
     """The archive at ``offset``. A zip with bytes in front of it (a self-extractor stub, a comment) comes either with
     directory offsets counted from its own start (plain concatenation) or from the start of the file (Info-ZIP's
@@ -49,7 +70,9 @@ def _open_zip(f, offset: int, length: int | None) -> zipfile.ZipFile:
     last: Exception | None = None
     starts = (offset, 0) if offset > 0 else (offset,)
     for start in starts:
-        w = io.BufferedReader(Window(f, start, None if length is None else length + (offset - start)), 1 << 16)
+        wlen = None if length is None else length + (offset - start)
+        wlen = _end_record_window(f, start, wlen)
+        w = io.BufferedReader(Window(f, start, wlen), 1 << 16)
         try:
             zf = zipfile.ZipFile(w)
         except (zipfile.BadZipFile, NotImplementedError) as e:  # a central directory naming zip version 8.4 is not zip
