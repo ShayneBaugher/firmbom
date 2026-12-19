@@ -69,6 +69,20 @@ def _print_summary(a: argparse.Namespace, src: Path, res: Any, written: dict[str
         print(f"  {k}: {p}")
 
 
+def _set_bases(given: list[str] | None) -> bool:
+    """``--base``: the files that may hold the base image of a delta payload. The extractor reads them from the
+    environment (``extract/salvage/siblings.py``), which isolated workers inherit. False (and a message) when one is
+    missing."""
+    bases = [Path(p) for p in (given or [])]
+    for p in bases:
+        if not p.exists():
+            print(f"firmbom: {p}: no such base image file or directory", file=sys.stderr)
+            return False
+    if bases:
+        os.environ["FIRMBOM_BASE"] = os.pathsep.join(str(p.resolve()) for p in bases)
+    return True
+
+
 def _cmd_scan(a: argparse.Namespace) -> int:
     from ..extract.base import Limits
     from ..scan import scan, write_outputs
@@ -94,6 +108,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if {"openvex", "csaf"} & set(formats) and not a.vulndb:
         print("firmbom: the openvex and csaf formats need --vulndb (they are written from the findings)",
               file=sys.stderr)
+        return 2
+    if not _set_bases(getattr(a, "base", None)):
         return 2
     limits = Limits()
     if a.timeout:
