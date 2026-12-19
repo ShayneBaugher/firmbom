@@ -298,6 +298,8 @@ class OdxDocument(Handler):
             raise NotThisFormat("no ODX category element")
         category = cm.group(1)
         ext, kinds = CATEGORIES[category]
+        if "</ODX>" not in text[-512:]:
+            ctx.warn("odx: the document does not end with </ODX> (truncated or damaged); what follows is what was readable")
         close = re.compile(rf"</{category}>")
         body = next((b for _m, b, _e in blocks(text, re.compile(rf"<{category}(?=[\s>])[^<>]{{0,1000}}>"), close)),
                     text[cm.end():])

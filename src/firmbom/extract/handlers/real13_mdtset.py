@@ -30,6 +30,9 @@ from .soc_qcom import HDR40, MAX_HASH_SEG, Mbn, find_hash_segment, read_elf
 MAX_MDT = 1 << 20
 MAX_JOINED = 1 << 30
 MAX_SETS = 256
+MAX_GAP_FLOOR = 64 << 20  # zero fill between segments: a set may leave this much, or MAX_GAP_RATIO times its data,
+MAX_GAP_RATIO = 16
+MAX_GAP_TOTAL = 256 << 20  # and all the sets of one container together this much
 SEGMENT = re.compile(r"\.b(\d{2})$", re.I)
 
 
@@ -79,7 +82,7 @@ def join_entries(entries: list[Entry], blob_path: Callable[[str], Path], store, 
         if e.kind == "file" and e.sha256 and (SEGMENT.search(e.rel) or e.rel.lower().endswith(".mdt")):
             by_dir.setdefault(e.rel.rpartition("/")[0], {})[e.rel.rpartition("/")[2].lower()] = e
     taken = {e.rel for e in entries}
-    sets = 0
+    sets = gaps = 0
     for d in sorted(by_dir):
         files = by_dir[d]
         pre = f"{d}/" if d else ""
@@ -104,6 +107,14 @@ def join_entries(entries: list[Entry], blob_path: Callable[[str], Path], store, 
             if rel in taken or total > MAX_JOINED or (max_bytes is not None and total > max_bytes):
                 warns.append(f"{e.rel}: split image not joined ({'name taken' if rel in taken else f'{total} bytes over the budget'})")
                 continue
+            # the gaps between the segments are written as zeros and hashed: a program header can place a 100-byte
+            # segment 1 GiB in, so the gap is bounded per set (relative to the data) and over the whole container
+            data = sum(ln for _o, _m, (_s, ln) in pieces)
+            gap = total - data
+            if gap > max(MAX_GAP_FLOOR, MAX_GAP_RATIO * data) or gaps + gap > MAX_GAP_TOTAL:
+                warns.append(f"{e.rel}: split image not joined (its segments leave {gap} bytes of gaps between them)")
+                continue
+            gaps += gap
             sets += 1
             sha, size = _write(blob_path(e.sha256), pieces, total, blob_path, store)
             e.meta["set_member_of"] = rel

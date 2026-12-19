@@ -33,6 +33,23 @@ from bench import fuzz as F
 from .schedule import schedule
 
 
+_READS_BACK: dict[str, bool] = {}
+
+
+def _reads_store_back(h: Any) -> bool:
+    """True for a handler whose module opens the members it just stored (``ctx.store.path(...)``): the NullStore keeps
+    nothing, so such a handler raised ``TypeError`` on every input past the first stage (round 14: PDX, whose catalogue
+    check runs after the zip step, was never exercised). They get a real store in the run directory."""
+    mod = type(h).__module__
+    if mod not in _READS_BACK:
+        try:
+            import sys
+            _READS_BACK[mod] = "store.path(" in Path(sys.modules[mod].__file__).read_text(encoding="utf-8")
+        except (KeyError, OSError, AttributeError, UnicodeDecodeError):
+            _READS_BACK[mod] = False
+    return _READS_BACK[mod]
+
+
 def _fresh_dir(work: Path) -> None:
     """An empty ``work`` directory (and its parent) for one execution.
 
@@ -91,7 +108,8 @@ class StructFuzzer(F.Fuzzer):
             m.info["siblings"] = F.sibling_names(h.name)
         run = self.scratch / "run"
         _fresh_dir(run / "work")
-        ctx =F._base.ExtractContext(F.NullStore(), self.limits, run / "work",
+        store = F._base.BlobStore(run / "store") if _reads_store_back(h) else F.NullStore()
+        ctx =F._base.ExtractContext(store, self.limits, run / "work",
                                      deadline=time.monotonic() + self.limits.container_timeout_s,
                                      source_length=len(data))
         length = m.length if m.length is not None else m.info.get("region_len")

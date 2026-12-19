@@ -170,3 +170,54 @@ def test_jffs2_walk_over_sixteen_mib_of_typed_candidates_is_bounded_by_work(tmp_
         want = list(fs_b._j_nodes(g, 0, len(j)))
     assert time.time() - t0 < 8.0
     assert got == want and len(want) > 4
+
+
+# ---- Qualcomm split image join, ODX truncation ------------------------------------------------------------------------
+
+
+def test_mdt_set_with_a_segment_placed_far_out_is_not_joined(tmp_path):
+    """A program header can place a small segment 600 MiB in; the join wrote that gap as zeros and hashed it (three such
+    sets of a few KB took 188 s and 1.8 GiB). The gap is now bounded per set and for the container."""
+    import struct
+    import time
+    from pathlib import Path
+
+    import test_real13_mdtset as T
+    from firmbom.extract.base import BlobStore, Entry
+    from firmbom.extract.handlers import real13_mdtset as m
+    orig = (T.FIX / "v3_zap.mbn").read_bytes()
+    files = T._split(orig)
+    ph = T._phdrs(orig)
+    hi = next(i for i, p in enumerate(ph) if (p[6] >> 24) & 7 == 2)
+    last = max((i for i in range(len(ph)) if i not in (0, hi) and ph[i][4]), key=lambda i: ph[i][1])
+    mdt = bytearray(files["fw.mdt"])
+    struct.pack_into("<I", mdt, struct.unpack_from("<I", orig, 28)[0] + 32 * last + 4, 600 << 20)
+    files["fw.mdt"] = bytes(mdt)
+    store = BlobStore(Path(tmp_path) / "store")
+    ents = []
+    for d in range(4):
+        for name, data in files.items():
+            sha, size = store.put_bytes(data)
+            ents.append(Entry(f"d{d}/{name}", "file", sha256=sha, size=size))
+    t0 = time.time()
+    new, warns = m.join_entries(ents, store.path, store, 16 << 30)
+    assert time.time() - t0 < 10 and not new
+    assert len(warns) == 4 and all("gaps between them" in w for w in warns)
+    # the real image still joins
+    store2 = BlobStore(Path(tmp_path) / "s2")
+    good = [Entry(f"lib/{n}", "file", sha256=store2.put_bytes(v)[0], size=len(v)) for n, v in T._split(orig).items()]
+    new, warns = m.join_entries(good, store2.path, store2, 1 << 30)
+    assert len(new) == 1 and not warns
+
+
+def test_odx_document_cut_short_warns(tmp_path):
+    import zipfile
+    from pathlib import Path
+    z = zipfile.ZipFile(Path(__file__).parent / "fixtures" / "auto13" / "odx" / "somersault.pdx")
+    doc = z.read("ISO_15765_3_on_ISO_15765_2.odx-c")
+    tree, _s = R4.run(tmp_path, doc[:len(doc) // 2], "a.odx-c")
+    odx = [n for n in tree.nodes if n.fmt == "odx-doc"]
+    assert odx and any("does not end with </ODX>" in str(w) for w in odx[0].meta.get("warnings") or [])
+    tree, _s = R4.run(tmp_path, doc, "b.odx-c", leaf="b")
+    odx = [n for n in tree.nodes if n.fmt == "odx-doc"]
+    assert odx and not any("</ODX>" in str(w) for w in odx[0].meta.get("warnings") or [])
