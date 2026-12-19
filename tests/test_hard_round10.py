@@ -237,13 +237,20 @@ def test_imgdiff_chunk_table_of_a_million_chunks_is_fast(tmp_path):
 def test_kcd_with_20000_nested_messages_is_linear(tmp_path):
     """Round 7 reader: every message walked its whole subtree for signals, so nested messages cost the square of the
     depth (20,000 levels: 67 s). A signal is now listed once, under its innermost message."""
-    doc = ('<?xml version="1.0"?><NetworkDefinition xmlns="http://kayak.2codeornot2code.org/1.0"><Document name="x"/>'
-           + '<Message id="0x1" name="m"><Signal name="s" offset="0" length="1"/>' * 20000 + '</Message>' * 20000
-           + '</NetworkDefinition>').encode()
-    tree, secs = R4.run(tmp_path, doc, "nested.kcd")
+    # Round 14: the XML parser refuses nesting deeper than 256 levels, so the linear walk is checked at a legal depth
+    # and the 20,000-level document must be refused quickly instead of being listed.
+    def doc(n):
+        return ('<?xml version="1.0"?><NetworkDefinition xmlns="http://kayak.2codeornot2code.org/1.0"><Document name="x"/>'
+                + '<Message id="0x1" name="m"><Signal name="s" offset="0" length="1"/>' * n + '</Message>' * n
+                + '</NetworkDefinition>').encode()
+
+    tree, secs = R4.run(tmp_path / "ok", doc(200), "nested.kcd")
     R4.check(tree, secs, "kcd nested messages", 20.0)
     sig = [n for n in tree.nodes if n.path.endswith("signals.txt")]
-    assert sig and sig[0].size == len(("m\ts\t0|1\tlittle\t\n" * 20000).encode())
+    assert sig and sig[0].size == len(("m\ts\t0|1\tlittle\t\n" * 200).encode())
+    tree, secs = R4.run(tmp_path / "deep", doc(20000), "nested.kcd")
+    R4.check(tree, secs, "kcd 20000 nested messages", 20.0)
+    assert not [n for n in tree.nodes if n.path.endswith("signals.txt")]
 
 
 def test_kcd_signals_stay_under_their_message(tmp_path):
