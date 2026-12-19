@@ -50,3 +50,75 @@ def test_truncated_and_corrupt_chain_files_are_not_opened_wrongly(tmp_path):
         p.write_bytes(blob)
         tree = scan(tmp_path / n, p)
         assert want not in {x.sha256 for x in tree.nodes if x.kind == "file" and x.id}
+
+# --- zstd frames that need a dictionary taken from a file beside the input (zstd 1.5.5: `zstd --train`, `-D`, `--no-dictID`)
+SRC_SHA = "2a27d770fb4e10f988d67a0cf22c813958d81ae2d7884d0a2757c4416ca8e425"
+
+
+def _kids(tree):
+    return {n.sha256 for n in tree.nodes if n.kind == "file" and n.id}
+
+
+@pytest.mark.parametrize("sub,name,dict_name", [("zdict-id", "id.zst", "trained.dict"),
+                                                ("zdict-noid", "noid.zst", "trained.dict"),
+                                                ("zdict-raw", "raw-noid.zst", "raw.dict")])
+def test_zstd_frame_is_decoded_with_the_dictionary_beside_it(tmp_path, sub, name, dict_name):
+    tree = scan(tmp_path, FIX / sub / name)
+    assert SRC_SHA in _kids(tree)
+    assert tree.nodes[0].meta.get("format_info", {}).get("zstd_dictionary") == dict_name
+
+
+def test_zstd_frame_without_its_dictionary_is_named_and_closed(tmp_path):
+    tree = scan(tmp_path, FIX / "zdict-none" / "nodict-beside.zst")
+    assert SRC_SHA not in _kids(tree)
+    assert tree.nodes[0].fmt == "zstd"
+    assert any("no file beside the input is its dictionary" in w for w in tree.nodes[0].meta.get("warnings", []))
+
+
+def test_zstd_frame_with_a_wrong_file_beside_it_is_not_decoded(tmp_path):
+    tree = scan(tmp_path, FIX / "zdict-wrong" / "id-wrongdict.zst")
+    assert SRC_SHA not in _kids(tree)
+    assert any("needs dictionary" in w for w in tree.nodes[0].meta.get("warnings", []))
+
+
+def test_zstd_frame_without_checksum_or_id_cannot_be_proved(tmp_path):
+    tree = scan(tmp_path, FIX / "zdict-nocheck" / "nocheck.zst")
+    assert SRC_SHA not in _kids(tree)
+    assert tree.nodes[0].fmt == "data"
+
+
+# --- lz4 legacy and frame streams joined as one (lz4 1.9.4 `lz4 -d` reads them as one stream)
+LZ4_MIXED = [n for n in sorted(EXPECT) if n.startswith("lz4-") and n != "lz4-legacy-frame-cut.lz4"]
+
+
+@pytest.mark.parametrize("name", LZ4_MIXED)
+def test_lz4_mixed_stream_is_one_member(tmp_path, name):
+    tree = scan(tmp_path, FIX / name)
+    assert tree.nodes[0].fmt == "lz4-mixed"
+    assert [n for n in tree.nodes if n.id and n.kind == "file"] != [] and EXPECT[name]["stream"] in _kids(tree)
+    assert len([n for n in tree.nodes if n.id and n.kind == "file"]) == 1
+
+
+def test_lz4_mixed_trailing_bytes_are_reported(tmp_path):
+    tree = scan(tmp_path, FIX / "lz4-legacy-frame-tail.lz4")
+    assert any("20 bytes after the last lz4 stream" in w for w in tree.nodes[0].meta.get("warnings", []))
+
+
+def test_lz4_cut_frame_keeps_what_decodes(tmp_path):
+    tree = scan(tmp_path, FIX / "lz4-legacy-frame-cut.lz4")
+    assert EXPECT["lz4-legacy-frame-cut.lz4"]["stream"] in _kids(tree)
+    assert any("cut short" in w for w in tree.nodes[0].meta.get("warnings", []))
+
+
+def test_lz4_legacy_streams_only_stay_with_the_round_1_handler(tmp_path):
+    p = tmp_path / "x.lz4"
+    p.write_bytes((Path(__file__).parent / "fixtures" / "cod14" / "lz4-legacy-concat.lz4").read_bytes())
+    assert scan(tmp_path, p).nodes[0].fmt == "lz4-legacy"
+
+
+# --- zip: members of the archives written by Info-ZIP, 7-Zip and python zipfile (see README)
+@pytest.mark.parametrize("name", sorted(n for n, w in EXPECT.items() if "arch" in w))
+def test_zip_variant_members(tmp_path, name):
+    tree = scan(tmp_path, FIX / name)
+    for rel, want in EXPECT[name]["arch"].items():
+        assert any(n.kind == "file" and n.path.endswith("/" + rel) and n.sha256 == want for n in tree.nodes), rel
