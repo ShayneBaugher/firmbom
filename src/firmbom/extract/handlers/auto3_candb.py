@@ -15,9 +15,9 @@
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 
 from ..base import Handler, NotThisFormat, read_at
+from ..xmlsafe import parse_bounded
 
 MAX_TEXT = 128 << 20
 MAX_ROWS = 500_000
@@ -151,10 +151,7 @@ class Kcd(Handler):
             raw = f.read(MAX_TEXT if length is None else min(length, MAX_TEXT))
         if re.search(rb"<!(DOCTYPE|ENTITY)", raw[:65536], re.I):
             raise NotThisFormat("KCD with a DTD / entity declaration is refused")
-        try:
-            root = ET.fromstring(raw)
-        except (ET.ParseError, ValueError) as ex:
-            raise NotThisFormat(f"not well-formed XML: {ex}") from ex
+        root = parse_bounded(raw, check=ctx.check)
         if _local(root.tag) != "NetworkDefinition":
             raise NotThisFormat("root is not NetworkDefinition")
         msgs, sigs, buses, nodes = [], [], [], []

@@ -31,6 +31,7 @@ except ImportError:  # pragma: no cover - depends on the environment
     brotli = None
 
 MAX_CONTROL_ENTRIES = 1 << 24
+MAX_IDLE_ENTRIES = 1 << 16  # entries that copy nothing (x = y = 0): a real patch has a handful
 CHUNK = 1 << 20
 _M7 = int.from_bytes(b"\x7f" * CHUNK, "little")
 _M8 = int.from_bytes(b"\x80" * CHUNK, "little")
@@ -70,20 +71,42 @@ class _Stream:
             raise PatchError(f"unsupported compression type {kind}")
         self.done = False
 
+    def _next_input(self, accepts: bool) -> bytes | None:
+        """The next piece of compressed input; ``b""`` while the decoder still holds buffered input; None at the end."""
+        if not accepts:
+            return b""
+        if self.pos >= len(self.data):
+            return None
+        chunk = self.data[self.pos:self.pos + 65536]
+        self.pos += len(chunk)
+        return chunk
+
     def read(self, n: int) -> bytes:
+        # The decoders are asked for what is needed and no more (``max_length`` / ``output_buffer_limit``): 64 KiB of
+        # bzip2 or Brotli can expand to many gigabytes, and a stream may not be decoded ahead of its consumer.
         while len(self.buf) < n and not self.done:
-            if self.pos >= len(self.data):
-                self.done = True
-                break
-            chunk = self.data[self.pos:self.pos + 65536]
-            self.pos += len(chunk)
+            want = min(max(n - len(self.buf), 1), CHUNK)
             try:
                 if self.kind == 1:
                     if self.dec.eof:
                         self.done = True
                         break
-                    self.buf += self.dec.decompress(chunk)
-                else:
+                    chunk = self._next_input(self.dec.needs_input)
+                    if chunk is None:
+                        self.done = True
+                        break
+                    self.buf += self.dec.decompress(chunk, max_length=want)
+                elif hasattr(self.dec, "can_accept_more_data"):
+                    chunk = self._next_input(self.dec.can_accept_more_data())
+                    if chunk is None:
+                        self.done = True
+                        break
+                    self.buf += self.dec.process(chunk, output_buffer_limit=want)
+                else:  # an older brotli module: no output limit
+                    chunk = self._next_input(True)
+                    if chunk is None:
+                        self.done = True
+                        break
                     self.buf += self.dec.process(chunk)
             except (OSError, ValueError, EOFError, brotli.error if brotli else ValueError) as e:
                 raise PatchError(f"a patch stream does not decode ({e})") from None
@@ -122,7 +145,7 @@ def apply(old: BinaryIO, old_size: int, patch: bytes, write: Callable[[bytes], N
     """Apply ``patch`` to the first ``old_size`` bytes of ``old``; the new file goes to ``write`` in pieces.
     Returns the number of bytes written (the new size). Raises PatchError."""
     ctrl, diff, extra, size = _streams(patch)
-    newpos = oldpos = entries = 0
+    newpos = oldpos = entries = idle = 0
     while newpos < size:
         entries += 1
         if entries > MAX_CONTROL_ENTRIES:
@@ -133,6 +156,10 @@ def apply(old: BinaryIO, old_size: int, patch: bytes, write: Callable[[bytes], N
         x, y, z = _offt(raw[:8]), _offt(raw[8:16]), _offt(raw[16:24])
         if x < 0 or y < 0 or newpos + x > size:
             raise PatchError("corrupt control entry")
+        if x == 0 and y == 0:
+            idle += 1
+            if idle > MAX_IDLE_ENTRIES:
+                raise PatchError("too many control entries that produce nothing")
         left, pos = x, oldpos
         while left:
             if check is not None:
