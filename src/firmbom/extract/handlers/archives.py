@@ -172,9 +172,14 @@ class Zip(Handler):
                 kind = "android-ota"
             ctx.meta["archive_kind"] = kind
             enc = 0
+            overlap = cod_zipmethods.overlapping(zf.infolist())
             for zi in zf.infolist():
                 ctx.check()
                 name = _zip_name(zi)
+                if id(zi) in overlap:
+                    ctx.warn(f"skipped {name}: its local header lies inside the data of {overlap[id(zi)]!r} "
+                             "(overlapping zip entries)")
+                    continue
                 mode = (zi.external_attr >> 16) or None
                 if zi.is_dir():
                     ctx.add_dir(name, mode=mode)
@@ -200,7 +205,7 @@ class Zip(Handler):
                         ctx.add_file(name, member, mode=mode)
                 except NotImplementedError as e:
                     try:  # a method zipfile lacks: the cod_zipmethods decoders, checked against size and CRC-32
-                        ctx.add_file(name, cod_zipmethods.member(zf.fp, zi, ctx.budget.file_room()[0]), mode=mode)
+                        ctx.add_file(name, cod_zipmethods.member(zf.fp, zi, ctx.budget.file_room()[0], ctx.check), mode=mode)
                     except cod_zipmethods.MemberError as e2:
                         ctx.warn(f"{name}: {e} ({e2})")
                         ctx.add_other(name, "unsupported-compression")

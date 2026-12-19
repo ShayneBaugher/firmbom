@@ -15,6 +15,7 @@ import struct
 import zipfile
 import zlib
 
+from ..base import LimitExceeded
 from ..codecs import dcl, ppmd8
 from . import cod3_zipold
 from .cod_inflate import InflateError, inflate
@@ -50,8 +51,10 @@ def raw_bytes(fp, zi: zipfile.ZipInfo) -> bytes:
     return data
 
 
-def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0) -> bytes:
-    """The decoded member; MemberError when the method is not handled or the data is damaged."""
+def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0, tick=None) -> bytes:
+    """The decoded member; MemberError when the method is not handled or the data is damaged. ``tick`` (the context's
+    ``check``) is called every 4,096 output bytes of the slow pure Python decoders; what it raises (a time limit)
+    passes through."""
     if usize > limit:
         raise MemberError("member larger than the file budget")
     try:
@@ -70,7 +73,7 @@ def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0) -> b
             if usize > MAX_PPMD_OUT:
                 raise MemberError(f"PPMd var. I member of {usize} bytes is over the {MAX_PPMD_OUT >> 20} MiB limit "
                                   "of the pure Python decoder")
-            return ppmd8.decode_zip(raw, usize)
+            return ppmd8.decode_zip(raw, usize, tick)
         if method == 93:
             import zstandard
 
@@ -80,12 +83,35 @@ def decode(method: int, raw: bytes, usize: int, limit: int, flags: int = 0) -> b
             d = lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=256 << 20)
             return d.decompress(raw, usize + 1)
     except (InflateError, lzma.LZMAError, ImportError, Exception) as e:  # noqa: BLE001 - any decoder failure
+        if isinstance(e, LimitExceeded):
+            raise  # the engine's own limit is not a damaged member
         raise MemberError(f"method {method}: {e}") from e
     raise MemberError(CLOSED.get(method, f"compression method {method} is not decoded"))
 
 
-def member(fp, zi: zipfile.ZipInfo, limit: int) -> bytes:
-    data = decode(zi.compress_type, raw_bytes(fp, zi), zi.file_size, limit, zi.flag_bits)
+def overlapping(infos: list[zipfile.ZipInfo]) -> dict[int, str]:
+    """Entries whose local header starts inside the bytes of an earlier entry (id(info) -> the earlier entry's name).
+
+    A zip whose central directory points many entries at the same compressed bytes, or at headers hidden inside
+    another member's data, makes one small stream expand once per entry (the "overlapping files" zip bomb). Each entry
+    is measured with a lower bound of its extent (30 bytes, its name and its compressed size; the real local header
+    may have an extra field) so that an honest archive, whose entries follow each other, never overlaps."""
+    out: dict[int, str] = {}
+    end = 0
+    owner = ""
+    for zi in sorted(infos, key=lambda z: (z.header_offset, z.orig_filename)):
+        if zi.is_dir() or not zi.compress_size:
+            continue
+        if zi.header_offset < end:
+            out[id(zi)] = owner
+            continue
+        end = zi.header_offset + 30 + len(zi.orig_filename.encode("utf-8", "replace")) + zi.compress_size
+        owner = zi.filename
+    return out
+
+
+def member(fp, zi: zipfile.ZipInfo, limit: int, tick=None) -> bytes:
+    data = decode(zi.compress_type, raw_bytes(fp, zi), zi.file_size, limit, zi.flag_bits, tick)
     if len(data) != zi.file_size or zlib.crc32(data) != zi.CRC:
         raise MemberError("decoded member does not match its size and CRC-32")
     return data
