@@ -50,16 +50,13 @@ def _plain_file(p: Path) -> bool:
         return False
 
 
-def candidates(src, names: list[str], dict_id: int, similarity: Callable) -> list[tuple[str, bytes, int]]:
-    """(name, bytes, id) of the sibling files worth trying for a frame, best first: formatted dictionaries (the one with
-    ``dict_id`` only when the frame names an id), then, for a frame without an id, other files as raw content."""
-    base = Path(src).parent
-    own = Path(src).name
-    ordered = similarity([n for n in names if n != own], own)
+def candidates(pairs: list[tuple[str, Path]], dict_id: int) -> list[tuple[str, bytes, int]]:
+    """(name, bytes, id) of the files worth trying for a frame, best first: formatted dictionaries (only the one with
+    ``dict_id`` when the frame names an id), then, for a frame without an id, the other files as raw content. ``pairs`` is
+    (name, path) in the order to try them (nearest names first)."""
     formatted: list[tuple[str, bytes, int]] = []
-    raw: list[str] = []
-    for n in ordered[:MAX_FORMATTED * 4]:
-        p = base / n
+    raw: list[tuple[str, Path]] = []
+    for n, p in pairs[:MAX_FORMATTED * 4]:
         if not _plain_file(p):
             continue
         h = _head(p)
@@ -70,15 +67,21 @@ def candidates(src, names: list[str], dict_id: int, similarity: Callable) -> lis
             if len(formatted) < MAX_FORMATTED:
                 formatted.append((n, p.read_bytes(), did))
         elif not dict_id and len(raw) < MAX_RAW_TRIES:
-            raw.append(n)
+            raw.append((n, p))
     out = list(formatted)
-    for n in raw:
+    for n, p in raw:
         try:
-            out.append((n, (base / n).read_bytes(), 0))
+            out.append((n, p.read_bytes(), 0))
         except OSError:
             continue
     return out
 
+
+def beside(src, names: list[str], similarity: Callable) -> list[tuple[str, Path]]:
+    """(name, path) of the files listed beside the input ``src`` (the input itself left out), nearest names first."""
+    base = Path(src).parent
+    own = Path(src).name
+    return [(n, base / n) for n in similarity([n for n in names if n != own], own)]
 
 def decode_to_file(f, fr, data: bytes, out: Path, limit: int, check: Callable, max_window: int) -> bool:
     """Decode frame ``fr`` with the dictionary bytes ``data`` into ``out``; True only when the decoder accepted the whole
@@ -106,12 +109,11 @@ def decode_to_file(f, fr, data: bytes, out: Path, limit: int, check: Callable, m
     return True
 
 
-def resolve(f, fr, src, names: list[str], out: Path, limit: int, check: Callable, max_window: int,
-            similarity: Callable) -> str | None:
-    """Name of the sibling file that decodes the frame (output left in ``out``), or None."""
-    if not names or fr.length is None or (not fr.dict_id and not fr.checksum):
+def resolve(f, fr, pairs: list[tuple[str, Path]], out: Path, limit: int, check: Callable, max_window: int) -> str | None:
+    """Name of the file among ``pairs`` that decodes the frame (output left in ``out``), or None."""
+    if not pairs or fr.length is None or (not fr.dict_id and not fr.checksum):
         return None
-    for name, data, _did in candidates(src, names, fr.dict_id, similarity):
+    for name, data, _did in candidates(pairs, fr.dict_id):
         if decode_to_file(f, fr, data, out, limit, check, max_window):
             return name
     out.unlink(missing_ok=True)

@@ -345,8 +345,8 @@ class Zstd(_FrameStream):
             out, got = ready[1], ready[2]
         else:
             names = [n for n in m.info.get("siblings", ()) if isinstance(n, str)]
-            got = zstddict.resolve(f, fr, src, names, out, ctx.budget.file_room()[0], ctx.check, ZSTD_MAX_WINDOW,
-                                   _by_similarity)
+            got = zstddict.resolve(f, fr, zstddict.beside(src, names, _by_similarity), out, ctx.budget.file_room()[0],
+                                   ctx.check, ZSTD_MAX_WINDOW)
             if got is None:
                 return None
         m.info.setdefault("dictionary_files", []).append(got)
@@ -376,8 +376,8 @@ class Zstd(_FrameStream):
                 if fr is None or fr.length is None:
                     raise NotThisFormat("no complete zstd frame")
                 ready = ctx.tempdir() / "zdict-first.out"
-                got = zstddict.resolve(f, fr, src, names, ready, ctx.budget.file_room()[0], ctx.check, ZSTD_MAX_WINDOW,
-                                       _by_similarity)
+                got = zstddict.resolve(f, fr, zstddict.beside(src, names, _by_similarity), ready, ctx.budget.file_room()[0],
+                                       ctx.check, ZSTD_MAX_WINDOW)
                 if got is None:
                     ctx.consumed = fr.pos + fr.length - offset
                     ctx.add_other("zstd-dictionary-frame", "zstd")

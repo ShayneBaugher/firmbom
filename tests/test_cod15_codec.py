@@ -202,3 +202,35 @@ def test_woff2_with_a_damaged_brotli_block_is_not_opened(tmp_path):
     p.write_bytes(bytes(raw))
     tree = scan(tmp_path, p)
     assert tree.nodes[0].fmt != "woff2" or not [n for n in tree.nodes if n.kind == "file" and n.id]
+
+
+# --- the same dictionary frames as members of an archive: the dictionary is a sibling member
+def _tar_of(tmp_path, members: dict[str, bytes]) -> Path:
+    import tarfile
+
+    p = tmp_path / "set.tar"
+    with tarfile.open(p, "w", format=tarfile.USTAR_FORMAT) as t:
+        for k, v in sorted(members.items()):
+            ti = tarfile.TarInfo(k)
+            ti.size = len(v)
+            import io as _io
+
+            t.addfile(ti, _io.BytesIO(v))
+    return p
+
+
+@pytest.mark.parametrize("sub,name,dict_name", [("zdict-id", "id.zst", "trained.dict"), ("zdict-noid", "noid.zst", "trained.dict"),
+                                                ("zdict-raw", "raw-noid.zst", "raw.dict")])
+def test_zstd_member_is_decoded_with_a_dictionary_member(tmp_path, sub, name, dict_name):
+    tar = _tar_of(tmp_path, {"fw/" + name: (FIX / sub / name).read_bytes(), "fw/" + dict_name: (FIX / sub / dict_name).read_bytes(),
+                             "fw/notes.txt": b"nothing to see\n"})
+    tree = scan(tmp_path, tar)
+    out = [n for n in tree.nodes if n.path.endswith("/fw/" + name.rsplit(".", 1)[0])]
+    assert out and out[0].sha256 == SRC_SHA
+    assert out[0].meta.get("zstd_dictionary") == "fw/" + dict_name
+
+
+def test_zstd_member_without_its_dictionary_member_is_not_decoded(tmp_path):
+    tar = _tar_of(tmp_path, {"fw/noid.zst": (FIX / "zdict-noid" / "noid.zst").read_bytes(), "fw/other.dict": (FIX / "zdict-raw" / "raw.dict").read_bytes()})
+    tree = scan(tmp_path, tar)
+    assert SRC_SHA not in _kids(tree)

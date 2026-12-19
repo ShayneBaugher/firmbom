@@ -106,7 +106,54 @@ def join_entries(entries: list[Entry], blob_path: Callable[[str], Path], store, 
             new.append(Entry(rel, "file", sha256=sha, size=size,
                              meta={"joined_from": [pre + base, pre + got], "zstd_patch_from": pre + got}))
             taken.add(rel)
+    new.extend(_dictionary_members(by_dir, taken, blob_path, store, max_bytes))
     return new, warns
+
+
+def _dictionary_members(by_dir, taken: set, blob_path, store, max_bytes) -> list[Entry]:
+    """One decoded member for every ``X.zst`` member that is one complete frame needing a dictionary (a named id, or no id and
+    no way to decode alone) whose dictionary is another member of its directory (cod15_zstddict)."""
+    from .cod15_zstddict import resolve
+    from .cod_frames import ZSTD_MAX_WINDOW, Zstd
+
+    new: list[Entry] = []
+    tried = 0
+    for d in sorted(by_dir):
+        files = by_dir[d]
+        pre = f"{d}/" if d else ""
+        for base in sorted(files):
+            e = files[base]
+            rel = pre + (base[:base.rfind(".")] or base + ".out")
+            if not base.lower().endswith(EXTS) or (e.size or 0) < 12 or rel in taken or tried >= MAX_PATCHES:
+                continue
+            path = blob_path(e.sha256)
+            if read_at_head(path) != ZSTD_MAGIC.to_bytes(4, "little"):
+                continue
+            tried += 1
+            with open(path, "rb") as f:
+                fr = _first_real(f, 0, os.path.getsize(path), ZSTD_MAGIC)
+                if (fr is None or fr.length != os.path.getsize(path) or fr.length > ZSTD_PATCH_MAX_FRAME
+                        or (not fr.dict_id and (not fr.checksum or Zstd()._ok_first(f, fr)))):
+                    continue
+                cands = [n for n in files if n != base]
+                pairs = [(n, blob_path(files[n].sha256)) for n in _by_similarity(cands, base)]
+                fd, name = tempfile.mkstemp(dir=store.tmp)
+                os.close(fd)
+                tmp = Path(name)
+                try:
+                    got = resolve(f, fr, pairs, tmp, max_bytes if max_bytes is not None else 1 << 40, lambda: None,
+                                  ZSTD_MAX_WINDOW)
+                    if got is None:
+                        continue
+                    with open(tmp, "rb") as g:
+                        sha, size = store.put_stream(g)
+                finally:
+                    tmp.unlink(missing_ok=True)
+            files[got].meta["zstd_dictionary_of"] = rel
+            new.append(Entry(rel, "file", sha256=sha, size=size,
+                             meta={"joined_from": [pre + base, pre + got], "zstd_dictionary": pre + got}))
+            taken.add(rel)
+    return new
 
 
 def read_at_head(path: Path) -> bytes:
