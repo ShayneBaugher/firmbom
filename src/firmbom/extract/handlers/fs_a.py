@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import itertools
 import os
+import re
 import shutil
 import stat
 import struct
@@ -48,6 +49,16 @@ class Unreadable(Exception):
 
 class _Fallback(Exception):
     """Internal: the squashfs library cannot read this image; try the external tool."""
+
+
+_ADDRESS = re.compile(r" object at 0x[0-9A-Fa-f]+")
+
+
+def _why(ex: BaseException) -> str:
+    """``Type: message`` of a library exception for a warning. The ``ext4`` library formats some errors with the
+    ``repr`` of one of its objects (``<ext4.extent.ExtentHeader object at 0x...>``): the address changes from run to
+    run, so it is removed here and the warning is the same on every scan."""
+    return _ADDRESS.sub("", f"{type(ex).__name__}: {ex}")
 
 
 def _join(prefix: str, name: str) -> str:
@@ -643,7 +654,7 @@ class Ext(Handler):
         except LimitExceeded:
             raise
         except Exception as ex:  # noqa: BLE001 - an unreadable journal leaves the volume as it is on disk
-            ctx.warn(f"ext: journal not replayed: {type(ex).__name__}: {ex}")
+            ctx.warn(f"ext: journal not replayed: {_why(ex)}")
             return {}
         if blocks:
             ctx.warn(f"ext: replayed {len(blocks)} blocks of committed journal transactions (not yet on disk)")
@@ -658,7 +669,7 @@ class Ext(Handler):
         try:
             from ext4 import Volume
         except Exception as ex:  # noqa: BLE001
-            raise NotThisFormat(f"ext4 library unavailable: {type(ex).__name__}: {ex}") from ex
+            raise NotThisFormat(f"ext4 library unavailable: {_why(ex)}") from ex
         try:
             with open(src, "rb") as f:
                 window = io.BufferedReader(Window(f, offset, length), 1 << 16)
@@ -673,7 +684,7 @@ class Ext(Handler):
                 try:
                     vol = Volume(stream, ignore_checksum=True)
                 except Exception as ex:  # noqa: BLE001
-                    raise NotThisFormat(f"ext superblock rejected: {type(ex).__name__}: {ex}") from ex
+                    raise NotThisFormat(f"ext superblock rejected: {_why(ex)}") from ex
                 replay = self._journal(vol, stream, bs, m.info, ctx)
                 if replay:
                     stream = io.BufferedReader(fs3_ext.Overlay(stream, bs, [], replay), 1 << 16)
@@ -682,7 +693,7 @@ class Ext(Handler):
         except (LimitExceeded, NotThisFormat):
             raise
         except Exception as ex:  # noqa: BLE001
-            raise NotThisFormat(f"ext: {type(ex).__name__}: {ex}") from ex
+            raise NotThisFormat(f"ext: {_why(ex)}") from ex
 
 
 class _ExtWalker:
@@ -884,7 +895,7 @@ class _ExtWalker:
             except LimitExceeded:
                 raise
             except Exception as ex:  # noqa: BLE001
-                self.ctx.warn(f"ext directory {prefix or '/'} unreadable: {type(ex).__name__}: {ex}")
+                self.ctx.warn(f"ext directory {prefix or '/'} unreadable: {_why(ex)}")
                 continue
             for name_b, child in entries:
                 self.ctx.check()
@@ -896,7 +907,7 @@ class _ExtWalker:
                 except LimitExceeded:
                     raise
                 except Exception as ex:  # noqa: BLE001
-                    self.ctx.warn(f"ext entry {rel}: {type(ex).__name__}: {ex}")
+                    self.ctx.warn(f"ext entry {rel}: {_why(ex)}")
 
 
 # --------------------------------------------------------------------------- cramfs

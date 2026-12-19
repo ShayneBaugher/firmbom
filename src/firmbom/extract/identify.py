@@ -62,6 +62,8 @@ def leaf_format(head: bytes, size: int | None = None) -> str | None:
         if 0 < nfat < 32:
             return "macho-fat"
         return "java-class"
+    if head[:4] == b"\xca\xfe\xba\xbf" and len(head) >= 8 and 0 < int.from_bytes(head[4:8], "big") < 32:
+        return "macho-fat"  # the 64-bit fat table (``lipo -fat64``); no other format shares this magic
     if head.startswith(b"dex\n") or head.startswith(b"cdex"):
         return "dex"
     if head.startswith(b"oat\n"):

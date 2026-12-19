@@ -64,6 +64,9 @@ class Limits:
     container_io_rate_bytes_s: int = 64 << 20
     container_ceiling_s: float = 21600.0
     oci_merged_view: bool = False  # docker/OCI image: also list the merged root file system (layers stay as they are)
+    # --base: files, or directories of files, that may hold the base image of a delta payload (the handler still
+    # accepts one only when its hash matches). Empty: the FIRMBOM_BASE environment variable is the fallback.
+    base_paths: tuple[str, ...] = ()
 
     def allowance(self, source_length: int | None) -> tuple[float, float]:
         """(work seconds, wall seconds) one container may use, given the length of its source."""
