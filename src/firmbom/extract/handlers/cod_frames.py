@@ -22,6 +22,7 @@ from typing import Iterator
 
 from ..base import ExtractContext, Handler, NotThisFormat, Window, read_at
 from ..codecs import CodecError, zstd_patch
+from . import cod15_zstddict as zstddict
 from .cod_stream import OUT_STEP, GenReader
 from .compression import PROBE_IN, PROBE_OUT, ZSTD_MAX_WINDOW, _out_name
 
@@ -229,6 +230,12 @@ class _FrameStream(Handler):
     def _ok_first(self, f, fr: Frame) -> bool:  # pragma: no cover - interface
         raise NotImplementedError
 
+    def _frame_source(self, f, fr: Frame, ctx: ExtractContext, m, src) -> Iterator[bytes] | None:
+        """The decoded output of one frame, or None when it needs a dictionary that is not available."""
+        if fr.dict_id:
+            return None
+        return self._decoder(f, fr, ctx)
+
     def probe(self, f, offset, size):
         fr = _first_real(f, offset, size, self.magic)
         if fr is None or not self._ok_first(f, fr):
@@ -253,11 +260,12 @@ class _FrameStream(Handler):
                     state["end"] = fr.pos + fr.length
                     continue
                 n = state["frames"] + 1
-                if fr.dict_id:
+                src_iter = self._frame_source(f, fr, ctx, m, src)
+                if src_iter is None:
                     state["why"] = f"frame {n} needs dictionary {fr.dict_id}, which the file does not hold"
                     return
                 try:
-                    yield from self._decoder(f, fr, ctx)
+                    yield from src_iter
                 except Exception as e:  # noqa: BLE001 - the decoder's own errors: the frame is damaged
                     state["why"] = f"frame {n} damaged: {e}"
                     return
@@ -323,11 +331,70 @@ class Zstd(_FrameStream):
             return self.match(offset, None)
         if self._wants_reference(f, fr):
             return self.match(offset, None, needs_reference=True)
+        if (not fr.dict_id and fr.checksum and fr.length is not None and fr.length <= ZSTD_PATCH_MAX_FRAME
+                and fr.window <= ZSTD_MAX_WINDOW):  # may be a frame written with --no-dictID: extract looks for the dictionary
+            return self.match(offset, None, needs_dictionary=True, dict_frame=fr.pos)
         return None
 
+    def _dictionary_frame(self, f, fr, ctx, m, src) -> Iterator[bytes] | None:
+        """A frame that names a dictionary id, or the first frame of a needs_dictionary match: decoded against the sibling
+        file that satisfies it (cod15_zstddict), else None."""
+        ready = m.info.pop("dict_ready", None)  # the first frame was already decoded by extract's check
+        out = ctx.tempdir() / f"zdict-{fr.pos}.out"
+        if ready is not None and ready[0] == fr.pos:
+            out, got = ready[1], ready[2]
+        else:
+            names = [n for n in m.info.get("siblings", ()) if isinstance(n, str)]
+            got = zstddict.resolve(f, fr, src, names, out, ctx.budget.file_room()[0], ctx.check, ZSTD_MAX_WINDOW,
+                                   _by_similarity)
+            if got is None:
+                return None
+        m.info.setdefault("dictionary_files", []).append(got)
+
+        def gen() -> Iterator[bytes]:
+            with open(out, "rb") as r:
+                while True:
+                    ctx.check()
+                    b = r.read(OUT_STEP)
+                    if not b:
+                        break
+                    yield b
+            out.unlink(missing_ok=True)
+        return gen()
+
+    def _frame_source(self, f, fr, ctx, m, src):
+        if fr.dict_id or (m.info.get("needs_dictionary") and fr.pos == m.info.get("dict_frame")):
+            return self._dictionary_frame(f, fr, ctx, m, src)
+        return super()._frame_source(f, fr, ctx, m, src)
+
     def extract(self, src, offset, length, ctx, m):
+        if m.info.get("needs_dictionary"):
+            end = os.path.getsize(src) if length is None else offset + length
+            with open(src, "rb") as f:
+                fr = _first_real(f, offset, end, self.magic)
+                names = [n for n in m.info.get("siblings", ()) if isinstance(n, str)]
+                if fr is None or fr.length is None:
+                    raise NotThisFormat("no complete zstd frame")
+                ready = ctx.tempdir() / "zdict-first.out"
+                got = zstddict.resolve(f, fr, src, names, ready, ctx.budget.file_room()[0], ctx.check, ZSTD_MAX_WINDOW,
+                                       _by_similarity)
+                if got is None:
+                    ctx.consumed = fr.pos + fr.length - offset
+                    ctx.add_other("zstd-dictionary-frame", "zstd")
+                    ctx.meta.update(zstd_window=fr.window, zstd_needs="dictionary", zstd_content_size=fr.content)
+                    why = ("no file beside the input is its dictionary" if names
+                           else "no file beside the input to use as a dictionary")
+                    ctx.warn(f"zstd frame does not decode on its own and names no dictionary (a frame written with "
+                             f"--no-dictID, or a damaged one; window {fr.window} bytes, content checksum): {why}")
+                    if (tail := end - (fr.pos + fr.length)) > 0:
+                        ctx.warn(f"{tail} bytes after the frame were not decoded")
+                    return
+                m.info["dict_ready"] = (fr.pos, ready, got)
         if not m.info.get("needs_reference"):
-            return super().extract(src, offset, length, ctx, m)
+            super().extract(src, offset, length, ctx, m)
+            if m.info.get("dictionary_files"):
+                ctx.meta.update(zstd_dictionary=m.info["dictionary_files"][0])
+            return
         end = os.path.getsize(src) if length is None else offset + length
         with open(src, "rb") as f:
             fr = _first_real(f, offset, end, self.magic)
